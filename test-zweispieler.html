@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zweispieler-Test</title>
+  <style>
+    :root { --bg: #f4f6fb; --karte: #fff; --text: #1d2433; --akzent: #2b7de9; --rand: #d7dce8; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg: #161a22; --karte: #232a36; --text: #e8ecf4; --akzent: #5aa2ff; --rand: #39414f; }
+    }
+    :root[data-theme="dark"] { --bg: #161a22; --karte: #232a36; --text: #e8ecf4; --akzent: #5aa2ff; --rand: #39414f; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 8px 0; }
+    h2 { font-size: 1.1rem; margin: 0 0 10px; }
+    .karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 12px; padding: 14px; margin: 12px 0; }
+    .hinweis { opacity: .85; font-size: .95rem; }
+    label { display: block; margin: 8px 0; }
+    select, input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rand); background: var(--bg); color: var(--text); }
+    input { width: 9em; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+    button { font: inherit; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--akzent); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    canvas { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 8px; }
+    .werte { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 0; }
+    .werte dt { opacity: .75; }
+    .werte dd { margin: 0; font-variant-numeric: tabular-nums; }
+    pre { white-space: pre-wrap; max-height: 260px; overflow: auto; margin: 0; font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🧪 Zweispieler-Test</h1>
+  <p class="hinweis">Testet nur Verbindung und Anzeige der Gegner-Autos. Die Autos berühren sich nicht.
+  Das eigentliche Spiel (<code>index.html</code>) ist davon nicht betroffen.<br>
+  <b>Zum Ausprobieren:</b> Dieselbe Seite in zwei Tabs öffnen (Übertragung „Gleiches Gerät“), oder auf zwei Handys mit „Über Server“.
+  Beide Geräte brauchen denselben Raumcode und unterschiedliche Rollen.</p>
+
+  <section class="karte">
+    <h2>1. Verbindung</h2>
+    <label>Übertragung
+      <select id="transport">
+        <option value="bc">Gleiches Gerät (zwei Tabs)</option>
+        <option value="php">Über Server (zwei Handys)</option>
+      </select>
+    </label>
+    <label>Raumcode <input id="raum" value="test" maxlength="20"></label>
+    <label>Ich bin
+      <select id="rolle">
+        <option value="fiete">Fiete (blau)</option>
+        <option value="jonte">Jonte (orange)</option>
+      </select>
+    </label>
+    <div class="knoepfe">
+      <button id="verbinden">Verbinden</button>
+      <button id="trennen" disabled>Trennen</button>
+    </div>
+    <p>Status: <b id="status">getrennt</b></p>
+  </section>
+
+  <section class="karte">
+    <h2>2. Fahren</h2>
+    <canvas id="bahn" width="600" height="160"></canvas>
+    <div class="knoepfe">
+      <button id="fahren" disabled>Fahren ▶</button>
+      <button id="reset">Neu starten</button>
+      <label>Senderate
+        <select id="rate">
+          <option value="5">5 Hz</option>
+          <option value="10" selected>10 Hz</option>
+          <option value="20">20 Hz</option>
+        </select>
+      </label>
+    </div>
+    <dl class="werte">
+      <dt>Ping (Ø / letzter)</dt><dd id="ping">–</dd>
+      <dt>Gegner-Daten alt</dt><dd id="alter">–</dd>
+      <dt>Gesendet</dt><dd id="gesendet">0</dd>
+      <dt>Empfangen</dt><dd id="empfangen">0</dd>
+      <dt>Meine Strecke</dt><dd id="meine">0 m</dd>
+      <dt>Gegner</dt><dd id="gegner">–</dd>
+    </dl>
+  </section>
+
+  <section class="karte">
+    <h2>3. Protokoll</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var BAHN = 1000;   // Streckenlänge in m
+  var V = 40;        // Geschwindigkeit in m/s (nur Anzeige)
+
+  var verbindung = null;      // { senden(obj), trennen() }
+  var verbunden = false;
+  var me = { x: 0, fahrend: false };
+  var gegner = null;          // { x, name, zeit }
+  var stat = { gesendet: 0, empfangen: 0 };
+  var pingNr = 0, offen = new Map(), rtts = [], letzterRtt = null;
+  var sendeTimer = null, pingTimer = null;
+  var letzter = performance.now();
+
+  var ctx = $("bahn").getContext("2d");
+
+  function rolle() { return $("rolle").value; }
+  function warte(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function log(text) {
+    var el = $("log");
+    el.textContent = new Date().toLocaleTimeString("de-DE") + "  " + text + "\n" + el.textContent.slice(0, 4000);
+  }
+
+  function setStatus(text) { $("status").textContent = text; }
+
+  /* ---------- Nachrichten ---------- */
+  function send(obj) {
+    if (!verbindung) return;
+    obj.von = rolle();
+    verbindung.senden(obj);
+    stat.gesendet++;
+  }
+
+  function empfange(m) {
+    if (!m || typeof m !== "object") return;
+    if (m.von === rolle()) return;              // eigene Nachricht (oder gleiche Rolle) ignorieren
+    stat.empfangen++;
+    if (m.t === "pos") {
+      gegner = { x: m.x, name: m.von, zeit: performance.now() };
+    } else if (m.t === "ping") {
+      verbindung && verbindung.senden({ t: "pong", id: m.id, an: m.von, von: rolle() });
+    } else if (m.t === "pong" && m.an === rolle()) {
+      var t0 = offen.get(m.id);
+      if (t0 !== undefined) {
+        offen.delete(m.id);
+        letzterRtt = performance.now() - t0;
+        rtts.push(letzterRtt);
+        if (rtts.length > 20) rtts.shift();
+      }
+    }
+  }
+
+  /* ---------- Übertragung 1: BroadcastChannel (zwei Tabs, gleiches Gerät) ---------- */
+  function starteBC(raum) {
+    var kanal = new BroadcastChannel("zweispieler-test-" + raum);
+    kanal.onmessage = function (e) { empfange(e.data); };
+    return {
+      typ: "gleiches Gerät",
+      senden: function (m) { kanal.postMessage(m); },
+      trennen: function () { kanal.close(); }
+    };
+  }
+
+  /* ---------- Übertragung 2: PHP-Relais (zwei Handys) ---------- */
+  function starteServer(raum) {
+    var stop = false, letzteId = -1;
+    var basis = "test-zweispieler-api.php?raum=" + encodeURIComponent(raum);
+
+    (async function schleife() {
+      while (!stop) {
+        try {
+          var r = await fetch(basis + "&aktion=holen&seit=" + letzteId, { cache: "no-store" });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          var d = await r.json();
+          letzteId = d.letzte;
+          d.nachrichten.forEach(function (n) { empfange(n.daten); });
+          await warte(150);
+        } catch (e) {
+          log("Server-Fehler: " + e.message);
+          await warte(1000);
+        }
+      }
+    })();
+
+    return {
+      typ: "über Server",
+      senden: function (m) {
+        fetch(basis + "&aktion=senden", { method: "POST", body: JSON.stringify(m) }).catch(function () {});
+      },
+      trennen: function () { stop = true; }
+    };
+  }
+
+  /* ---------- Verbinden / Trennen ---------- */
+  function startSenden() {
+    clearInterval(sendeTimer);
+    sendeTimer = setInterval(function () { send({ t: "pos", x: me.x }); }, 1000 / Number($("rate").value));
+  }
+
+  function sendePing() {
+    var id = ++pingNr;
+    if (offen.size > 50) offen.clear();
+    offen.set(id, performance.now());
+    send({ t: "ping", id: id });
+  }
+
+  function verbinden() {
+    var raum = $("raum").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "") || "test";
+    $("raum").value = raum;
+    verbindung = $("transport").value === "bc" ? starteBC(raum) : starteServer(raum);
+    verbunden = true;
+    startSenden();
+    pingTimer = setInterval(sendePing, 2000);
+    setStatus("verbunden als " + rolle() + ", Raum „" + raum + "“, " + verbindung.typ + " – warte auf Gegner");
+    $("verbinden").disabled = true;
+    $("trennen").disabled = false;
+    $("fahren").disabled = false;
+    $("transport").disabled = $("raum").disabled = $("rolle").disabled = true;
+    log("Verbunden (" + verbindung.typ + ", Raum " + raum + ", " + rolle() + ")");
+  }
+
+  function trennen() {
+    if (verbindung) verbindung.trennen();
+    verbindung = null;
+    verbunden = false;
+    clearInterval(sendeTimer);
+    clearInterval(pingTimer);
+    gegner = null;
+    offen.clear();
+    setStatus("getrennt");
+    $("verbinden").disabled = false;
+    $("trennen").disabled = true;
+    $("transport").disabled = $("raum").disabled = $("rolle").disabled = false;
+    log("Getrennt");
+  }
+
+  /* ---------- Zeichnen ---------- */
+  var W = 600, H = 160, LANE_ICH = 124, LANE_GEGNER = 64;
+  function px(m) { return 30 + (m / BAHN) * (W - 60); }
+
+  function auto(x, y, farbe, text, blass) {
+    ctx.save();
+    ctx.globalAlpha = blass ? 0.4 : 1;
+    ctx.fillStyle = farbe;
+    ctx.fillRect(x - 18, y - 14, 36, 14);
+    ctx.fillStyle = "#222";
+    ctx.beginPath();
+    ctx.arc(x - 10, y, 4, 0, Math.PI * 2);
+    ctx.arc(x + 10, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = getComputedStyle(document.body).color;
+    ctx.fillText(text, x, y - 20);
+    ctx.restore();
+  }
+
+  function zeichne(now) {
+    ctx.clearRect(0, 0, W, H);
+    // Ziellinie
+    ctx.fillStyle = "#888";
+    ctx.fillRect(px(BAHN), 20, 2, H - 30);
+    // Fahrbahnen (zwei Spuren)
+    ctx.fillStyle = "#9aa3b5";
+    ctx.fillRect(px(0), LANE_ICH + 2, px(BAHN) - px(0), 3);
+    ctx.fillRect(px(0), LANE_GEGNER + 2, px(BAHN) - px(0), 3);
+
+    auto(px(me.x), LANE_ICH, "#2b7de9", rolle() === "jonte" ? "Jonte" : "Fiete", false);
+    if (gegner) {
+      var alt = now - gegner.zeit;
+      auto(px(gegner.x), LANE_GEGNER, "#f08c2e", gegner.name, alt > 300);
+    }
+  }
+
+  /* ---------- Werte & Schleife ---------- */
+  function aktualisiere(now) {
+    var avg = rtts.length ? rtts.reduce(function (a, b) { return a + b; }, 0) / rtts.length : null;
+    $("ping").textContent = avg === null ? "–" : Math.round(avg) + " ms / " + (letzterRtt === null ? "–" : Math.round(letzterRtt) + " ms");
+    $("alter").textContent = gegner ? Math.round(now - gegner.zeit) + " ms" : "–";
+    $("gesendet").textContent = stat.gesendet;
+    $("empfangen").textContent = stat.empfangen;
+    $("meine").textContent = Math.round(me.x) + " m";
+    $("gegner").textContent = gegner ? Math.round(gegner.x) + " m (" + gegner.name + ")" : "–";
+    if (verbunden && gegner && $("status").dataset.gegner !== "1") {
+      $("status").dataset.gegner = "1";
+      log("Gegner gefunden: " + gegner.name);
+      setStatus("verbunden, Gegner „" + gegner.name + "“ ist da");
+    }
+  }
+
+  function frame(now) {
+    var dt = Math.min(0.1, (now - letzter) / 1000);
+    letzter = now;
+    if (me.fahrend) {
+      me.x = Math.min(BAHN, me.x + V * dt);
+      if (me.x >= BAHN) {
+        me.fahrend = false;
+        $("fahren").textContent = "Ziel ✓";
+        log("Ziel erreicht");
+      }
+    }
+    zeichne(now);
+    aktualisiere(now);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- Bedienung ---------- */
+  $("verbinden").onclick = verbinden;
+  $("trennen").onclick = trennen;
+  $("fahren").onclick = function () {
+    if (me.x >= BAHN) return;
+    me.fahrend = !me.fahrend;
+    $("fahren").textContent = me.fahrend ? "Stopp ■" : "Fahren ▶";
+  };
+  $("reset").onclick = function () {
+    me.x = 0;
+    me.fahrend = false;
+    $("fahren").textContent = "Fahren ▶";
+    log("Neu gestartet");
+  };
+  $("rate").onchange = function () { if (verbunden) startSenden(); };
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
