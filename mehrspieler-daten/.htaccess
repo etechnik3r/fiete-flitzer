@@ -1,0 +1,7 @@
+# Die Raum-Dateien der Online-Rennen sind nicht über den Browser abrufbar.
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Deny from all
+</IfModule>

@@ -17,7 +17,7 @@
      5) Effekte (Partikel …)        12) Einstellungen, Eltern-Dialog
      6) Ereignisse der Fahrt        13) Titel, PWA
      7) Fahrt starten/beenden, HUD  14) Spielschleife + Start
-     8) Ergebnis (allein)
+     8) Ergebnis (allein)           10b) Online-Rennen (zwei Geräte)
    =========================================================================== */
 
 (function () {
@@ -167,8 +167,8 @@
   var canvas = $("spielfeld"), ctx = canvas.getContext("2d");
   var himmelWelt = null, himmelWarKopf = false;          // Welt, deren Himmelsverlauf gerade als CSS hinter dem Canvas liegt
   var B = 0, H = 0, DPR = 1;
-  var modus = "titel";                 // titel | wahl | menue | fahrt
-  var spielModus = "solo";             // solo | duell
+  var modus = "titel";                 // titel | wahl | menue | online | fahrt
+  var spielModus = "solo";             // solo | duell | online
   var fahrt = null, fahrtInfo = null, pausiert = false, ergebnisOffen = false;
   var duell = null;                    // laufendes Geisterrennen (siehe Abschnitt 10)
   var aufnahme = null, geist = null;   // Aufzeichnung (1. Fahrt) bzw. Geist (2. Fahrt)
@@ -1276,6 +1276,11 @@
     E.length = 0;
   }
 
+  /* Online: Ergebnis des anderen aus seiner Info (sobald er fertig ist) */
+  function ergebnisAusInfo() {
+    var er = gegner(), erg = er && er.info && er.info.erg;
+    return erg && online && erg.nr === online.nr ? erg : null;
+  }
   /* Live-Vergleich mit dem Geist: Überholen und "Geist ist schon im Ziel" ansagen */
   function geistVergleich() {
     if (!geist) return;
@@ -1289,8 +1294,8 @@
     } else if (geist.vorne && vorsprung < -1.5) {
       geist.vorne = false;
     }
-    var eg = duell.aufnahme.ergebnis;
-    if (!geist.zielGemeldet && g.fertig && eg.ziel && fahrt.zustand === "fahrt") {
+    var eg = geist.fremd ? (online && online.er) || ergebnisAusInfo() : duell.aufnahme.ergebnis;
+    if (!geist.zielGemeldet && (g.fertig || geist.fremd) && eg && eg.ziel && fahrt.zustand === "fahrt") {
       geist.zielGemeldet = true;
       tipp("👻 " + geist.name + " ist schon im Ziel – gib Gas!", 3500);
     }
@@ -1299,14 +1304,17 @@
   /* =========================================================================
      7) FAHRT STARTEN / BEENDEN + HUD
      ========================================================================= */
-  function starteFahrt(wi, li, endlos, strecke) {
+  function starteFahrt(wi, li, endlos, strecke, extra) {
     FF.Klang.init();
-    fahrtInfo = { weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null };
+    extra = extra || {};                    // Online: { fahrzeugId, upgrades, losUm, gegnerInfo }
+    var fzId = extra.fahrzeugId || P.fahrzeug;
+    fahrtInfo = { weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null, fz: fzId };
     kopfLage = 0; schleimFaelle = []; schleimTakt = 2;
-    var fs = P.fahrzeuge[P.fahrzeug];
+    var fs = P.fahrzeuge[fzId];
+    var upgrades = extra.upgrades || fs.upgrades;
     fahrt = new FF.Fahrt({
       weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null,
-      fahrzeugId: P.fahrzeug, upgrades: fs.upgrades, schwierigkeit: S.einstellungen.schwierigkeit,
+      fahrzeugId: fzId, upgrades: upgrades, schwierigkeit: S.einstellungen.schwierigkeit,
       bruchlandung: S.einstellungen.bruchlandung, gasBremseAlt: !!S.entwickler.gasBremseAlt
     });
     // Geisterrennen: 1. Fahrt wird aufgezeichnet, 2. Fahrt sieht den Geist
@@ -1322,6 +1330,12 @@
         geist = { obj: new FF.Geist.Geist(duell.aufnahme, fahrt.gelaende), kind: erster,
                   name: kindDef(erster).name, aussehen: duell.aufnahme.info.aussehen, vorne: null, zielGemeldet: false };
       }
+    } else if (spielModus === "online" && online && online.fern) {
+      // Online: eigene Fahrt aufzeichnen (wird verschickt), der andere ist ein Live-Geist
+      aufnahme = new FF.Geist.Aufnahme({ kind: S.aktiv, fahrzeugId: fzId, upgrades: kopie(upgrades) });
+      var gi = extra.gegnerInfo || {};
+      geist = { obj: new FF.Geist.Geist(online.fern, fahrt.gelaende), kind: null, fremd: gi, fz: online.fern.info.fahrzeugId,
+                name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
     partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false;
     tippsLeeren();
@@ -1347,14 +1361,14 @@
     $("hud-geist-strecke").hidden = !(endlos && geist);
     $("hud-fortschritt-auto").src = kindBild(S.aktiv, 40, 40, "normal", true);
     $("hud-fortschritt-geist").hidden = !geist || !!endlos;
-    if (geist) $("hud-fortschritt-geist").src = kindBild(geist.kind, 40, 40, "normal", true);
+    if (geist) $("hud-fortschritt-geist").src = geist.fremd ? fremdBild(geist.fremd, 40, 40, "normal", true) : kindBild(geist.kind, 40, 40, "normal", true);
     FF.Klang.motorStart(fahrt.def.klang, fahrt.werte.motor.vmax);
     var w = fahrt.welt;
     // Kaum Schwerkraft: schon wenig Gas hebt die Nase (besonders beim Trecker) – gleich sagen
     var mondHinweis = w.schwerkraft < 3 ? " Auf dem Mond nur sanft Gas geben!" : "";
-    var titel = geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
+    var titel = geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
                 (endlos ? "♾️ Wie weit kommst du?" : w.emoji + " " + w.name + " " + (li + 1));
-    starteCountdown(titel);
+    starteCountdown(titel, extra.losUm);
     if (mondHinweis) tipp("🌙 Kaum Schwerkraft: nur sanft Gas geben – sonst kippt das Auto nach hinten!", 5000, mondHinweis.trim());
     FF.Klang.setzeUmgebung(w.wetter === "regen" ? "regen" : w.wind ? "wind" : w.unterwasser ? "meer" : null);
     // Neue Spielidee der Welt erklären – die ersten beiden Male je Welt (pro Spielsitzung)
@@ -1368,10 +1382,10 @@
      alles still (keine Physik, keine Zeit, kein Geist); Gas geben lässt nur den
      Motor aufheulen. Pause hält auch den Countdown an. */
   var countdown = null, COUNTDOWN_SCHRITT = 0.8;
-  function starteCountdown(titel) {
+  function starteCountdown(titel, losUm) {
     $("ampel-titel").textContent = titel; $("ampel-titel").style.visibility = "";
-    if (window.FF_OHNE_COUNTDOWN) { countdown = null; $("ampel").hidden = true; return; }
-    countdown = { t: 0, stufe: -1 };
+    if (window.FF_OHNE_COUNTDOWN && !losUm) { countdown = null; $("ampel").hidden = true; return; }
+    countdown = { t: 0, stufe: -1, los: losUm || 0 };       // los: Date.now()-Zeit für „LOS!“ (Online: beide gleichzeitig)
     $("ampel").hidden = false;
     countdownZeigen(3);
   }
@@ -1388,8 +1402,10 @@
   /* true, solange die Fahrt noch nicht losgehen darf */
   function countdownSchritt(dt) {
     if (!countdown) return false;
-    countdown.t += dt;
-    var stufe = Math.floor(countdown.t / COUNTDOWN_SCHRITT);         // 0 → „3“ … 3 → „LOS“
+    if (countdown.los) countdown.t = 3 * COUNTDOWN_SCHRITT - (countdown.los - Date.now()) / 1000;
+    else countdown.t += dt;
+    var stufe = Math.max(-1, Math.floor(countdown.t / COUNTDOWN_SCHRITT));   // 0 → „3“ … 3 → „LOS“
+    if (countdown.los && stufe > 3 && countdown.stufe < 3) stufe = 3;       // zu spät dran: „LOS!“ trotzdem zeigen
     if (stufe !== countdown.stufe) {
       countdown.stufe = stufe;
       if (stufe <= 3) {
@@ -1470,7 +1486,8 @@
     pausiert = true;
     alleZeigerLos();
     FF.Klang.motorSetze({ stumm: true });
-    $("knopf-menue").textContent = spielModus === "duell" ? "🏠 Rennen abbrechen" : "🏠 Zum Menü";
+    $("knopf-menue").textContent = spielModus === "duell" || spielModus === "online" ? "🏠 Rennen abbrechen" : "🏠 Zum Menü";
+    $("knopf-nochmal").hidden = spielModus === "online";
     oeffneModal("pause");
   }
   function weiter() {
@@ -1492,6 +1509,7 @@
     schliesseModal("pause");
     var g = gutschreibenAbbruch();
     duell = null;
+    if (spielModus === "online") zeigeOnline(); else
     zeigeMenue("fahren");
     if (g > 0) popover("🪙 +" + zahl(g) + " Münzen gespeichert!");
   });
@@ -1514,6 +1532,8 @@
     prof.statistik.fahrten++; prof.statistik.meter += e.strecke; prof.statistik.salti += e.salti; prof.statistik.muenzen += e.gesamt;
     var rekord = false;
     if (fahrtInfo.strecke) { speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
+    // Online beim Freund mitgefahren: Level-Fortschritt nur, wenn man selbst schon so weit ist
+    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { speichere(); return false; }
     if (e.endlos) {
       rekord = e.strecke > (prof.endlos[welt.id] || 0);
       prof.endlos[welt.id] = Math.max(prof.endlos[welt.id] || 0, e.strecke);
@@ -1535,6 +1555,7 @@
     alleZeigerLos();
     FF.Klang.motorSetze({ stumm: true });
     if (spielModus === "duell" && duell) duellRundeFertig();
+    else if (spielModus === "online" && online) onlineRundeFertig();
     else zeigeErgebnis();
   }
 
@@ -1658,6 +1679,7 @@
     $("titelscreen").hidden = name !== "titel";
     $("spielerwahl").hidden = name !== "wahl";
     $("menue").hidden = name !== "menue";
+    $("online").hidden = name !== "online";
     $("hud").hidden = name !== "fahrt";
     $("pedale").hidden = name !== "fahrt";
     $("extras").hidden = name !== "fahrt";
@@ -1673,6 +1695,7 @@
 
   /* "Wer fährt?" – Fiete, Jonte oder zu zweit */
   function zeigeSpielerwahl() {
+    onlineVerlassen();
     modus = "wahl";
     duell = null;
     zeigeBildschirm("wahl");
@@ -1688,7 +1711,10 @@
             '<span class="wahl-paar">' + paar().map(function (k) {
               return '<img src="' + kindBild(k.id, 70, 70, "freude", true) + '" alt="">';
             }).join("") + "</span>" +
-            '<span class="wahl-name">Zu zweit</span><span class="wahl-info">👻 Geisterrennen</span></button>';
+            '<span class="wahl-name">Zu zweit</span><span class="wahl-info">👻 An einem Gerät</span></button>';
+    html += '<button type="button" class="wahl-karte online-karte" data-online="1">' +
+            '<span class="wahl-paar wahl-online">🌍</span>' +
+            '<span class="wahl-name">Online</span><span class="wahl-info">📱↔️📱 Gegen Freunde</span></button>';
     // Eigene Charaktere: je ein Kärtchen mit Zahnrad, dahinter „＋“, solange ein Platz frei ist
     var frei = null;
     C.kinder.forEach(function (k) {
@@ -1717,6 +1743,7 @@
       b.addEventListener("click", function () {
         FF.Klang.init(); FF.Klang.spiele("klick");
         if (b.dataset.eigenEinstellen) { oeffneEigen(b.dataset.eigenEinstellen); return; }
+        if (b.dataset.online) { FF.Klang.sprich("Online-Rennen! Wer fährt?"); zeigeOnline(); return; }
         if (b.dataset.zuzweit) {
           spielModus = "duell";
           FF.Klang.sprich("Geisterrennen zu zweit!");
@@ -2269,6 +2296,644 @@
   $("knopf-duell-menue").addEventListener("click", function () {
     FF.Klang.spiele("klick"); schliesseModal("duell-ergebnis"); zeigeSpielerwahl();
   });
+
+  /* =========================================================================
+     10b) ONLINE-RENNEN (zwei Geräte, über mehrspieler-api.php / netz.js)
+     Ablauf: Lobby (offene Rennen + „Neues Rennen“) → Rennraum (warten,
+     Auto wählen, „Bereit“) → beide bereit: der Gastgeber setzt den Start
+     (Startzeit nach Server-Uhr, beim Modus „Gleiches Auto“ das Zufallsauto)
+     → Würfel-Animation (nur „Gleiches Auto“) → gemeinsame Ampel → Rennen
+     gegen den Live-Geist des anderen → Ergebnis → „Nochmal“ oder „Raus“.
+     Jedes Gerät fährt nur sein eigenes Auto und misst seine eigene Zeit;
+     übertragen werden nur die Lage (für den Geist) und das Ergebnis.
+     ========================================================================= */
+  var online = null;
+  var onlineNeu = { autos: "frei", welt: 0, stufe: 0, endlos: false, zufall: false };
+  var lobbyTimer = null, lobbyLaeuft = false, lobbyKey = "";
+  var ONLINE_FEHLER = "📶 Keine Verbindung zum Spiele-Server. Seid ihr im Internet?";
+
+  function eigeneHat(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
+  function fzOk(id) { return C.fahrzeuge.some(function (f) { return f.id === id; }) ? id : "flitzer"; }
+  function upgSauber(u) {
+    var r = {};
+    u = u && typeof u === "object" ? u : {};
+    Object.keys(C.upgrades).forEach(function (k) {
+      var n = Math.floor(+u[k]);
+      if (n > 0) r[k] = Math.min(C.upgrades[k].stufen, n);
+    });
+    return r;
+  }
+  function kopie(o) { return JSON.parse(JSON.stringify(o || {})); }
+
+  function streckeText(e) {
+    var w = C.welten[e.welt] || C.welten[0];
+    return w.emoji + " " + w.name + " · " + (e.endlos ? "♾️ Wer kommt weiter?" : e.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (e.stufe + 1));
+  }
+  function autosText(e) { return e.autos === "gleich" ? "🎲 Gleiches Auto" : "🚗 Jeder sein Auto"; }
+
+  /* ---------- Spieler-Info: was der andere von mir sehen darf ---------- */
+  function lackDaten(kindId, fzId) {
+    var fs = S.spieler[kindId].fahrzeuge[fzId] || {};
+    return { fz: fzId, farbe: fs.farbe || FF.fahrzeugDef(fzId).farbe, eigene: fs.eigeneFarbe || null, verlauf: fs.verlauf || null,
+             muster: fs.muster || "keins", spoiler: (fs.upgrades && fs.upgrades.spoiler) || 0 };
+  }
+  function meineInfo() {
+    var k = kindDef(S.aktiv), E = k.eigen ? S.eigene[k.id] : null;
+    var fzId = online && online.fz && online.phase !== "raum" ? online.fz : P.fahrzeug;
+    return {
+      name: k.name, kind: k.eigen ? "eigen" : k.id, look: lookVon(S.aktiv),
+      eigen: E ? { geschlecht: E.geschlecht, haare: E.haare, haarfarbe: E.haarfarbe, augen: E.augen, haut: E.haut } : null,
+      outfit: P.outfit, felge: P.felge, beifahrer: P.beifahrer,
+      fz: P.fahrzeug, upg: upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades), lack: lackDaten(S.aktiv, fzId),
+      bereit: !!(online && online.bereit), erg: online && online.ich ? online.ich : null
+    };
+  }
+
+  /* ---------- Der andere: Kind, Bild, Auto-Aussehen (alles geprüft) ---------- */
+  var fremdIds = {}, fremdNr = 0, fremdBildCache = {};
+  function fremdName(info) {
+    var n = String((info && info.name) || "").replace(/[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, 14);
+    return n || "Freund";
+  }
+  function fremdKind(info) {
+    info = info || {};
+    var name = fremdName(info);
+    if (info.kind === "fiete" || info.kind === "jonte") {
+      var b = kindDef(info.kind), m = {};
+      Object.keys(b).forEach(function (f) { m[f] = b[f]; });
+      m.name = name;
+      m.variante = lookListe(info.kind).some(function (l) { return l.id === info.look; }) ? info.look : (lookListe(info.kind)[0] || {}).id;
+      return m;
+    }
+    var E = info.eigen && typeof info.eigen === "object" ? info.eigen : {}, EF = FF.Kinder.EIGEN_FARBEN;
+    var e = {
+      geschlecht: E.geschlecht === "w" ? "w" : "m",
+      haare: ["kurz", "mittel", "lang"].indexOf(E.haare) >= 0 ? E.haare : "kurz",
+      haarfarbe: eigeneHat(EF.haar, E.haarfarbe) ? E.haarfarbe : "braun",
+      augen: eigeneHat(EF.augen, E.augen) ? E.augen : "braun",
+      haut: eigeneHat(EF.haut, E.haut) ? E.haut : "hell"
+    };
+    var key = JSON.stringify(e);
+    if (!fremdIds[key]) { fremdIds[key] = "netz" + (++fremdNr); FF.Kinder.setzeEigenes(fremdIds[key], e); }
+    return { id: fremdIds[key], name: name, groesse: 0.04, breite: 0.93, eigen: true };
+  }
+  function fremdBild(info, b, h, ausdruck, nurKopf) {
+    var kind = fremdKind(info), o = outfitWert(info && info.outfit);
+    var key = [kind.id, kind.variante, o.id, b, h, ausdruck, nurKopf].join("|");
+    if (fremdBildCache[key]) return fremdBildCache[key];
+    var c = document.createElement("canvas");
+    c.width = b * 2; c.height = h * 2;
+    var g = c.getContext("2d");
+    g.scale(2, 2);
+    FF.Grafik.zeichnePortrait(g, b, h, { outfit: o, kind: kind }, ausdruck, 0.4, nurKopf);
+    return (fremdBildCache[key] = c.toDataURL());
+  }
+  function fremdAussehen(info, fzId) {
+    var L = (info && info.lack) || {}, def = FF.fahrzeugDef(fzId);
+    if (L.fz !== fzId) L = {};                                   // Lack eines anderen Autos: Grundfarbe nehmen
+    var f = farbWert(typeof L.farbe === "string" ? L.farbe : def.farbe), lackWert = f.wert, verlauf = null;
+    if (f.wert === "eigene") lackWert = hexOk(L.eigene) ? L.eigene : farbWert(def.farbe).wert;
+    if (f.wert === "verlauf") {
+      var V = L.verlauf || {};
+      verlauf = { a: hexOk(V.a) ? V.a : "#2f6fd6", b: hexOk(V.b) ? V.b : "#ffd23f", r: V.r === "ou" ? "ou" : "vh" };
+      lackWert = FF.Grafik.mische(verlauf.a, verlauf.b, 0.5);
+    }
+    var bf = C.beifahrer.filter(function (x) { return x.id === info.beifahrer; })[0];
+    return {
+      farbe: lackWert, verlauf: verlauf, glanz: !!f.glanz,
+      muster: C.muster.some(function (m) { return m.id === L.muster; }) ? L.muster : "keins",
+      outfit: outfitWert(info.outfit), kind: fremdKind(info),
+      felge: C.felgen.some(function (x) { return x.id === info.felge; }) ? info.felge : "standard",
+      beifahrer: bf ? bf.emoji : "", spoiler: Math.max(0, Math.min(5, Math.floor(+L.spoiler) || 0))
+    };
+  }
+  function gegner() {
+    if (!online || !online.raum) return null;
+    return online.raum.spieler[online.raum.ich === "h" ? "g" : "h"];
+  }
+  function gegnerName() { var g = gegner(); return g && g.info ? fremdName(g.info) : online && online.gegnerName || "dein Freund"; }
+
+  /* ---------- Lobby ---------- */
+  function zeigeOnline() {
+    onlineVerlassen();
+    modus = "online"; spielModus = "online";
+    zeigeBildschirm("online");
+    onlineSeite("lobby");
+  }
+  function onlineSeite(name) {
+    ["lobby", "neu", "raum"].forEach(function (n) { $("online-" + n).hidden = n !== name; });
+    clearTimeout(lobbyTimer);
+    lobbyLaeuft = name === "lobby";
+    if (name === "lobby") { lobbyKey = ""; baueOnlineIch(); $("online-liste").innerHTML = '<div class="online-leer">🔎 Suche offene Rennen …</div>'; ladeLobby(); }
+    if (name === "neu") baueOnlineNeu();
+    if (name === "raum") { raumKey = ""; baueRaum(); }
+    $("online").scrollTop = 0;
+  }
+
+  function baueOnlineIch() {
+    var el = $("online-ich");
+    el.innerHTML = '<span class="online-ich-titel">Wer fährt?</span>' + verfuegbar().map(function (k) {
+      return '<button type="button" class="garage-kind' + (S.aktiv === k.id ? " aktiv" : "") + '" data-kind="' + k.id + '">' +
+             '<img src="' + kindBild(k.id, 40, 40, "normal", true) + '" alt="">' + k.name + "</button>";
+    }).join("");
+    el.querySelectorAll("[data-kind]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        FF.Klang.spiele("klick");
+        setzeAktiv(b.dataset.kind); speichere(); baueOnlineIch();
+        FF.Klang.sprich("Hallo " + kindDef(S.aktiv).name + "!");
+      });
+    });
+  }
+
+  function ladeLobby() {
+    clearTimeout(lobbyTimer);
+    if (!lobbyLaeuft || modus !== "online") return;
+    FF.Netz.liste().then(function (L) { if (lobbyLaeuft) zeigeLobbyListe(L, false); })
+      .catch(function () { if (lobbyLaeuft) zeigeLobbyListe([], true); })
+      .then(function () { if (lobbyLaeuft) lobbyTimer = setTimeout(ladeLobby, 2500); });
+  }
+
+  function zeigeLobbyListe(L, fehler) {
+    L = L.filter(function (r) { return r && r.einst && C.welten[r.einst.welt]; });
+    var key = fehler ? "fehler" : JSON.stringify(L.map(function (r) { return [r.id, r.info, r.einst]; }));
+    if (key === lobbyKey) return;
+    lobbyKey = key;
+    var el = $("online-liste");
+    $("online-lobby-hinweis").textContent = L.length ? "" : "";
+    if (fehler) { el.innerHTML = '<div class="online-leer"><b>📶 Keine Verbindung</b>Der Spiele-Server antwortet gerade nicht. Seid ihr im Internet?</div>'; return; }
+    if (!L.length) {
+      el.innerHTML = '<div class="online-leer"><b>Gerade ist kein Rennen offen.</b>Mach oben selbst eins auf –<br>dein Freund sieht es dann hier und kann mitfahren! 👆</div>';
+      return;
+    }
+    el.innerHTML = L.map(function (r) {
+      var info = r.info || {};
+      return '<button type="button" class="online-rennen" data-raum="' + String(r.id).replace(/[^a-z0-9]/g, "") + '">' +
+             '<img src="' + fremdBild(info, 72, 72, "freude", true) + '" alt="">' +
+             "<b>" + (r.zeichen || "🏁") + " " + fremdName(info) + "</b>" +
+             '<span class="online-rennen-info">' + streckeText(r.einst) + "<br>" + autosText(r.einst) + "</span>" +
+             '<span class="online-rennen-los">Mitfahren ▶</span></button>';
+    }).join("");
+    el.querySelectorAll("[data-raum]").forEach(function (b) {
+      var r = L.filter(function (x) { return x.id === b.dataset.raum; })[0];
+      b.addEventListener("click", function () { FF.Klang.init(); FF.Klang.spiele("klick"); mitfahren(r, b); });
+    });
+  }
+
+  var beitrittLaeuft = false;
+  function mitfahren(r, knopf) {
+    if (beitrittLaeuft || !r) return;
+    beitrittLaeuft = true;
+    knopf.style.opacity = 0.6;
+    FF.Netz.beitreten(r.id, meineInfo()).then(function (v) {
+      beitrittLaeuft = false;
+      if (modus !== "online") { v.verlassen(); return; }
+      onlineBetreten(v, r.einst, fremdName(r.info));
+    }).catch(function (e) {
+      beitrittLaeuft = false;
+      knopf.style.opacity = "";
+      FF.Klang.spiele("fehler");
+      popover(e && e.weg ? "😕 Schade, da fährt schon jemand mit.<small>Such dir ein anderes Rennen aus oder mach selbst eins auf!</small>" : ONLINE_FEHLER);
+      lobbyKey = ""; ladeLobby();
+    });
+  }
+
+  $("online-zurueck").addEventListener("click", function () { FF.Klang.spiele("klick"); lobbyLaeuft = false; zeigeSpielerwahl(); });
+  $("knopf-online-neu").addEventListener("click", function () { FF.Klang.init(); FF.Klang.spiele("klick"); onlineSeite("neu"); });
+  $("online-neu-zurueck").addEventListener("click", function () { FF.Klang.spiele("klick"); onlineSeite("lobby"); });
+
+  /* ---------- Neues Rennen einstellen ---------- */
+  function baueOnlineNeu() {
+    var N = onlineNeu;
+    if (!levelOffen(N.welt, 0)) { N.welt = 0; N.stufe = 0; N.endlos = false; }
+    if (N.endlos ? !endlosOffen(N.welt) : !levelOffen(N.welt, N.stufe)) { N.stufe = 0; N.endlos = false; }
+    $("online-autos-wahl").querySelectorAll("[data-autos]").forEach(function (b) {
+      b.classList.toggle("aktiv", b.dataset.autos === N.autos);
+    });
+    var html = '<button type="button" class="welt-chip' + (N.zufall ? " aktiv" : "") + '" data-zufall="1" style="--welt-farbe:#ffd79a">🎲 Überraschung</button>';
+    html += C.welten.map(function (w, wi) {
+      var offen = levelOffen(wi, 0);
+      return '<button type="button" class="welt-chip' + (!N.zufall && N.welt === wi ? " aktiv" : "") + (offen ? "" : " gesperrt") +
+             '" data-welt="' + wi + '" style="--welt-farbe:' + w.farben.himmel[0] + '">' + w.emoji + " " + (offen ? w.name : "🔒") + "</button>";
+    }).join("");
+    $("online-welten").innerHTML = html;
+    $("online-welten").querySelectorAll(".welt-chip").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.dataset.zufall) { FF.Klang.spiele("klick"); N.zufall = true; baueOnlineNeu(); return; }
+        var wi = +b.dataset.welt;
+        if (!levelOffen(wi, 0)) { FF.Klang.spiele("fehler"); wackeln(b); popover("🔒 Diese Welt hast du noch nicht erreicht!"); return; }
+        FF.Klang.spiele("klick");
+        N.zufall = false; N.welt = wi; N.stufe = 0; N.endlos = false; baueOnlineNeu();
+      });
+    });
+    var lv = "";
+    if (N.zufall) {
+      $("online-level").innerHTML = "";
+      $("online-level").hidden = true;
+      return;
+    }
+    $("online-level").hidden = false;
+    for (var li = 0; li < C.welten[N.welt].level.length; li++) {
+      var o = levelOffen(N.welt, li);
+      lv += '<button type="button" class="level-knopf' + (!N.endlos && N.stufe === li ? " gewaehlt" : "") + (o ? "" : " gesperrt") +
+            (li === PROFI ? " profi" : "") + '" data-level="' + li + '" aria-label="' + (li === PROFI ? "Profi-Level " : "Level ") + (li + 1) + '">' +
+            (o ? (li === PROFI ? "🔥" : li + 1) : "🔒") + "</button>";
+    }
+    var eo = endlosOffen(N.welt);
+    lv += '<button type="button" class="level-knopf endlos' + (N.endlos ? " gewaehlt" : "") + (eo ? "" : " gesperrt") +
+          '" data-endlos="1">' + (eo ? "♾️" : "🔒") + "<small>Wer kommt weiter?</small></button>";
+    $("online-level").innerHTML = lv;
+    $("online-level").querySelectorAll(".level-knopf").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var endlos = !!b.dataset.endlos, li2 = +(b.dataset.level || 0);
+        if (endlos ? !endlosOffen(N.welt) : !levelOffen(N.welt, li2)) {
+          FF.Klang.spiele("fehler"); wackeln(b);
+          popover(endlos ? "🔒 Schaff zuerst Level 1 dieser Welt!" : "🔒 Dieses Level hast du noch nicht geschafft!");
+          return;
+        }
+        FF.Klang.spiele("klick");
+        N.endlos = endlos; N.stufe = endlos ? 0 : li2; baueOnlineNeu();
+      });
+    });
+  }
+  $("online-autos-wahl").querySelectorAll("[data-autos]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      FF.Klang.spiele("klick");
+      onlineNeu.autos = b.dataset.autos;
+      FF.Klang.sprich(b.dataset.autos === "gleich" ? "Gleiches Auto für beide!" : "Jeder fährt sein eigenes Auto!");
+      baueOnlineNeu();
+    });
+  });
+
+  var aufmachenLaeuft = false;
+  $("knopf-online-aufmachen").addEventListener("click", function () {
+    if (aufmachenLaeuft) return;
+    FF.Klang.init(); FF.Klang.spiele("klick");
+    var N = onlineNeu, einst = { autos: N.autos, welt: N.welt, stufe: N.stufe, endlos: N.endlos };
+    if (N.zufall) {
+      var welten = C.welten.map(function (w, i) { return i; }).filter(function (i) { return levelOffen(i, 0); });
+      einst.welt = welten[Math.floor(Math.random() * welten.length)] || 0;
+      var lv = [0, 1, 2].filter(function (l) { return levelOffen(einst.welt, l); });
+      einst.stufe = lv[Math.floor(Math.random() * lv.length)] || 0;
+      einst.endlos = false;
+    }
+    aufmachenLaeuft = true;
+    $("knopf-online-aufmachen").disabled = true;
+    FF.Netz.erstellen(einst, meineInfo()).then(function (v) {
+      aufmachenLaeuft = false; $("knopf-online-aufmachen").disabled = false;
+      if (modus !== "online") { v.verlassen(); return; }
+      onlineBetreten(v, einst, null);
+    }).catch(function () {
+      aufmachenLaeuft = false; $("knopf-online-aufmachen").disabled = false;
+      FF.Klang.spiele("fehler");
+      popover(ONLINE_FEHLER);
+    });
+  });
+
+  /* ---------- Rennraum ---------- */
+  function onlineBetreten(v, einst, gegnerName0) {
+    online = { v: v, einst: einst, gegnerName: gegnerName0, phase: "raum", nr: null, bereit: false, start: null,
+               ich: null, er: null, raum: null, stand: { ich: 0, er: 0 }, fern: null, gesendet: 0, sendeZeit: 0, fz: null, upg: null };
+    v.beiZustand = onlineZustand;
+    v.beiNachricht = onlineNachricht;
+    v.beiWeg = onlineWeg;
+    v.beiFehler = onlineFehler;
+    v.setzeTakt(400);
+    onlineSeite("raum");
+    if (v.rolle === "h") FF.Klang.sprich("Dein Rennen ist offen. Jetzt warten wir auf einen Mitspieler!");
+    else FF.Klang.sprich("Du fährst mit " + gegnerName0 + "!");
+  }
+
+  function onlineVerlassen() {
+    if (!online) return;
+    online.v.verlassen();
+    online = null;
+    ["online-warten", "online-ergebnis", "online-auto-wuerfeln"].forEach(schliesseModal);
+  }
+
+  var raumKey = "";
+  function baueRaum() {
+    if (!online) return;
+    var raum = online.raum, einst = raum ? raum.einst : online.einst, er = gegner(), ich = online.v.rolle;
+    var erDa = !!(er && er.da && er.info);
+    var key = JSON.stringify([er && er.info, er && er.da, online.bereit, P.fahrzeug, S.aktiv, online.stand, einst, raum && raum.zeichen, online.wackelt]);
+    if (key === raumKey) return;
+    raumKey = key;
+
+    var gastgeber = ich === "h" ? kindDef(S.aktiv).name : (raum && raum.spieler.h && raum.spieler.h.info ? fremdName(raum.spieler.h.info) : online.gegnerName || "");
+    $("online-raum-titel").textContent = ((raum && raum.zeichen) || "🏁") + " Rennen von " + gastgeber;
+    $("online-raum-strecke").textContent = streckeText(einst) + " · " + autosText(einst);
+    var st = online.stand;
+    $("online-stand").hidden = !(st.ich + st.er);
+    $("online-stand").textContent = "🏆 Du " + st.ich + " : " + st.er + " " + gegnerName();
+
+    var gleich = einst.autos === "gleich";
+    var meinAuto = gleich ? "🎲 Auto wird ausgewürfelt" : FF.fahrzeugDef(P.fahrzeug).emoji + " " + FF.fahrzeugDef(P.fahrzeug).name;
+    var html = '<div class="online-spieler"><img src="' + kindBild(S.aktiv, 130, 140, "freude") + '" alt="">' +
+               "<b>" + kindDef(S.aktiv).name + " (du)</b>" +
+               '<span class="online-spieler-auto">' + meinAuto + "</span>" +
+               '<span class="online-spieler-bereit' + (online.bereit ? " ja" : "") + '">' + (online.bereit ? "✅ Bereit!" : "⏳ Noch nicht bereit") + "</span></div>";
+    html += '<span class="online-vs">VS</span>';
+    if (erDa) {
+      var erFz = FF.fahrzeugDef(fzOk(er.info.fz));
+      html += '<div class="online-spieler"><img src="' + fremdBild(er.info, 130, 140, "freude") + '" alt="">' +
+              "<b>" + fremdName(er.info) + "</b>" +
+              '<span class="online-spieler-auto">' + (gleich ? "🎲 Auto wird ausgewürfelt" : erFz.emoji + " " + erFz.name) + "</span>" +
+              '<span class="online-spieler-bereit' + (er.info.bereit ? " ja" : "") + '">' + (er.info.bereit ? "✅ Bereit!" : "⏳ Noch nicht bereit") + "</span></div>";
+    } else if (er && er.info) {
+      html += '<div class="online-spieler wartet"><span class="online-warte-icon">📶</span><b>' + fremdName(er.info) + " ist gerade nicht verbunden …</b></div>";
+    } else {
+      html += '<div class="online-spieler wartet"><span class="online-warte-icon">⏳</span><b>Warte auf einen Mitspieler …</b>' +
+              '<span>Dein Rennen steht jetzt in der Liste. Dein Freund tippt dort auf <b>Mitfahren</b>.</span></div>';
+    }
+    $("online-paar").innerHTML = html;
+
+    // Eigenes Auto wählen (nur „Jeder sein Auto“ und solange man nicht bereit ist)
+    var autos = $("online-meine-autos");
+    autos.hidden = gleich || online.bereit;
+    if (!autos.hidden) {
+      autos.innerHTML = '<span class="online-meine-autos-titel">Dein Auto:</span>' + C.fahrzeuge.filter(function (f) { return P.fahrzeuge[f.id].gekauft; }).map(function (f) {
+        return '<button type="button" class="fz-chip' + (P.fahrzeug === f.id ? " aktiv" : "") + '" data-fz="' + f.id + '">' +
+               '<span class="fz-emoji">' + f.emoji + "</span>" + f.name + "</button>";
+      }).join("");
+      autos.querySelectorAll("[data-fz]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          FF.Klang.spiele("klick");
+          P.fahrzeug = b.dataset.fz; speichere();
+          online.v.setzeInfo(meineInfo());
+          baueRaum();
+        });
+      });
+    }
+
+    var s;
+    if (online.wackelt) s = "📶 Die Verbindung wackelt … einen Moment!";
+    else if (!erDa) s = ich === "h" ? "Warte, bis jemand mitfährt …" : "Warte auf " + gegnerName() + " …";
+    else if (!online.bereit) s = "👉 Drück auf „Bereit“, wenn du losfahren willst!";
+    else if (!er.info.bereit) s = "Warte, bis " + fremdName(er.info) + " auch bereit ist …";
+    else s = "🚦 Gleich geht’s los!";
+    $("online-status").textContent = s;
+    var k = $("knopf-online-bereit");
+    k.disabled = !erDa;
+    k.classList.toggle("bereit", online.bereit);
+    k.textContent = online.bereit ? "✅ Bereit! (nochmal tippen = warten)" : "✋ Ich bin bereit!";
+  }
+
+  $("knopf-online-bereit").addEventListener("click", function () {
+    if (!online || online.phase !== "raum") return;
+    FF.Klang.init(); FF.Klang.spiele("klick");
+    online.bereit = !online.bereit;
+    online.v.setzeInfo(meineInfo());
+    if (online.bereit) FF.Klang.sprich("Bereit!");
+    baueRaum();
+    pruefeStart();
+  });
+  $("online-raum-raus").addEventListener("click", function () { FF.Klang.spiele("klick"); zeigeOnline(); });
+
+  /* Neuer Zustand vom Server */
+  function onlineZustand(raum) {
+    if (!online) return;
+    var erVorher = gegner(), warDa = !!(erVorher && erVorher.da);
+    online.raum = raum;
+    if (online.wackelt) { online.wackelt = false; raumKey = ""; }
+    if (online.nr === null) online.nr = raum.start ? raum.start.nr : 0;   // nur neue Starts zählen
+    var er = gegner();
+    if (er && er.info) online.gegnerName = fremdName(er.info);
+    if (er && er.da && !warDa && online.phase === "raum") {
+      FF.Klang.spiele("stern", 1);
+      FF.Klang.sprich(fremdName(er.info) + " ist da! Drückt beide auf Bereit.");
+    }
+    if (!er && erVorher && online.phase === "raum") {          // Gast ist gegangen
+      online.bereit = false; online.v.setzeInfo(meineInfo());
+      popover("👋 " + online.gegnerName + " ist gegangen.<small>Dein Rennen ist wieder offen.</small>", 2600);
+    }
+    if (raum.start && raum.start.nr > online.nr && online.phase === "raum") onlineStart(raum.start);
+    if (online.phase === "raum") { baueRaum(); pruefeStart(); }
+    else if (online.phase === "rennen" && geist) {
+      if (er && er.info) geist.aussehen = fremdAussehen(er.info, geist.fz);
+      if ((!er || !er.da) && !online.wegGemeldet) { online.wegGemeldet = true; tipp("📶 " + online.gegnerName + " ist nicht mehr verbunden.", 3500); }
+    } else if (online.phase === "warten") pruefeOnlineErgebnis();
+  }
+
+  /* Gastgeber: Sind beide bereit? Dann den Start festlegen */
+  function pruefeStart() {
+    if (!online || online.v.rolle !== "h" || online.phase !== "raum" || !online.bereit) return;
+    var er = gegner();
+    if (!er || !er.da || !er.info || !er.info.bereit) return;
+    var einst = online.raum.einst, gleich = einst.autos === "gleich";
+    var start = { nr: online.nr + 1, um: Math.round(online.v.uhr.jetzt() + (gleich ? 6500 : 3800)) };
+    if (gleich) {
+      var f = C.fahrzeuge[Math.floor(Math.random() * C.fahrzeuge.length)], upg = {};
+      Object.keys(C.upgrades).forEach(function (k) { if (C.upgrades[k].stufen > 1) upg[k] = 2; });
+      start.fz = f.id; start.upg = upg;
+    }
+    online.v.setzeStart(start);
+    online.v.setzeTakt(150);
+    onlineStart(start);
+  }
+
+  function onlineStart(start) {
+    var einst = online.raum.einst, gleich = einst.autos === "gleich";
+    online.nr = start.nr; online.start = start;
+    online.bereit = false; online.ich = null; online.er = null; online.wegGemeldet = false;
+    online.fz = gleich ? fzOk(start.fz) : P.fahrzeug;
+    online.upg = gleich ? upgSauber(start.upg) : upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades);
+    online.phase = "start";
+    online.v.setzeInfo(meineInfo());
+    online.v.setzeTakt(200);
+    if (gleich) autoWuerfeln(online.fz, onlineFahrtLos);
+    else onlineFahrtLos();
+  }
+
+  /* „Gleiches Auto“: Die Autos rollen wie ein Glücksrad, dann steht das Zufallsauto fest */
+  function autoWuerfeln(fzId, fertig) {
+    var el = $("online-auto-trommel"), def = FF.fahrzeugDef(fzId), i = 0, t0 = performance.now();
+    $("online-auto-text").textContent = "Der Würfel sucht ein Auto für euch beide aus …";
+    el.classList.add("rollt");
+    oeffneModal("online-auto-wuerfeln");
+    FF.Klang.sprich("Welches Auto wird es?");
+    var tick = setInterval(function () {
+      if (!online) { clearInterval(tick); schliesseModal("online-auto-wuerfeln"); return; }
+      var f = C.fahrzeuge[(i++ * 7 + 3) % C.fahrzeuge.length];
+      el.textContent = f.emoji;
+      FF.Klang.spiele("zaehlen");
+      if (performance.now() - t0 > 1800) {
+        clearInterval(tick);
+        el.classList.remove("rollt");
+        el.textContent = def.emoji;
+        $("online-auto-text").innerHTML = "Ihr fahrt beide: <b>" + def.name + "</b>! 🎉";
+        FF.Klang.spiele("stern", 1);
+        FF.Klang.sprich("Ihr fahrt beide " + def.name + "!");
+        setTimeout(function () { schliesseModal("online-auto-wuerfeln"); if (online) fertig(); }, 1500);
+      }
+    }, 90);
+  }
+
+  function onlineFahrtLos() {
+    if (!online) return;
+    var einst = online.raum.einst, er = gegner();
+    online.phase = "rennen";
+    online.gesendet = 0; online.sendeZeit = 0;
+    // Geist des anderen: Auto aus dem Start (gleich) bzw. aus seiner Info (frei)
+    var erInfo = (er && er.info) || {};
+    var gfz = einst.autos === "gleich" ? online.fz : fzOk(erInfo.fz);
+    var gupg = einst.autos === "gleich" ? online.upg : upgSauber(erInfo.upg);
+    online.fern = { info: { fahrzeugId: gfz, upgrades: gupg }, proben: [], letzteT: -1, raeder: 0, anhaenger: 0 };
+    starteFahrt(einst.welt, einst.stufe, einst.endlos, null,
+                { fahrzeugId: online.fz, upgrades: online.upg, losUm: online.v.uhr.lokal(online.start.um), gegnerInfo: erInfo });
+  }
+
+  /* Eigene Lage (aus der Aufnahme) gesammelt verschicken – etwa 5 Pakete pro Sekunde */
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function onlineLageSenden(alles) {
+    if (!online || !aufnahme) return;
+    if (!alles && zeit - online.sendeZeit < 0.2) return;
+    online.sendeZeit = zeit;
+    var P2 = aufnahme.proben, neu = P2.slice(online.gesendet, online.gesendet + 40);
+    if (!neu.length) return;
+    online.gesendet += neu.length;
+    online.v.sende({ t: "lage", nr: online.nr, p: neu.map(function (p) {
+      return [r3(p.t), r3(p.x), r3(p.y), r3(p.a), r3(p.vx), r3(p.vy), Math.round(p.s * 10) / 10, r3(p.h), p.g,
+              p.r.map(r3), p.an ? p.an.map(r3) : 0];
+    }) });
+  }
+
+  function zahlenOk(L, n) {
+    if (!Array.isArray(L) || L.length !== n) return false;
+    for (var i = 0; i < n; i++) if (typeof L[i] !== "number" || !isFinite(L[i])) return false;
+    return true;
+  }
+  function onlineNachricht(d) {
+    if (!online || !d || d.t !== "lage" || d.nr !== online.nr || !online.fern || !Array.isArray(d.p)) return;
+    var F = online.fern;
+    if (!F.raeder) {
+      if (!geist) return;
+      F.raeder = geist.obj.fz.raeder.length;
+      F.anhaenger = (geist.obj.fz.anhaenger || []).length;
+    }
+    d.p.forEach(function (q) {
+      if (!Array.isArray(q) || q.length < 11 || !zahlenOk(q.slice(0, 9), 9) || q[0] <= F.letzteT) return;
+      if (!zahlenOk(q[9], 3 * F.raeder)) return;
+      var an = F.anhaenger && zahlenOk(q[10], 3 * F.anhaenger) ? q[10] : null;
+      F.letzteT = q[0];
+      F.proben.push({ t: q[0], x: q[1], y: q[2], a: q[3], vx: q[4], vy: q[5], s: q[6], h: q[7], g: Math.max(0, Math.min(2, q[8] | 0)), r: q[9], an: an });
+    });
+    if (online.phase === "warten") zeigeWartenText();
+  }
+
+  /* Eigene Fahrt ist zu Ende (Ziel oder Tank leer) */
+  function onlineRundeFertig() {
+    var e = fahrt.ergebnis();
+    fahrt.gutgeschrieben = true;
+    verbucheFahrt(e, P);
+    FF.Klang.motorStopp();
+    if (aufnahme) { aufnahme.abschliessen(fahrt, ausdruck); onlineLageSenden(true); }
+    online.ich = { nr: online.nr, ziel: !!e.ziel, zielZeit: e.zielZeit || 0, strecke: Math.round(e.strecke * 10) / 10, gesamt: e.gesamt };
+    online.meinE = e;
+    online.phase = "warten";
+    online.v.setzeInfo(meineInfo());
+    online.v.setzeTakt(300);
+    if (!pruefeOnlineErgebnis()) {
+      $("online-warten-titel").textContent = e.ziel ? "🏁 Im Ziel: " + sekunden(e.zielZeit) : "📏 " + zahl(e.strecke) + " m geschafft!";
+      $("online-warten-bild").src = kindBild(S.aktiv, 140, 150, "freude");
+      zeigeWartenText();
+      oeffneModal("online-warten");
+    }
+  }
+
+  function zeigeWartenText() {
+    if (!online) return;
+    var er = gegner(), name = gegnerName(), F = online.fern;
+    var t;
+    if (online.weg || !er || !er.da) {
+      t = "😢 " + name + " ist nicht mehr da. Deine Münzen hast du trotzdem!";
+      $("knopf-online-warten-raus").textContent = "🏠 Zurück zur Lobby";
+    } else {
+      var s = F && F.proben.length ? F.proben[F.proben.length - 1].s : 0;
+      t = "Warte auf " + name + " … " + (s > 0 ? "(fährt noch – schon " + zahl(s) + " m)" : "");
+      $("knopf-online-warten-raus").textContent = "🚪 Nicht mehr warten";
+    }
+    $("online-warten-text").textContent = t;
+  }
+  $("knopf-online-warten-raus").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("online-warten"); zeigeOnline(); });
+
+  function pruefeOnlineErgebnis() {
+    if (!online || online.phase !== "warten") return false;
+    var er = gegner(), erg = er && er.info && er.info.erg;
+    if (!erg || erg.nr !== online.nr) { zeigeWartenText(); return false; }
+    online.er = { ziel: !!erg.ziel, zielZeit: +erg.zielZeit || 0, strecke: +erg.strecke || 0, gesamt: Math.max(0, +erg.gesamt || 0) };
+    schliesseModal("online-warten");
+    zeigeOnlineErgebnis();
+    return true;
+  }
+
+  function zeigeOnlineErgebnis() {
+    online.phase = "ergebnis";
+    online.v.setzeTakt(500);
+    var ich = online.ich, er = online.er, erInfo = (gegner() || {}).info || {};
+    var sieger = FF.Geist.vergleiche(ich, er);               // 0 = ich, 1 = der andere, -1 = unentschieden
+    var bonus = C.regeln.siegBonus, plusIch = ich.gesamt;
+    if (sieger === 0) { P.muenzen += bonus; plusIch += bonus; online.stand.ich++; }
+    else if (sieger === 1) online.stand.er++;
+    else { P.muenzen += Math.round(bonus / 2); plusIch += Math.round(bonus / 2); }
+    speichere();
+    var name = gegnerName();
+    $("online-ergebnis-titel").textContent = sieger < 0 ? "🤝 Unentschieden!" : sieger === 0 ? "🏆 Du gewinnst!" : "🏆 " + name + " gewinnt!";
+    var plaetze = [
+      { bild: kindBild(S.aktiv, 110, 120, sieger !== 1 ? "freude" : "normal"), name: kindDef(S.aktiv).name, e: ich, plus: plusIch, sieg: sieger === 0 },
+      { bild: fremdBild(erInfo, 110, 120, sieger !== 0 ? "freude" : "normal"), name: name, e: er, plus: null, sieg: sieger === 1 }
+    ];
+    if (sieger === 1) plaetze.reverse();
+    $("online-podest").innerHTML = plaetze.map(function (p) {
+      return '<div class="podest-platz' + (p.sieg ? " sieger" : "") + '">' +
+             (p.sieg ? '<span class="podest-krone">👑</span>' : "") +
+             '<img src="' + p.bild + '" alt="">' +
+             '<b class="podest-name">' + p.name + "</b>" +
+             '<span class="podest-wert">' + ergebnisText(p.e) + "</span>" +
+             (p.plus !== null ? '<span class="podest-muenzen">🪙 +' + zahl(p.plus) + "</span>" : "") +
+             '<span class="podest-lob">' + (p.sieg ? "Sieger! 🎉" : (sieger < 0 ? "Gleich gut! 🤝" : "Super gekämpft! 💪")) + "</span></div>";
+    }).join("");
+    $("online-ergebnis-stand").textContent = "🏆 Du " + online.stand.ich + " : " + online.stand.er + " " + name;
+    oeffneModal("online-ergebnis");
+    FF.Klang.spiele("ziel");
+    if (sieger !== 1) konfetti(80);
+    FF.Klang.sprich(sieger < 0 ? "Unentschieden! Ihr seid beide super!" : sieger === 0 ? "Du gewinnst! Super gemacht!" : name + " gewinnt! Super gekämpft!");
+  }
+
+  $("knopf-online-nochmal").addEventListener("click", function () {
+    FF.Klang.spiele("klick");
+    schliesseModal("online-ergebnis");
+    if (!online) { zeigeOnline(); return; }
+    online.phase = "raum"; online.ich = null; online.er = null; online.bereit = false;
+    online.v.setzeInfo(meineInfo());
+    online.v.setzeTakt(400);
+    modus = "online";
+    zeigeBildschirm("online");
+    onlineSeite("raum");
+    if (!gegner() || !gegner().da) popover("😢 " + gegnerName() + " ist nicht mehr da.<small>Warte auf jemand Neues oder geh zurück.</small>", 3000);
+  });
+  $("knopf-online-raus").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("online-ergebnis"); zeigeOnline(); });
+
+  /* Raum ist weg (Gastgeber hat das Rennen geschlossen) */
+  function onlineWeg() {
+    if (!online) return;
+    var name = online.gegnerName || "Der andere", phase = online.phase;
+    online.weg = true;
+    if (phase === "raum") {
+      online = null;
+      popover("😢 " + name + " hat das Rennen geschlossen.", 2800);
+      onlineSeite("lobby");
+    } else if (phase === "rennen" || phase === "start") {
+      tipp("📶 " + name + " ist nicht mehr da – fahr trotzdem ins Ziel!", 4000);
+    } else if (phase === "warten") zeigeWartenText();
+  }
+
+  function onlineFehler(e, dauer) {
+    if (!online) return;
+    if (dauer > 6000 && !online.wackelt) {
+      online.wackelt = true;
+      if (online.phase === "raum") { raumKey = ""; baueRaum(); }
+    }
+  }
 
   /* =========================================================================
      11) GARAGE: Fahrzeuge, Tuning, Outfit, Farben, Muster (je Kind)
@@ -3165,6 +3830,7 @@
         if (!wartet) {
           fahrt.aktualisiere(dt, eingabe);
           if (aufnahme) aufnahme.erfasse(fahrt, ausdruck);
+          if (online && online.phase === "rennen") onlineLageSenden(false);
           if (geist) { geist.obj.setzeZeit(fahrt.zeit); geistVergleich(); }
         }
         verarbeiteEreignisse();
@@ -3199,7 +3865,7 @@
           }
         }
       }
-      szeneZeichnen(pausiert ? 0 : dt, aussehenVon(S.aktiv), geist ? { fz: geist.obj.fz, def: geist.obj.def, aussehen: geist.aussehen,
+      szeneZeichnen(pausiert ? 0 : dt, aussehenVon(S.aktiv, fahrtInfo.fz), geist ? { fz: geist.obj.fz, def: geist.obj.def, aussehen: geist.aussehen,
                     ausdruck: geist.obj.ausdruck, hilfe: geist.obj.hilfe, name: geist.name } : null, S.einstellungen.kraefte, S.einstellungen.instrumente);
     } else if (modus === "menue" && aktiverTab === "garage") {
       zeichneKleinCanvas("vorschau");
@@ -3246,6 +3912,8 @@
     get fahrt() { return fahrt; },
     get duell() { return duell; },
     get geist() { return geist; },
+    get online() { return online; },
+    zeigeOnline: zeigeOnline,
     get modus() { return modus; },
     oeffneEditor: oeffneEditor,
     starteFahrt: starteFahrt,

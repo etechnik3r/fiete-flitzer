@@ -9,6 +9,14 @@ bewertet sie und schlägt einen Weg vor.
 > auf und spielt sie in der zweiten als Geist ab. Dazu kommen Spielerwahl
 > (Fiete/Jonte), Lobby, Würfeln und Siegerehrung. Split-Screen und alles mit
 > Netz (Stufe 2 und 3) sind noch offen.
+>
+> **Update:** Stufe 2 ist in einfacher Form umgesetzt: **🌍 Online** in der
+> Spielerwahl. Statt WebSocket läuft ein kleiner **PHP-Vermittler**
+> (`mehrspieler-api.php`, Abfrage alle 150–400 ms) auf dem vorhandenen
+> Webspace – kein eigener Server nötig. Lobby mit offenen Rennen statt
+> Bildercode, Modi „Jeder sein Auto“ und „Gleiches Auto (Zufall)“,
+> gemeinsame Ampel per Uhrenabgleich, Live-Geist, Siegerehrung, „Nochmal“.
+> Details im README unter „🌍 Online“.
 
 ---
 

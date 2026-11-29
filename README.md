@@ -518,6 +518,39 @@ Aussehen; ältere Codes lassen die eigenen Charaktere auf dem Gerät unveränder
 Fair ist das, weil beide auf **exakt derselben Strecke** fahren (gleicher
 Seed) und jede Zeit ab dem eigenen Start gemessen wird.
 
+**🌍 Online: zwei Geräte gegeneinander**
+
+In der Spielerwahl gibt es die Karte **🌍 Online**. Damit fahren zwei Kinder
+auf zwei Handys oder Tablets gleichzeitig – im gleichen WLAN oder übers
+Internet, ohne Codes eintippen:
+
+1. **Wer fährt?** oben antippen (Fiete, Jonte oder ein eigener Charakter).
+2. Ein Kind tippt **➕ Neues Rennen aufmachen** und wählt zwei Dinge:
+   - **🚗 Jeder sein Auto** (wie bei Mario Kart: jedes Kind fährt sein Auto
+     aus der eigenen Garage und kann es im Rennraum noch wechseln) oder
+     **🎲 Gleiches Auto** (der Würfel sucht ein Zufallsauto aus, beide fahren
+     es mit gleichem Tuning – ganz fair, die Garage zählt nicht).
+   - **Strecke**: eine freigespielte Welt und ein Level, ♾️ „Wer kommt
+     weiter?“ oder **🎲 Überraschung**.
+3. Das andere Kind sieht das Rennen unter **🏁 Offene Rennen** (mit Bild,
+   Name, Strecke und Auto-Art) und tippt **Mitfahren ▶**.
+4. Im **Rennraum** stehen beide nebeneinander. Beide drücken **✋ Bereit**.
+   Bei „Gleiches Auto“ rollt erst die Auto-Trommel, dann springt die Ampel
+   auf **beiden** Geräten gleichzeitig auf Grün (Uhrenabgleich mit dem Server).
+5. Jedes Gerät fährt sein eigenes Auto, der andere erscheint als **Live-Geist**
+   (keine Zusammenstöße). Wer zuerst fertig ist, wartet kurz auf den anderen.
+6. **Siegerehrung** wie oben, Bonus-Münzen für den Sieger. **🔄 Nochmal**
+   startet die nächste Runde im selben Raum, **🚪 Raus** geht zurück zur Lobby.
+
+Technik: `mehrspieler-api.php` ist ein kleiner Vermittler (PHP, Dateien in
+`mehrspieler-daten/`, per `.htaccess` gesperrt). Er rechnet keine Physik,
+sondern reicht nur die Lage (≈ 5 Pakete/s mit je 4 Proben) und das Ergebnis
+weiter. Kein Chat, keine Konten, keine IP-Adressen gespeichert; Räume
+verschwinden, sobald beide weg sind. Ohne PHP-Server (z. B. `python3 -m
+http.server`) zeigt die Lobby „Keine Verbindung“, alles andere läuft normal.
+Test mit zwei Browsern: `php -S 127.0.0.1:8765` und
+`node werkzeuge/onlinetest.js`.
+
 ## 🔧 Garage
 
 | Fahrzeug | Preis | Charakter |
@@ -1039,18 +1072,21 @@ Nur der große grüne Knopf (oder Enter/Leertaste) startet das Spiel.
 | `startseite-szenen.js` | Szenen der Startseiten-Show (erzeugt von `werkzeuge/startseite.js`) |
 | `fahrt.js` | Regeln einer Fahrt: Pedale, Tank und Akku, Saltos, Bruchlandung, Ballon-Hilfe, Festgefahren-Hilfe, virtuelles Getriebe, Ziel, Ergebnis |
 | `geist.js` | Geisterrennen: Fahrt aufzeichnen, als Geist abspielen, Sieger bestimmen |
+| `netz.js` | Online-Rennen: Verbindung zum Vermittler (Lobby, Beitreten, Abgleich, Server-Uhr) |
+| `mehrspieler-api.php` | Online-Vermittler auf dem Server: offene Rennen, Räume, Nachrichten (Daten in `mehrspieler-daten/`) |
 | `kinder.js` | So sehen Fiete und Jonte aus: Gesicht, Haare, Brille und die Looks (Cap, Dutt), nach einem Foto der beiden. Steckbrief und Bilder: [`docs/KINDER.md`](docs/KINDER.md), Vorschau: `werkzeuge/kinder-vorschau.html` |
 | `grafik.js` | Zeichnen: Fahrzeuge mit Fiete und Jonte (Körper und Outfit; den Kopf malt `kinder.js`), Münzen, Kanister, Ziel, Geist, Partikel, Kräfte-Pfeile, Tacho und der Ablauf einer Szene |
 | `grafik-welt.js` | Zeichnen der Welt: Himmel, Hintergrund-Ebenen mit Silhouetten, Höhlendecke, Boden, Pfützen, Hüpfpilze, Wetter, Nacht |
 | `spielstand.js` | Profile, Laden alter Spielstände, Spielstand-Code (ohne Browser, in Node testbar) |
 | `editor.js` | Strecken-Editor (noch versteckt, Entwickler-Bereich) |
 | `klang.js` | Motorsound und Effekte per WebAudio, Vorlesen per Sprachsynthese |
-| `spiel.js` | Spielerwahl, Profile je Kind, Menüs, Garage, Geisterrennen-Ablauf (Lobby, Würfeln, Übergabe, Siegerehrung), Speicherstand (localStorage), Eingabe, Kamera, Spielschleife |
+| `spiel.js` | Spielerwahl, Profile je Kind, Menüs, Garage, Geisterrennen-Ablauf (Lobby, Würfeln, Übergabe, Siegerehrung), Online-Rennen (Lobby, Rennraum, Live-Geist), Speicherstand (localStorage), Eingabe, Kamera, Spielschleife |
 | `index.html`, `style.css` | Bildschirme und Aussehen im JONFIE-STUDIOS-Stil |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA. Die Icons erzeugt `node werkzeuge/icons.js` direkt aus der Spielgrafik. Bei Änderungen die Version in `sw.js` **und** die `?v=`-Nummern in `index.html` hochzählen! |
 | `fonts/` | Baloo 2 und Nunito, lokal eingebunden (SIL Open Font License) |
 | `werkzeuge/testfahrt.js` | Roboter-Testfahrer, Physik- und Geist-Tests (Node) |
 | `werkzeuge/browsertest.js` | Prüfungen im echten Browser (Playwright) |
+| `werkzeuge/onlinetest.js` | Online-Rennen mit zwei Browsern gegen `php -S` (Playwright) |
 | `werkzeuge/startseite.js` | Sucht die Szenen der Startseiten-Show (Node) |
 
 Der Code ist durchgehend **auf Deutsch kommentiert**.
@@ -1136,7 +1172,7 @@ ergänzen.
 
 ## 🌐 Ausblick: übers WLAN oder Internet
 
-Das Geisterrennen auf einem Gerät ist umgesetzt. Wie zwei Kinder auch im
-gleichen WLAN oder übers Internet gegeneinander fahren könnten:
-Möglichkeiten, Bewertung und Empfehlung stehen in
+Das Geisterrennen auf einem Gerät und das **Online-Rennen** über den
+PHP-Vermittler (siehe oben) sind umgesetzt. Weitere Möglichkeiten
+(WebSocket, WebRTC, Split-Screen), Bewertung und Empfehlung stehen in
 [`docs/MEHRSPIELER.md`](docs/MEHRSPIELER.md).

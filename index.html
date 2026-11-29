@@ -172,6 +172,64 @@
 
 
   <!-- ========================================================================
+       ONLINE-RENNEN: Lobby (offene Rennen), neues Rennen, Rennraum
+       ======================================================================== -->
+  <div class="online" id="online" hidden>
+    <!-- Lobby: wer bin ich, offene Rennen, neues Rennen -->
+    <section class="online-seite" id="online-lobby">
+      <div class="online-kopf">
+        <button type="button" class="rund-knopf" id="online-zurueck" aria-label="Zurück">◀</button>
+        <h2 class="online-titel">🌍 Online-Rennen</h2>
+      </div>
+      <div class="online-ich" id="online-ich"></div>
+      <button type="button" class="online-neu-knopf" id="knopf-online-neu">➕ Neues Rennen aufmachen</button>
+      <h3 class="online-abschnitt">🏁 Offene Rennen – tipp drauf zum Mitfahren!</h3>
+      <div class="online-liste" id="online-liste"></div>
+      <p class="online-hinweis" id="online-lobby-hinweis"></p>
+    </section>
+
+    <!-- Neues Rennen einstellen -->
+    <section class="online-seite" id="online-neu" hidden>
+      <div class="online-kopf">
+        <button type="button" class="rund-knopf" id="online-neu-zurueck" aria-label="Zurück">◀</button>
+        <h2 class="online-titel">➕ Neues Rennen</h2>
+      </div>
+      <h3 class="online-abschnitt">1️⃣ Mit welchen Autos?</h3>
+      <div class="online-autos-wahl" id="online-autos-wahl">
+        <button type="button" class="online-option" data-autos="frei">
+          <span class="online-option-icon">🚗</span>
+          <b>Jeder sein Auto</b>
+          <span>Du fährst dein Auto aus der Garage.</span>
+        </button>
+        <button type="button" class="online-option" data-autos="gleich">
+          <span class="online-option-icon">🎲</span>
+          <b>Gleiches Auto</b>
+          <span>Der Würfel sucht ein Auto für euch beide aus. Ganz fair!</span>
+        </button>
+      </div>
+      <h3 class="online-abschnitt">2️⃣ Welche Strecke?</h3>
+      <div class="duell-welten" id="online-welten"></div>
+      <div class="duell-level" id="online-level"></div>
+      <button type="button" class="online-neu-knopf" id="knopf-online-aufmachen">🏁 Rennen aufmachen!</button>
+    </section>
+
+    <!-- Rennraum: warten, Auto wählen, bereit -->
+    <section class="online-seite" id="online-raum" hidden>
+      <div class="online-kopf">
+        <button type="button" class="rund-knopf" id="online-raum-raus" aria-label="Raus aus dem Rennen">🚪</button>
+        <h2 class="online-titel" id="online-raum-titel">Rennen</h2>
+        <span class="duell-stand" id="online-stand" hidden></span>
+      </div>
+      <p class="online-raum-strecke" id="online-raum-strecke"></p>
+      <div class="online-paar" id="online-paar"></div>
+      <div class="online-meine-autos" id="online-meine-autos"></div>
+      <p class="online-status" id="online-status"></p>
+      <button type="button" class="online-neu-knopf" id="knopf-online-bereit" disabled>✋ Ich bin bereit!</button>
+    </section>
+  </div>
+
+
+  <!-- ========================================================================
        MENÜ: Fahren (Welten + Level) und Garage (Fahrzeuge, Tuning, Farben)
        ======================================================================== -->
   <div class="menue" id="menue" hidden>
@@ -280,6 +338,36 @@
       <h2 class="karte-titel">🎲 Wer fängt an?</h2>
       <div class="wuerfel-reihe" id="wuerfel-reihe"></div>
       <p class="wuerfel-text" id="wuerfel-text">Die Würfel rollen …</p>
+    </div>
+  </div>
+
+  <!-- Online: Zufallsauto würfeln, auf den Gegner warten, Siegerehrung -->
+  <div class="modal-overlay" id="online-auto-wuerfeln" aria-hidden="true">
+    <div class="karte wuerfel-karte" role="dialog" aria-modal="true" aria-label="Das Auto wird ausgewürfelt">
+      <h2 class="karte-titel">🎲 Welches Auto?</h2>
+      <div class="online-auto-trommel" id="online-auto-trommel">🚙</div>
+      <p class="wuerfel-text" id="online-auto-text">Der Würfel sucht aus …</p>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="online-warten" aria-hidden="true">
+    <div class="karte" role="dialog" aria-modal="true" aria-labelledby="online-warten-titel">
+      <h2 class="karte-titel" id="online-warten-titel">🏁 Geschafft!</h2>
+      <img class="uebergabe-bild" id="online-warten-bild" alt="">
+      <p class="online-status" id="online-warten-text">Warte auf deinen Gegner …</p>
+      <button type="button" class="zweit-knopf" id="knopf-online-warten-raus">🚪 Nicht mehr warten</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="online-ergebnis" aria-hidden="true">
+    <div class="karte duell-ergebnis-karte" role="dialog" aria-modal="true" aria-labelledby="online-ergebnis-titel">
+      <h2 class="karte-titel" id="online-ergebnis-titel">🏆 Du gewinnst!</h2>
+      <div class="podest" id="online-podest"></div>
+      <p class="duell-stand gross" id="online-ergebnis-stand"></p>
+      <div class="ergebnis-knoepfe online-ergebnis-knoepfe">
+        <button type="button" class="gruen-knopf" id="knopf-online-nochmal">🔄 Nochmal!</button>
+        <button type="button" class="zweit-knopf" id="knopf-online-raus">🚪 Raus</button>
+      </div>
     </div>
   </div>
 
@@ -623,6 +711,7 @@
   <script src="grafik-welt.js?v=64"></script>
   <script src="klang.js?v=64"></script>
   <script src="editor.js?v=64"></script>
+  <script src="netz.js?v=64"></script>
   <script src="spiel.js?v=64"></script>
 </body>
 </html>

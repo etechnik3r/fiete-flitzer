@@ -30,6 +30,7 @@ var DATEIEN = [
   "grafik-welt.js?v=64",
   "klang.js?v=64",
   "editor.js?v=64",
+  "netz.js?v=64",
   "spiel.js?v=64",
   "manifest.webmanifest",
   "icon-192.png",
