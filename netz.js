@@ -29,9 +29,16 @@ var FF = globalThis.FF = globalThis.FF || {};
       method: "POST", cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
       body: JSON.stringify(daten)
+    }).catch(function () {
+      throw new Error("Netz: Server nicht erreichbar");
     }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) { /* kein JSON */ }
+        if (!r.ok) throw new Error("HTTP " + r.status + (j && j.fehler ? ": " + j.fehler : ""));
+        if (!j) throw new Error("Antwort ist kein JSON: " + t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80));
+        return j;
+      });
     });
   }
 

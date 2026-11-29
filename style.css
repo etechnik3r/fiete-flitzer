@@ -1642,3 +1642,4 @@ button { font: inherit; color: inherit; }
 @media (max-width: 480px) and (orientation: portrait) {
   .spielerwahl { padding-top: calc(64px + env(safe-area-inset-top)); }
 }
+.online-fehler-grund { display: block; margin-top: 8px; font-size: 0.8rem; opacity: 0.75; word-break: break-word; }

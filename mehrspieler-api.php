@@ -16,6 +16,13 @@ declare(strict_types=1);
  *              senden/abholen                 → { jetzt, raum, letzte, nachrichten }
  *   verlassen  Rennen verlassen (Gastgeber: Rennen wird geschlossen)
  *
+ * Prüfen im Browser:  mehrspieler-api.php?pruefen  zeigt PHP-Version und ob
+ * die Raum-Dateien geschrieben werden können (ohne Pfade, ohne Daten).
+ *
+ * Speicherort: mehrspieler-daten/ – falls PHP dort nicht schreiben darf (der
+ * Ordner wurde per FTP angelegt und gehört evtl. einem anderen Benutzer),
+ * weicht der Vermittler auf den Temp-Ordner des Servers aus.
+ *
  * Kindersicherheit / Datenschutz: kein Chat, keine Konten, keine IP-Adressen
  * gespeichert. Räume liegen nur als kleine Dateien in mehrspieler-daten/ und
  * werden gelöscht, sobald beide Spieler eine Weile nichts mehr senden.
@@ -24,7 +31,6 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-const ORDNER       = __DIR__ . '/mehrspieler-daten';
 const WEG_NACH     = 10;      // s ohne Lebenszeichen: Spieler gilt als weg
 const LOESCHEN     = 60;      // s ohne Lebenszeichen beider: Raum wird gelöscht
 const MAX_RAEUME   = 60;
@@ -45,7 +51,51 @@ function jetztMs(): int
     return (int)round(microtime(true) * 1000);
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+/** Kann PHP in diesem Ordner wirklich Dateien anlegen? (echte Probe statt is_writable) */
+function schreibbar(string $ordner): bool
+{
+    if (!is_dir($ordner)) {
+        @mkdir($ordner, 0755, true);
+    }
+    if (!is_dir($ordner)) {
+        return false;
+    }
+    $probe = $ordner . '/probe-' . bin2hex(random_bytes(4)) . '.tmp';
+    $ok = @file_put_contents($probe, 'ok') === 2;
+    @unlink($probe);
+    return $ok;
+}
+
+function kandidaten(): array
+{
+    return [
+        'spielordner' => __DIR__ . '/mehrspieler-daten',
+        'temp'        => rtrim(sys_get_temp_dir(), '/\\') . '/fiete-flitzer-mehrspieler-' . substr(md5(__DIR__), 0, 10),
+    ];
+}
+
+function waehleOrdner(): ?string
+{
+    // Zuletzt erfolgreichen Ordner merken wäre schön, kostet aber nur eine kleine Probe je Anfrage
+    foreach (kandidaten() as $ordner) {
+        if (schreibbar($ordner)) {
+            return $ordner;
+        }
+    }
+    return null;
+}
+
+$methode = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($methode === 'GET' && isset($_GET['pruefen'])) {
+    $bericht = ['php' => PHP_VERSION, 'ordner' => []];
+    foreach (kandidaten() as $name => $ordner) {
+        $bericht['ordner'][$name] = schreibbar($ordner) ? 'ok' : 'nicht beschreibbar';
+    }
+    $w = waehleOrdner();
+    $bericht['ergebnis'] = $w === null ? 'FEHLER: nirgends beschreibbar' : 'ok (' . array_search($w, kandidaten(), true) . ')';
+    antwort($bericht);
+}
+if ($methode !== 'POST') {
     antwort(['fehler' => 'nur POST'], 405);
 }
 $roh = (string)file_get_contents('php://input', false, null, 0, MAX_ANFRAGE + 1);
@@ -57,12 +107,11 @@ if (!is_array($in)) {
     antwort(['fehler' => 'kein JSON'], 400);
 }
 
-if (!is_dir(ORDNER)) {
-    @mkdir(ORDNER, 0755, true);
-}
-if (!is_dir(ORDNER) || !is_writable(ORDNER)) {
+$ORDNER = waehleOrdner();
+if ($ORDNER === null) {
     antwort(['fehler' => 'Speicher nicht beschreibbar'], 500);
 }
+define('ORDNER', $ORDNER);
 
 /* ---------- Helfer ---------- */
 function raumId($v): string

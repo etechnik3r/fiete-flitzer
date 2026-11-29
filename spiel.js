@@ -2449,18 +2449,22 @@
     clearTimeout(lobbyTimer);
     if (!lobbyLaeuft || modus !== "online") return;
     FF.Netz.liste().then(function (L) { if (lobbyLaeuft) zeigeLobbyListe(L, false); })
-      .catch(function () { if (lobbyLaeuft) zeigeLobbyListe([], true); })
+      .catch(function (e) { if (lobbyLaeuft) zeigeLobbyListe([], (e && e.message) || "unbekannt"); })
       .then(function () { if (lobbyLaeuft) lobbyTimer = setTimeout(ladeLobby, 2500); });
   }
 
   function zeigeLobbyListe(L, fehler) {
     L = L.filter(function (r) { return r && r.einst && C.welten[r.einst.welt]; });
-    var key = fehler ? "fehler" : JSON.stringify(L.map(function (r) { return [r.id, r.info, r.einst]; }));
+    var key = fehler ? "fehler" + fehler : JSON.stringify(L.map(function (r) { return [r.id, r.info, r.einst]; }));
     if (key === lobbyKey) return;
     lobbyKey = key;
     var el = $("online-liste");
     $("online-lobby-hinweis").textContent = L.length ? "" : "";
-    if (fehler) { el.innerHTML = '<div class="online-leer"><b>📶 Keine Verbindung</b>Der Spiele-Server antwortet gerade nicht. Seid ihr im Internet?</div>'; return; }
+    if (fehler) {
+      el.innerHTML = '<div class="online-leer"><b>📶 Keine Verbindung</b>Der Spiele-Server antwortet gerade nicht. Seid ihr im Internet?' +
+                     '<small class="online-fehler-grund">Für Erwachsene: ' + String(fehler).replace(/[<>&]/g, "") + "</small></div>";
+      return;
+    }
     if (!L.length) {
       el.innerHTML = '<div class="online-leer"><b>Gerade ist kein Rennen offen.</b>Mach oben selbst eins auf –<br>dein Freund sieht es dann hier und kann mitfahren! 👆</div>';
       return;
@@ -2582,10 +2586,10 @@
       aufmachenLaeuft = false; $("knopf-online-aufmachen").disabled = false;
       if (modus !== "online") { v.verlassen(); return; }
       onlineBetreten(v, einst, null);
-    }).catch(function () {
+    }).catch(function (e) {
       aufmachenLaeuft = false; $("knopf-online-aufmachen").disabled = false;
       FF.Klang.spiele("fehler");
-      popover(ONLINE_FEHLER);
+      popover(ONLINE_FEHLER + "<small>" + String((e && e.message) || "").replace(/[<>&]/g, "") + "</small>", 5000);
     });
   });
 
