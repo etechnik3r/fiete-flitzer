@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online-Messung</title>
+  <style>
+    :root { --bg: #f4f6fb; --karte: #fff; --text: #1d2433; --akzent: #2b7de9; --rand: #d7dce8; --leise: #5f6e96; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg: #161a22; --karte: #232a36; --text: #e8ecf4; --akzent: #5aa2ff; --rand: #39414f; --leise: #a9b3c8; }
+    }
+    :root[data-theme="dark"] { --bg: #161a22; --karte: #232a36; --text: #e8ecf4; --akzent: #5aa2ff; --rand: #39414f; --leise: #a9b3c8; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 8px 0; }
+    .karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 12px; padding: 14px; margin: 12px 0; overflow-x: auto; }
+    .hinweis { color: var(--leise); font-size: .95rem; }
+    button { font: inherit; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--akzent); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    #status { font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>📶 Online-Messung</h1>
+  <p class="hinweis">Misst, wie schnell der Spiele-Server (<code>mehrspieler-api.php</code>) antwortet –
+  so, wie es ein Handy während eines Online-Rennens tut (Lage-Pakete inklusive). Das Messrennen ist
+  unsichtbar und taucht nicht in der Lobby auf. Am besten auf dem Handy der Kinder im normalen WLAN
+  öffnen, einmal auch im Mobilfunk. Dauer: etwa 40 Sekunden.</p>
+
+  <div class="karte">
+    <button id="los">▶ Messung starten</button>
+    <p>Status: <span id="status">bereit</span></p>
+    <table>
+      <thead><tr><th>Abfrage-Takt</th><th>Anfragen/s</th><th>Laufzeit Median</th><th>90 %</th><th>Fehler</th><th>Datenalter ≈</th></tr></thead>
+      <tbody id="tabelle"></tbody>
+    </table>
+    <p class="hinweis"><b>Laufzeit</b> = eine Anfrage hin und zurück (Ping + Bearbeitung auf dem Server).
+    <b>Datenalter</b> ≈ 2 × Laufzeit + Takt: so alt ist die Lage des anderen Autos im Schnitt, wenn beide
+    Handys ähnlich gutes Netz haben. Die Vorhersage im Spiel überbrückt bis 1,2 s.</p>
+  </div>
+  <div class="karte">
+    <b>Ergebnis zum Kopieren</b>
+    <pre id="text" class="hinweis" style="white-space: pre-wrap; margin: 6px 0 0;"></pre>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ADRESSE = "mehrspieler-api.php";
+  var TAKTE = [200, 100, 50, 0];          // 0 = so schnell wie möglich
+  var DAUER = 8000;                       // ms je Takt
+  function $(id) { return document.getElementById(id); }
+  function warte(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function anfrage(d) {
+    return fetch(ADRESSE, { method: "POST", cache: "no-store", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(d) })
+      .then(function (r) { return r.text().then(function (t) { var j = JSON.parse(t); if (!r.ok) throw new Error("HTTP " + r.status + " " + (j.fehler || "")); return j; }); });
+  }
+  function q(L, p) { var S = L.slice().sort(function (a, b) { return a - b; }); return S.length ? S[Math.floor(p * (S.length - 1))] : NaN; }
+  // ein typisches Lage-Paket (2 Proben, wie im Rennen bei 100 ms Takt)
+  function paket(n) {
+    var p = [];
+    for (var i = 0; i < 2; i++) p.push([n * 0.1 + i * 0.05, 120.5, 8.21, 0.12, 14.2, 0.4, 118.3, -1, 0, [1.2, -0.4, 3.1, -1.1, -0.4, 2.9], 0, 1]);
+    return { t: "lage", nr: 1, p: p };
+  }
+
+  var zeilen = [];
+  async function messen() {
+    $("los").disabled = true; $("tabelle").innerHTML = ""; $("text").textContent = ""; zeilen = [];
+    var raum;
+    try {
+      $("status").textContent = "Messrennen anlegen …";
+      raum = await anfrage({ aktion: "erstellen", einst: { messung: 1 }, info: { name: "Messung" } });
+      if (!raum.raum) throw new Error(raum.fehler || "kein Raum");
+    } catch (e) { $("status").textContent = "❌ Server nicht erreichbar: " + e.message; $("los").disabled = false; return; }
+
+    var seit = 0, nr = 0;
+    for (var k = 0; k < TAKTE.length; k++) {
+      var takt = TAKTE[k], zeiten = [], fehler = 0, t0 = performance.now();
+      $("status").textContent = "Messe Takt " + (takt || "so schnell wie möglich") + (takt ? " ms" : "") + " …";
+      while (performance.now() - t0 < DAUER) {
+        var a = performance.now();
+        try {
+          var r = await anfrage({ aktion: "sync", raum: raum.raum, token: raum.token, seit: seit, nachrichten: [paket(nr++)] });
+          if (r.fehler) throw new Error(r.fehler);
+          seit = r.letzte;
+          zeiten.push(performance.now() - a);
+        } catch (e) { fehler++; }
+        if (takt) await warte(takt);
+      }
+      var sek = (performance.now() - t0) / 1000, med = q(zeiten, 0.5), p90 = q(zeiten, 0.9);
+      var z = { takt: takt ? takt + " ms" : "sofort", rate: (zeiten.length + fehler) / sek, med: med, p90: p90, fehler: fehler, alter: 2 * med + takt };
+      zeilen.push(z);
+      $("tabelle").insertAdjacentHTML("beforeend", "<tr><td>" + z.takt + "</td><td>" + z.rate.toFixed(1) + "</td><td>" + Math.round(med) + " ms</td><td>" +
+        Math.round(p90) + " ms</td><td>" + fehler + "</td><td>" + Math.round(z.alter) + " ms</td></tr>");
+    }
+    try { await anfrage({ aktion: "verlassen", raum: raum.raum, token: raum.token }); } catch (e) { /* egal */ }
+    $("status").textContent = "✅ Fertig";
+    $("text").textContent = "Online-Messung " + new Date().toLocaleString("de-DE") + " · " + navigator.userAgent.replace(/\s*\([^)]*\)/g, "").slice(0, 60) + "\n" +
+      zeilen.map(function (z) {
+        return "Takt " + z.takt + ": " + z.rate.toFixed(1) + " Anfragen/s, Laufzeit Median " + Math.round(z.med) + " ms, 90 % " + Math.round(z.p90) +
+               " ms, Fehler " + z.fehler + ", Datenalter ≈ " + Math.round(z.alter) + " ms";
+      }).join("\n");
+    $("los").disabled = false;
+  }
+  $("los").addEventListener("click", messen);
+})();
+</script>
+</body>
+</html>

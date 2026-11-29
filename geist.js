@@ -50,7 +50,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       t: fahrt.zeit, x: C.x, y: C.y, a: C.a, vx: C.vx, vy: C.vy, r: r, an: an,
       h: fahrt.hilfe ? fahrt.hilfe.t / fahrt.hilfe.dauer : -1,
       g: Math.max(0, AUSDRUECKE.indexOf(ausdruck || "normal")),
-      s: fahrt.strecke
+      s: fahrt.strecke,
+      b: fz.status && fz.status.radKontakte > 0 ? 1 : 0     // Räder am Boden (für die Vorhersage online)
     });
   };
 
@@ -65,7 +66,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   };
 
   /* ---------- Wiedergabe ---------- */
-  function Geist(aufnahme, gelaende) {
+  function Geist(aufnahme, gelaende, optionen) {
     var info = aufnahme.info;
     var werte = FF.berechneWerte(FF.fahrzeugDef(info.fahrzeugId), info.upgrades, "normal");
     this.aufnahme = aufnahme;
@@ -76,6 +77,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.ausdruck = "normal";
     this.strecke = 0;
     this.fertig = false;
+    this.gelaende = gelaende;
+    // Online: Liegt die letzte Probe zurück, wird höchstens so weit [s] vorhergesagt
+    this.vorhersage = (optionen && optionen.vorhersage) || 0;
+    this.vorhergesagt = 0;           // wie weit [s] die gezeigte Lage gerade geschätzt ist
     this.setzeZeit(0);
   }
 
@@ -91,6 +96,13 @@ var FF = globalThis.FF = globalThis.FF || {};
     var a = P[i], b = P[Math.min(i + 1, n - 1)];
     var u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0;
     this.fertig = t >= P[n - 1].t;
+    this.vorhergesagt = 0;
+    if (this.vorhersage > 0 && t > P[n - 1].t) {            // Online: über die letzte Probe hinaus schätzen
+      var dt = Math.min(this.vorhersage, t - P[n - 1].t);
+      a = b = this.schaetze(P[n - 1], dt);
+      u = 0;
+      this.vorhergesagt = dt;
+    }
 
     var C = this.fz.chassis;
     C.x = mische(a.x, b.x, u); C.y = mische(a.y, b.y, u); C.a = mische(a.a, b.a, u);
@@ -117,6 +129,41 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.strecke = mische(a.s, b.s, u);
   };
 
+  /* Vorhersage („Dead Reckoning“): Wo ist das Auto dt Sekunden nach der Probe p?
+     Am Boden fährt es mit seiner Geschwindigkeit die Strecke entlang (gleiche
+     Höhe über dem Boden, Neigung folgt dem Hang), in der Luft fliegt es
+     geradeaus weiter. Räder drehen passend mit. */
+  Geist.prototype.schaetze = function (p, dt) {
+    var gel = this.gelaende, x = p.x + p.vx * dt, y, a;
+    if (p.b && gel && gel.hoeheBei) {
+      y = p.y + gel.hoeheBei(x) - gel.hoeheBei(p.x);
+      a = p.a + Math.atan(gel.steigungBei(x)) - Math.atan(gel.steigungBei(p.x));
+    } else {
+      y = p.y + p.vy * dt;
+      a = p.a;
+    }
+    var r = p.r.slice(), dx = x - p.x;
+    this.fz.raeder.forEach(function (R, j) { r[3 * j + 2] = p.r[3 * j + 2] - dx / (R.r || 0.4); });
+    var an = null;
+    if (p.an) {
+      an = p.an.slice();
+      for (var j = 0; j < an.length; j += 3) { an[j] += dx; an[j + 1] += y - p.y; }
+    }
+    return { t: p.t + dt, x: x, y: y, a: a, vx: p.vx, vy: p.vy, r: r, an: an, h: p.h, g: p.g, s: p.s + Math.abs(dx), b: p.b };
+  };
+
+  /* Strecke [m] einer Aufnahme zum Zeitpunkt t (ohne Vorhersage; null, wenn t
+     nach der letzten Probe liegt). Für den fairen Vergleich „Wer führt?“. */
+  function streckeBei(proben, t) {
+    var n = proben.length;
+    if (!n || t > proben[n - 1].t + 1e-6) return null;
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (proben[m].t <= t) lo = m; else hi = m; }
+    var a = proben[lo], b = proben[hi];
+    if (t <= a.t || b.t <= a.t) return a.s;
+    return a.s + (b.s - a.s) * Math.min(1, (t - a.t) / (b.t - a.t));
+  }
+
   /* Wer hat gewonnen? e0/e1 = fahrt.ergebnis() beider Fahrten.
      Rückgabe: 0 = erste Fahrt, 1 = zweite Fahrt, -1 = unentschieden.
      Beide im Ziel → kürzere Zeit; nur einer im Ziel → der; sonst weitere Strecke. */
@@ -130,5 +177,5 @@ var FF = globalThis.FF = globalThis.FF || {};
     return e0.strecke > e1.strecke ? 0 : 1;
   }
 
-  FF.Geist = { Aufnahme: Aufnahme, Geist: Geist, vergleiche: vergleiche };
+  FF.Geist = { Aufnahme: Aufnahme, Geist: Geist, vergleiche: vergleiche, streckeBei: streckeBei };
 })();

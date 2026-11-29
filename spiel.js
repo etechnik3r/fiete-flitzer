@@ -1276,6 +1276,36 @@
     E.length = 0;
   }
 
+  /* Online: Kommt eine neue Lage an, springt die Schätzung des Geists ein Stück.
+     Diesen Sprung merken wir uns als Versatz und bauen ihn in GLAETTEN Sekunden
+     weich ab – so gleitet der Geist an die richtige Stelle statt zu hüpfen. */
+  function geistGlaetten(dt) {
+    var fz = geist.obj.fz, C = fz.chassis, F = online && online.fern;
+    var n = F ? F.proben.length : 0;
+    var V = geist.versatz || (geist.versatz = { x: 0, y: 0, a: 0 });
+    if (geist.gezeigt && n !== geist.probenVorher) {
+      var ex = geist.gezeigt.x - C.x, ey = geist.gezeigt.y - C.y, ea = FF.normWinkel(geist.gezeigt.a - C.a);
+      if (Math.abs(ex) < 8 && Math.abs(ey) < 8) { V.x = ex; V.y = ey; V.a = ea; }   // großer Sprung (Neustart, Aussetzer): direkt hin
+      else { V.x = V.y = V.a = 0; }
+    }
+    geist.probenVorher = n;
+    var k = Math.exp(-dt / GLAETTEN);
+    V.x *= k; V.y *= k; V.a *= k;
+    if (Math.abs(V.x) + Math.abs(V.y) + Math.abs(V.a) > 1e-4) {
+      // ganzes Fahrzeug verschieben und um die Karosserie drehen
+      var ca = Math.cos(V.a), sa = Math.sin(V.a), cx = C.x, cy = C.y;
+      var teil = function (K) {
+        var dx = K.x - cx, dy = K.y - cy;
+        K.x = cx + ca * dx - sa * dy + V.x; K.y = cy + sa * dx + ca * dy + V.y;
+      };
+      fz.raeder.forEach(function (R) { teil(R.k); });
+      (fz.anhaenger || []).forEach(function (A) { teil(A.chassis); A.chassis.a += V.a; A.raeder.forEach(function (R) { teil(R.k); }); });
+      C.x += V.x; C.y += V.y; C.a += V.a;
+      FF.Physik.stelleGlieder(fz);                    // Glieder (Kettenwagen) folgen der Karosserie
+    }
+    geist.gezeigt = { x: C.x, y: C.y, a: C.a };
+  }
+
   /* Online: Ergebnis des anderen aus seiner Info (sobald er fertig ist) */
   function ergebnisAusInfo() {
     var er = gegner(), erg = er && er.info && er.info.erg;
@@ -1284,9 +1314,18 @@
   /* Live-Vergleich mit dem Geist: Überholen und "Geist ist schon im Ziel" ansagen */
   function geistVergleich() {
     if (!geist) return;
-    var g = geist.obj, vorsprung = fahrt.strecke - g.strecke;
+    var g = geist.obj, vorsprung = fahrt.strecke - g.strecke, gStrecke = g.strecke;
+    if (geist.fremd) {
+      // Online: nur zum selben Rennzeitpunkt vergleichen – zum letzten, von dem wir den
+      // anderen wirklich kennen. Sonst sieht sich wegen der Verzögerung jeder vorne.
+      var F = online && online.fern;
+      if (!F || !F.proben.length) return;
+      var tRef = Math.min(fahrt.zeit, F.letzteT), ich = aufnahme && FF.Geist.streckeBei(aufnahme.proben, tRef);
+      gStrecke = FF.Geist.streckeBei(F.proben, tRef);
+      vorsprung = (ich === null || ich === undefined ? fahrt.strecke : ich) - gStrecke;
+    }
     if (geist.vorne === null) geist.vorne = vorsprung > 0;
-    if (!geist.vorne && vorsprung > 1.5 && g.strecke > 15) {
+    if (!geist.vorne && vorsprung > 1.5 && gStrecke > 15) {
       geist.vorne = true;
       meldung("Überholt! 🚀");
       FF.Klang.spiele("meilenstein");
@@ -1334,7 +1373,7 @@
       // Online: eigene Fahrt aufzeichnen (wird verschickt), der andere ist ein Live-Geist
       aufnahme = new FF.Geist.Aufnahme({ kind: S.aktiv, fahrzeugId: fzId, upgrades: kopie(upgrades) });
       var gi = extra.gegnerInfo || {};
-      geist = { obj: new FF.Geist.Geist(online.fern, fahrt.gelaende), kind: null, fremd: gi, fz: online.fern.info.fahrzeugId,
+      geist = { obj: new FF.Geist.Geist(online.fern, fahrt.gelaende, { vorhersage: online.vorhersage }), kind: null, fremd: gi, fz: online.fern.info.fahrzeugId,
                 name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
     partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false;
@@ -2311,6 +2350,16 @@
   var onlineNeu = { autos: "frei", welt: 0, stufe: 0, endlos: false, zufall: false };
   var lobbyTimer = null, lobbyLaeuft = false, lobbyKey = "";
   var ONLINE_FEHLER = "📶 Keine Verbindung zum Spiele-Server. Seid ihr im Internet?";
+  /* Gegen die Verzögerung (siehe README „Verzögerung“):
+     TAKT_RENNEN   so oft [ms] wird im Rennen beim Server nachgefragt; die eigene
+                   Lage reist bei jeder Anfrage gleich mit (höchstens eine Anfrage
+                   gleichzeitig – bei langsamem Netz wird es also von selbst seltener)
+     VORHERSAGE    so weit [s] wird der Geist höchstens über seine letzte bekannte
+                   Lage hinaus geschätzt (0 = aus)
+     GLAETTEN      in so vielen Sekunden wird eine Schätz-Abweichung weich ausgeglichen
+     Für Messungen überschreibbar: window.FF_ONLINE = { takt, vorhersage } */
+  var ONLINE_OPT = window.FF_ONLINE || {};
+  var TAKT_RENNEN = ONLINE_OPT.takt || 100, VORHERSAGE = ONLINE_OPT.vorhersage !== undefined ? ONLINE_OPT.vorhersage : 1.2, GLAETTEN = 0.15;
 
   function eigeneHat(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function fzOk(id) { return C.fahrzeuge.some(function (f) { return f.id === id; }) ? id : "flitzer"; }
@@ -2595,12 +2644,13 @@
 
   /* ---------- Rennraum ---------- */
   function onlineBetreten(v, einst, gegnerName0) {
-    online = { v: v, einst: einst, gegnerName: gegnerName0, phase: "raum", nr: null, bereit: false, start: null,
+    online = { v: v, einst: einst, gegnerName: gegnerName0, phase: "raum", vorhersage: VORHERSAGE, nr: null, bereit: false, start: null,
                ich: null, er: null, raum: null, stand: { ich: 0, er: 0 }, fern: null, gesendet: 0, sendeZeit: 0, fz: null, upg: null };
     v.beiZustand = onlineZustand;
     v.beiNachricht = onlineNachricht;
     v.beiWeg = onlineWeg;
     v.beiFehler = onlineFehler;
+    v.vorSync = function () { if (online && online.v === v && online.phase === "rennen") onlineLageSenden(); };
     v.setzeTakt(400);
     onlineSeite("raum");
     if (v.rolle === "h") FF.Klang.sprich("Dein Rennen ist offen. Jetzt warten wir auf einen Mitspieler!");
@@ -2731,7 +2781,7 @@
       start.fz = f.id; start.upg = upg;
     }
     online.v.setzeStart(start);
-    online.v.setzeTakt(150);
+    online.v.setzeTakt(TAKT_RENNEN);
     onlineStart(start);
   }
 
@@ -2743,7 +2793,7 @@
     online.upg = gleich ? upgSauber(start.upg) : upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades);
     online.phase = "start";
     online.v.setzeInfo(meineInfo());
-    online.v.setzeTakt(200);
+    online.v.setzeTakt(TAKT_RENNEN);
     if (gleich) autoWuerfeln(online.fz, onlineFahrtLos);
     else onlineFahrtLos();
   }
@@ -2788,16 +2838,14 @@
 
   /* Eigene Lage (aus der Aufnahme) gesammelt verschicken – etwa 5 Pakete pro Sekunde */
   function r3(v) { return Math.round(v * 1000) / 1000; }
-  function onlineLageSenden(alles) {
+  function onlineLageSenden() {
     if (!online || !aufnahme) return;
-    if (!alles && zeit - online.sendeZeit < 0.2) return;
-    online.sendeZeit = zeit;
     var P2 = aufnahme.proben, neu = P2.slice(online.gesendet, online.gesendet + 40);
     if (!neu.length) return;
     online.gesendet += neu.length;
     online.v.sende({ t: "lage", nr: online.nr, p: neu.map(function (p) {
       return [r3(p.t), r3(p.x), r3(p.y), r3(p.a), r3(p.vx), r3(p.vy), Math.round(p.s * 10) / 10, r3(p.h), p.g,
-              p.r.map(r3), p.an ? p.an.map(r3) : 0];
+              p.r.map(r3), p.an ? p.an.map(r3) : 0, p.b ? 1 : 0];
     }) });
   }
 
@@ -2819,7 +2867,7 @@
       if (!zahlenOk(q[9], 3 * F.raeder)) return;
       var an = F.anhaenger && zahlenOk(q[10], 3 * F.anhaenger) ? q[10] : null;
       F.letzteT = q[0];
-      F.proben.push({ t: q[0], x: q[1], y: q[2], a: q[3], vx: q[4], vy: q[5], s: q[6], h: q[7], g: Math.max(0, Math.min(2, q[8] | 0)), r: q[9], an: an });
+      F.proben.push({ t: q[0], x: q[1], y: q[2], a: q[3], vx: q[4], vy: q[5], s: q[6], h: q[7], g: Math.max(0, Math.min(2, q[8] | 0)), r: q[9], an: an, b: q[11] ? 1 : 0 });
     });
     if (online.phase === "warten") zeigeWartenText();
   }
@@ -2830,7 +2878,7 @@
     fahrt.gutgeschrieben = true;
     verbucheFahrt(e, P);
     FF.Klang.motorStopp();
-    if (aufnahme) { aufnahme.abschliessen(fahrt, ausdruck); onlineLageSenden(true); }
+    if (aufnahme) { aufnahme.abschliessen(fahrt, ausdruck); onlineLageSenden(); }
     online.ich = { nr: online.nr, ziel: !!e.ziel, zielZeit: e.zielZeit || 0, strecke: Math.round(e.strecke * 10) / 10, gesamt: e.gesamt };
     online.meinE = e;
     online.phase = "warten";
@@ -3834,8 +3882,8 @@
         if (!wartet) {
           fahrt.aktualisiere(dt, eingabe);
           if (aufnahme) aufnahme.erfasse(fahrt, ausdruck);
-          if (online && online.phase === "rennen") onlineLageSenden(false);
-          if (geist) { geist.obj.setzeZeit(fahrt.zeit); geistVergleich(); }
+          if (geist && geist.fremd && geist.obj.vorhersage && (ergebnisAusInfo() || (online && online.weg))) geist.obj.vorhersage = 0;   // der andere ist fertig/weg: nicht weiterschätzen
+          if (geist) { geist.obj.setzeZeit(fahrt.zeit); if (geist.fremd) geistGlaetten(dt); geistVergleich(); }
         }
         verarbeiteEreignisse();
         if (!fahrt) return;

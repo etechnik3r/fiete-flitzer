@@ -70,6 +70,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.zustand = null;               // letzte Sicht auf den Raum
     this.beiZustand = null; this.beiNachricht = null; this.beiFehler = null; this.beiWeg = null;
     this.fehlerSeit = 0;
+    this.statistik = [];
+    this.vorSync = null;
     this.laeuft = true;
     this.timer = null;
     var self = this;
@@ -95,6 +97,7 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   Verbindung.prototype.sync = function () {
     if (!this.laeuft || this.unterwegs) return;
+    if (this.vorSync) this.vorSync();               // z. B. die neueste eigene Lage noch mitnehmen
     var self = this, raus = this.ausgang.splice(0, 12);
     var daten = { aktion: "sync", raum: this.raumId, token: this.token, seit: this.seit, nachrichten: raus };
     var infoGesendet = this.infoNeu;
@@ -106,7 +109,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     anfrage(daten).then(function (a) {
       self.unterwegs = false;
       if (!self.laeuft) return;
-      self.uhr.probe(t0, Date.now(), a.jetzt);
+      var t1 = Date.now();
+      self.uhr.probe(t0, t1, a.jetzt);
+      self.statistik.push(t1 - t0);                  // Laufzeiten für Messungen (letzte 200)
+      if (self.statistik.length > 200) self.statistik.shift();
       if (a.fehler === "weg") { self.laeuft = false; self.aufraeumen(); if (self.beiWeg) self.beiWeg(); return; }
       if (a.fehler) throw new Error(a.fehler);
       self.fehlerSeit = 0;

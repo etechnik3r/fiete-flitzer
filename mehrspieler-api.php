@@ -283,7 +283,8 @@ if ($aktion === 'erstellen') {
         $token = bin2hex(random_bytes(12));
         $d = [
             'id' => $id, 'zeichen' => ZEICHEN[random_int(0, count(ZEICHEN) - 1)],
-            'erstellt' => time(), 'einst' => $einst, 'status' => 'offen', 'start' => null,
+            // Messräume (online-messung.html) tauchen nie in der Lobby auf
+            'erstellt' => time(), 'einst' => $einst, 'status' => empty($e['messung']) ? 'offen' : 'messung', 'start' => null,
             'spieler' => ['h' => ['token' => $token, 'gesehen' => time(), 'info' => info($in['info'] ?? null)], 'g' => null],
             'letzte' => 0, 'nachrichten' => [],
         ];

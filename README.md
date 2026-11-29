@@ -551,6 +551,34 @@ http.server`) zeigt die Lobby „Keine Verbindung“, alles andere läuft normal
 Test mit zwei Browsern: `php -S 127.0.0.1:8765` und
 `node werkzeuge/onlinetest.js`.
 
+**Verzögerung: Warum der andere nicht hinterherhinkt**
+
+Die Lage des anderen Autos ist beim Ankommen immer etwas alt (Datenalter
+≈ 2 × Anfrage-Laufzeit + Abfrage-Takt, bei 100 ms Ping etwa 0,3–0,5 s; bei
+15 m/s wären das 5–8 m). Ohne Gegenmaßnahme sieht sich deshalb jedes Kind
+vorne. Drei Dinge gleichen das aus:
+
+1. **Vorhersage („Dead Reckoning“, `geist.js`)**: Liegt die letzte Probe
+   zurück, rechnet der Geist weiter – am Boden mit seiner Geschwindigkeit die
+   Strecke entlang (gleiche Höhe über dem Boden, Neigung folgt dem Hang), in
+   der Luft geradeaus. Höchstens 1,2 s weit, dann bleibt er stehen.
+2. **Weiches Angleichen (`spiel.js`, `geistGlaetten`)**: Trifft die echte
+   Lage ein, springt die Schätzung ein Stück. Der Sprung wird als Versatz
+   gemerkt und in 0,15 s abgebaut – der Geist gleitet statt zu hüpfen.
+3. **Fairer Vergleich**: „Überholt!“ vergleicht beide Autos zum **selben
+   Rennzeitpunkt**, nämlich zum letzten, von dem man den anderen wirklich
+   kennt (eigene Aufnahme gegen empfangene Proben). Kein Fehlalarm mehr.
+
+Dazu wird im Rennen alle 100 ms nachgefragt, und die eigene Lage reist bei
+jeder Anfrage gleich mit (immer nur eine Anfrage gleichzeitig: bei langsamem
+Netz wird es von selbst seltener).
+
+Messen: `PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8765`, dann
+`node werkzeuge/onlinemessung.js <verzögerung_ms> <takt_ms> <vorhersage_s>`
+(zwei Roboter-Browser, künstlich verzögertes Netz). Auf dem echten Server:
+`online-messung.html` im Handy-Browser öffnen – misst die Laufzeit bei
+verschiedenen Takten und schätzt das Datenalter.
+
 ## 🔧 Garage
 
 | Fahrzeug | Preis | Charakter |
@@ -1087,6 +1115,8 @@ Nur der große grüne Knopf (oder Enter/Leertaste) startet das Spiel.
 | `werkzeuge/testfahrt.js` | Roboter-Testfahrer, Physik- und Geist-Tests (Node) |
 | `werkzeuge/browsertest.js` | Prüfungen im echten Browser (Playwright) |
 | `werkzeuge/onlinetest.js` | Online-Rennen mit zwei Browsern gegen `php -S` (Playwright) |
+| `werkzeuge/onlinemessung.js` | Misst die Genauigkeit des Online-Geists bei künstlich verzögertem Netz |
+| `online-messung.html` | Messseite für den echten Server: Laufzeit je Abfrage-Takt, Datenalter |
 | `werkzeuge/startseite.js` | Sucht die Szenen der Startseiten-Show (Node) |
 
 Der Code ist durchgehend **auf Deutsch kommentiert**.
