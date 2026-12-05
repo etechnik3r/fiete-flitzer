@@ -14,6 +14,7 @@
      node werkzeuge/testfahrt.js --vollgas       Fahrer "Vollgas" (siehe unten)
      node werkzeuge/testfahrt.js --loslassen     Fahrer "Loslassen" (siehe unten)
      node werkzeuge/testfahrt.js --vergleich     alle vier Fahrer je Level nebeneinander
+     node werkzeuge/testfahrt.js --rueckenwind 1 Rückenwind-Stufe 1 oder 2 (mehr Benzin nach Fehlversuchen)
      node werkzeuge/testfahrt.js --physik        Physik-Plausibilitätstests
      node werkzeuge/testfahrt.js --geist         Geisterrennen: Aufnahme, Wiedergabe, Sieger
      node werkzeuge/testfahrt.js --spielideen    Pfützen, Hüpfpilze, Wind, Wasser der neuen Welten
@@ -90,7 +91,8 @@ function neuerFahrer(art) {
 }
 
 function fahre(weltIndex, stufe, fzId, upg, maxZeit, art) {
-  var f = new FF.Fahrt({ weltIndex: weltIndex, stufe: stufe, fahrzeugId: fzId, upgrades: upg, schwierigkeit: schwierigkeit, gasBremseAlt: arg("gasbremse-alt", false) });
+  var f = new FF.Fahrt({ weltIndex: weltIndex, stufe: stufe, fahrzeugId: fzId, upgrades: upg, schwierigkeit: schwierigkeit, gasBremseAlt: arg("gasbremse-alt", false),
+                         rueckenwind: +arg("rueckenwind", 0) || 0 });
   var dt = 1 / 60, minTank = 1, tanks = 0, fahrer = neuerFahrer(art || fahrerArt), luftSpruenge = 0, luft = 0;
   maxZeit = maxZeit || 400;
   while (f.zustand !== "ende" && f.zeit < maxZeit) {
@@ -262,6 +264,17 @@ function geistTests() {
   pruefe(maxAbw < 0.5, "Geist folgt der echten Bahn (max. Abweichung " + maxAbw.toFixed(3) + " m)");
   g.setzeZeit(0); var anfang = g.fz.chassis.x; g.setzeZeit(1e9);
   pruefe(g.fertig && g.fz.chassis.x > f.gelaende.ziel, "Geist steht am Ende hinter dem Ziel (zurückspulen geht: Start x=" + anfang.toFixed(1) + ")");
+  // 2b) Rekord-Geist: kompakt gepackt, wieder ausgepackt, folgt noch der Bahn
+  var pk = FF.Geist.packe(auf), json = JSON.stringify(pk), auf2 = FF.Geist.entpacke(JSON.parse(json));
+  var g2 = new FF.Geist.Geist(auf2, f.gelaende), maxAbw2 = 0;
+  echt.forEach(function (p, i) {
+    if (i % 7) return;
+    g2.setzeZeit(p.t);
+    maxAbw2 = Math.max(maxAbw2, Math.hypot(g2.fz.chassis.x - p.x, g2.fz.chassis.y - p.y));
+  });
+  pruefe(auf2 && maxAbw2 < 0.5 && auf2.ergebnis.ziel, "Rekord-Geist gepackt: " + (json.length / 1024).toFixed(1) + " KB für " + auf.dauer().toFixed(0) +
+         " s (ungepackt " + (JSON.stringify(auf.proben).length / 1024).toFixed(0) + " KB), max. Abweichung " + maxAbw2.toFixed(3) + " m");
+  pruefe(FF.Geist.entpacke({ v: 1, nr: 6, nan: 0, d: "1,2,3" }) === null && FF.Geist.entpacke({ v: 2 }) === null, "kaputter Rekord-Geist wird abgelehnt");
   // 3) Sieger-Regeln
   var V = FF.Geist.vergleiche;
   pruefe(V({ ziel: true, zielZeit: 40 }, { ziel: true, zielZeit: 42 }) === 0, "beide im Ziel: schnellere Zeit gewinnt");
@@ -461,7 +474,7 @@ function spielideenTests() {
   var Rmax = FF.GrafikWelt ? FF.GrafikWelt.ROEHRE_R : 1.85, ergebnisse = [];
   C.fahrzeuge.forEach(function (def) {
     var fz2 = new FF.Fahrt({ weltIndex: wi("roehren"), stufe: 1, fahrzeugId: def.id, upgrades: {}, schwierigkeit: "normal" });
-    var R0 = fz2.gelaende.roehren[0], hoch = 0, lo = 0, hi = 0, drin = false, raus = null, loops = 0, mz0 = 0;
+    var R0 = fz2.gelaende.roehren[0], hoch = 0, lo = 0, hi = 0, drin = false, raus = null, loops = 0, mz0 = 0, loRoehre = 0;
     fz2.fz.raeder.forEach(function (Rd) { lo = Math.min(lo, Rd.ankerY - Rd.L0 - Rd.r); });
     def.huelle.concat(def.dach || []).forEach(function (p) { hi = Math.max(hi, p[1]); });
     hi = Math.max(hi, def.kopf.y + def.kopf.r);
@@ -470,11 +483,13 @@ function spielideenTests() {
       fz2.aktualisiere(1 / 240, { gas: true, bremse: false });
       if (fz2.roehre && !drin) { drin = true; mz0 = fz2.muenzen; }
       if (fz2.roehre) hoch = Math.max(hoch, fz2.fz.chassis.y - fz2.gelaende.hoeheBei(R0.x));
+      // Größe in der Röhre (nach dem Hineingleiten): der Lauf-Mech zieht dort die Beine ein (Version 65)
+      if (fz2.roehre && fz2.roehre.t > 0.35) fz2.fz.raeder.forEach(function (Rd) { loRoehre = Math.min(loRoehre, Rd.ankerY - Rd.L0 - Rd.r); });
       fz2.ereignisse.forEach(function (ev) { if (ev.typ === "roehrenLoop") loops++; if (ev.typ === "roehreAus") raus = { x: fz2.fz.chassis.x, vx: fz2.fz.chassis.vx, a: fz2.fz.chassis.a }; });
       fz2.ereignisse.length = 0;
     }
     for (k = 0; k < 240 * 1.5; k++) fz2.aktualisiere(1 / 240, { gas: true, bremse: false });
-    ergebnisse.push({ id: def.id, passt: hi - lo < 2 * Rmax, drin: drin, raus: !!raus && Math.abs(raus.x - (R0.x + R0.span)) < 1 && raus.vx > 6 && Math.abs(raus.a) < 0.05,
+    ergebnisse.push({ id: def.id, passt: hi - loRoehre < 2 * Rmax, groesse: +(hi - loRoehre).toFixed(2), draussen: +(hi - lo).toFixed(2), drin: drin, raus: !!raus && Math.abs(raus.x - (R0.x + R0.span)) < 1 && raus.vx > 6 && Math.abs(raus.a) < 0.05,
                       loops: loops === R0.pfad.loops.length && loops > 0, muenzen: fz2.muenzen - mz0 > 0, weiter: fz2.hoppla === 0 && fz2.fz.chassis.x > R0.x + R0.span + 8, hoch: hoch });
   });
   var schlecht = ergebnisse.filter(function (e) { return !(e.passt && e.drin && e.raus && e.loops && e.muenzen && e.weiter); });
@@ -529,6 +544,10 @@ function spielstandTests() {
   var anzahl = code.replace(/-/g, "").length;
   pruefe(falsch >= anzahl - 1 && !kurz.ok, "Ein falsches Zeichen (" + falsch + " von " + anzahl + " Stellen) oder ein abgeschnittener Code wird erkannt");
   pruefe(!SP.codeLesen("HALLO").ok && !SP.codeLesen("").ok, "Unsinn wird abgelehnt");
+  // Sticker-Album (Version 65): nur bekannte ids mit 1 oder 2 bleiben
+  var st = SP.lade(JSON.stringify({ version: 3, aktiv: "fiete", spieler: { fiete: { sticker: { start: 2, ziel: 1, quatsch: 2, salto1: "x" } }, jonte: { sticker: [1, 2] } } }));
+  pruefe(sortiert(st.spieler.fiete.sticker) === '{"start":2,"ziel":1}' && sortiert(st.spieler.jonte.sticker) === "{}", "Sticker: Unsinn im Spielstand wird bereinigt");
+  pruefe(new Set(C.sticker.map(function (s) { return s.id; })).size === C.sticker.length, "Sticker: jede id gibt es nur einmal");
   console.log(fehler ? fehler + " Test(s) fehlgeschlagen." : "Alle Spielstand-Tests bestanden.");
   return fehler;
 }
@@ -567,7 +586,7 @@ if (arg("vergleich", false)) {
 }
 
 console.log("Fahrzeug: " + fahrzeugId + ", Upgrades: " + upgradeArg + ", Fahrer: " + fahrerArt + ", Schwierigkeit: " + schwierigkeit);
-console.log("Welt/Level         Länge  Ergebnis   Strecke  Zeit   Münzen/Gesamt  Anteil  Sterne  Salti  Hoppla  minTank  Kanister");
+console.log("Welt/Level         Länge  Ergebnis   Strecke  Zeit   Münzen/Gesamt  Anteil  Sterne  Salti  Hoppla  minTank  Kanister  Landungen");
 FF.CONFIG.welten.forEach(function (welt, wi) {
   if (nurWelt !== null && +nurWelt !== wi) return;
   welt.level.forEach(function (lv, li) {
@@ -585,7 +604,8 @@ FF.CONFIG.welten.forEach(function (welt, wi) {
       String(e.salti).padStart(5) + "  " +
       String(e.hoppla).padStart(6) + "  " +
       (Math.round(e.minTank * 100) + "%").padStart(7) + "  " +
-      String(e.tanks).padStart(8)
+      String(e.tanks).padStart(8) + "  " +
+      String(e.landungen || 0).padStart(9)
     );
   });
 });

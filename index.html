@@ -41,7 +41,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=64">
+  <link rel="stylesheet" href="style.css?v=65">
 </head>
 
 <body>
@@ -481,6 +481,9 @@
             <button type="button" class="opt-karte opt-schalter" data-schalter="tipps">
               <span class="opt-icon">💡</span><span class="opt-name">Tipps</span><span class="opt-text">Kleine Hinweise oben links, wie man fährt (z. B. „In der Luft: Gas hebt die Nase“).</span><span class="opt-schalter-status"></span>
             </button>
+            <button type="button" class="opt-karte opt-schalter" data-schalter="rekordGeist">
+              <span class="opt-icon">👻</span><span class="opt-name">Rekord-Geist</span><span class="opt-text">Deine schnellste Fahrt im Level fährt als Geist mit. Schaffst du es schneller?</span><span class="opt-schalter-status"></span>
+            </button>
           </div>
         </section>
 
@@ -506,6 +509,11 @@
             </button>
             <button type="button" class="opt-karte" id="knopf-ton-test">
               <span class="opt-icon">🔈</span><span class="opt-name">Ton testen</span><span class="opt-text" id="ton-zustand">Spielt eine kleine Melodie und sagt „Hallo“.</span>
+            </button>
+          </div>
+          <div class="opt-reihe opt-reihe-eins">
+            <button type="button" class="opt-karte opt-schalter" data-schalter="ruetteln">
+              <span class="opt-icon">📳</span><span class="opt-name">Rütteln</span><span class="opt-text">Das Bild wackelt bei harten Landungen, und das Handy brummt kurz (nur Android).</span><span class="opt-schalter-status"></span>
             </button>
           </div>
           <p class="opt-untertitel">🔬 Kräfte: zeigt beim Fahren Gewichtskraft, Normalkraft und Reibung als Pfeile.</p>
@@ -562,11 +570,14 @@
             <button type="button" class="opt-karte" id="dev-startseite">
               <span class="opt-icon">🎬</span><span class="opt-name">Startseite</span><span class="opt-schalter-status dev-wert"></span>
             </button>
+            <button type="button" class="opt-karte" id="dev-aufloesung">
+              <span class="opt-icon">🖥️</span><span class="opt-name">Auflösung</span><span class="opt-schalter-status dev-wert"></span>
+            </button>
             <button type="button" class="opt-karte" id="dev-aus">
               <span class="opt-icon">🙈</span><span class="opt-name">Verstecken</span><span class="opt-text">Bereich ausblenden</span>
             </button>
           </div>
-          <p class="opt-untertitel">Nur zum Testen: Münzen für beide Kinder, „Alle Level“ öffnet jede Welt, ohne den Fortschritt zu verändern. „Strecken-Editor“ (in Arbeit) zeigt oben in der Weltenliste „Eigene Strecke“. „Gas+Bremse alt“: beide Pedale zugleich heben sich in der Luft auf, und Stabilisator/Luft-Kreisel halten das Auto ruhig (bis Version 35, macht Sprünge sehr leicht).</p>
+          <p class="opt-untertitel">Nur zum Testen: Münzen für beide Kinder, „Alle Level“ öffnet jede Welt, ohne den Fortschritt zu verändern. „Strecken-Editor“ (in Arbeit) zeigt oben in der Weltenliste „Eigene Strecke“. „Auflösung“: Auto senkt sie beim Fahren, wenn es ruckelt. „Gas+Bremse alt“: beide Pedale zugleich heben sich in der Luft auf, und Stabilisator/Luft-Kreisel halten das Auto ruhig (bis Version 35, macht Sprünge sehr leicht).</p>
         </section>
 
         <section class="opt-gruppe" id="sicherung-gruppe">
@@ -598,6 +609,20 @@
   <!-- ========================================================================
        HILFE: Was kann man alles machen? + Neuigkeiten (Changelog aus config.js)
        ======================================================================== -->
+  <!-- STICKER-ALBUM (Version 65): Meilensteine je Kind, geöffnet aus der Fahrzeugleiste -->
+  <div class="modal-overlay" id="album" aria-hidden="true">
+    <div class="modal album-modal" role="dialog" aria-modal="true" aria-label="Sticker-Album">
+      <header class="modal-kopf">
+        <h2 class="modal-titel" id="album-titel">📒 Album</h2>
+        <button type="button" class="modal-schliessen" id="album-zu" aria-label="Schließen">✕</button>
+      </header>
+      <div class="modal-inhalt">
+        <ul class="album-liste" id="album-liste"></ul>
+      </div>
+      <button type="button" class="modal-fertig" id="album-fertig">✅ Fertig</button>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="hilfe" aria-hidden="true">
     <div class="modal hilfe-modal" role="dialog" aria-modal="true" aria-label="Hilfe">
       <header class="modal-kopf">
@@ -697,21 +722,21 @@
   <div class="popover" id="popover" role="status" hidden></div>
 
   <!-- Skripte in der richtigen Reihenfolge -->
-  <script src="config.js?v=64"></script>
-  <script src="gelaende.js?v=64"></script>
-  <script src="physik.js?v=64"></script>
-  <script src="fahrt.js?v=64"></script>
-  <script src="roboter.js?v=64"></script>
-  <script src="startseite-szenen.js?v=64"></script>
-  <script src="geist.js?v=64"></script>
-  <script src="kinder.js?v=64"></script>
-  <script src="spielstand.js?v=64"></script>
-  <script src="requisiten.js?v=64"></script>
-  <script src="grafik.js?v=64"></script>
-  <script src="grafik-welt.js?v=64"></script>
-  <script src="klang.js?v=64"></script>
-  <script src="editor.js?v=64"></script>
-  <script src="netz.js?v=64"></script>
-  <script src="spiel.js?v=64"></script>
+  <script src="config.js?v=65"></script>
+  <script src="gelaende.js?v=65"></script>
+  <script src="physik.js?v=65"></script>
+  <script src="fahrt.js?v=65"></script>
+  <script src="roboter.js?v=65"></script>
+  <script src="startseite-szenen.js?v=65"></script>
+  <script src="geist.js?v=65"></script>
+  <script src="kinder.js?v=65"></script>
+  <script src="spielstand.js?v=65"></script>
+  <script src="requisiten.js?v=65"></script>
+  <script src="grafik.js?v=65"></script>
+  <script src="grafik-welt.js?v=65"></script>
+  <script src="klang.js?v=65"></script>
+  <script src="editor.js?v=65"></script>
+  <script src="netz.js?v=65"></script>
+  <script src="spiel.js?v=65"></script>
 </body>
 </html>

@@ -1137,6 +1137,13 @@ var FF = globalThis.FF = globalThis.FF || {};
       case "meilenstein":
         ton(784, 0, 0.12, "triangle", 0.14); ton(1175, 0.1, 0.25, "triangle", 0.14);
         break;
+      case "landungGut":                  // saubere Landung: kurzer Zweiklang nach oben
+        ton(880, 0, 0.1, "triangle", 0.12); ton(1319, 0.08, 0.18, "triangle", 0.12);
+        break;
+      case "landungPerfekt":              // perfekte Landung: Dreiklang und ein Wusch für den Schwung
+        [880, 1109, 1319].forEach(function (f, i) { ton(f, i * 0.06, 0.16, "triangle", 0.13); });
+        rauschen(0.1, 0.35, 0.12, 1800);
+        break;
     }
   }
 

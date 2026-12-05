@@ -157,6 +157,13 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.def = fahrzeugDef(o.fahrzeugId);
     this.werte = berechneWerte(this.def, o.upgrades, o.schwierigkeit);
     this.schw = C.schwierigkeit[o.schwierigkeit] || C.schwierigkeit.normal;
+    this.rueckenwind = 0;
+    if (o.rueckenwind > 0) {                     // nach Fehlversuchen: mehr Benzin, günstigerer Ballon
+      var RW = C.regeln.rueckenwind, rs = Math.min(o.rueckenwind, RW.tank.length) - 1;
+      this.rueckenwind = rs + 1;
+      this.werte.tankSekunden *= RW.tank[rs];
+      this.schw = Object.assign({}, this.schw, { hopplaTank: this.schw.hopplaTank * RW.ballon[rs] });
+    }
     this.bruchAn = o.bruchlandung !== false;   // Einstellung „Bruchlandung“ (aus: Auto prallt ab und fährt weiter)
     this.fz = FF.Physik.baueFahrzeug(this.werte, 0, this.gelaende);
     this.zugHinten = FF.Physik.zugHinten(this.werte);   // Zug (Dampf-Lok): so weit [m] reicht er hinter die Lok
@@ -172,7 +179,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.tank = 1;
     this.gas = 0; this.bremse = 0; this.rueckwaerts = false;
     this.muenzen = 0; this.bonus = 0;
-    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0;
+    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0; this.landungen = 0; this.landeSchub = 0;
     this.zeit = 0; this.strecke = 0; this.akku = 0; this.kopf = false;
     this.zustand = "fahrt";        // fahrt | hilfe | ziel | ende
     this.grund = null;             // "ziel" | "leer"
@@ -550,6 +557,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
     fz.mini = this.miniZeit;                    // für die Grafik: kleine Rakete
+    if (this.landeSchub > 0) {
+      // Perfekte Landung: kurzer Schwung nach vorn, nur am Boden und nicht während Turbo oder Obst
+      var LS = FF.CONFIG.regeln.landung;
+      this.landeSchub = Math.max(0, this.landeSchub - h);
+      if (st.radKontakte > 0 && this.boostZeit <= 0 && this.miniZeit <= 0 && st.vorwaerts > 0 && st.vorwaerts < LS.schwungTempoMax * w.motor.vmax) {
+        C.vx += Math.cos(C.a) * LS.schwungBeschl * h;
+        C.vy += Math.sin(C.a) * LS.schwungBeschl * h;
+      }
+    }
     if (this.umhangZeit > 0) {
       // Heldenumhang (Superheldenwelt): in der Luft sinkt man höchstens mit sinkMax [m/s] –
       // auf alle Körper gleich, damit die Federn nicht gedehnt werden
@@ -1180,10 +1196,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (R.rolle === "raus") { vor = 0.8; for (var hp = 0; hp < fz.huelle.length; hp++) vor = Math.max(vor, fz.huelle[hp].x * Math.cos(C.a) + 0.8); }
       if (C.x < R.x - vor || C.x > (R.zwangBis || R.x + 3)) continue;
       if (st.vorwaerts < 0.5 || (!R.zwangBis && C.y - gel.hoeheBei(R.x) > 3.6)) continue;
+      // Lauf-Mech (Version 65): Seit Version 61 sind die Beine 1,4 m lang (vorher 0,95 m), ausgestreckt war er damit
+      // 3,75 m hoch und ragte aus der Röhre (Ø 3,7 m). In der Röhre geht er in die Knie
+      // (Beine auf die kürzeste Federlänge, 2,95 m hoch); draußen federn sie wieder aus.
+      var beine = this.werte.lauf ? fz.raeder.map(function (Rd) { return Rd.L0; }) : null;
+      if (beine) fz.raeder.forEach(function (Rd) { Rd.L0 = Rd.Lmin; });
       var hc = 0;                                   // Abstand Schwerpunkt ↔ Unterkante der Räder (Räder ausgefedert)
       fz.raeder.forEach(function (Rd) { hc = Math.max(hc, Rd.r + Rd.L0 - Rd.cy); });
       this.roehre = { R: R, s: Math.max(0, Math.min(R.zwangBis ? 0.6 : Infinity, C.x - R.x)), v: Math.max(R.duenn ? 6 : 8, st.vorwaerts), hc: hc, t: 0, loopI: 0,
-                      dx: 0, dy: 0, da: 0, z: 0, aVorher: null };
+                      dx: 0, dy: 0, da: 0, z: 0, aVorher: null, beine: beine };
       var P0 = gel.roehrenPunkt(R, this.roehre.s), K = this.roehre;
       K.dx = C.x - (P0.x - Math.sin(P0.a) * hc); K.dy = C.y - (P0.y + Math.cos(P0.a) * hc); K.da = normWinkel(C.a - P0.a);
       while (K.loopI < R.pfad.loops.length && R.pfad.loops[K.loopI] <= K.s) K.loopI++;
@@ -1222,6 +1243,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     var Pv = gel.roehrenPunkt(R, Math.max(0, K.s - 0.5));
     var kr = (P.a - Pv.a) / Math.max(0.01, Math.min(0.5, K.s));     // Krümmung [rad/m]
     var blend = Math.max(0, 1 - K.t / 0.3); blend = blend * blend;  // erst sanft in die Fahrlinie gleiten
+    // Mech: Beine im selben Takt einziehen, in dem der Körper auf die Fahrlinie sinkt (Füße bleiben unten)
+    if (K.beine) fz.raeder.forEach(function (Rd, i) { Rd.L0 = Rd.Lmin + (K.beine[i] - Rd.Lmin) * blend; });
     var a = P.a + K.da * blend;
     var x = P.x - Math.sin(P.a) * K.hc + K.dx * blend, y = P.y + Math.cos(P.a) * K.hc + K.dy * blend;
     if (fertig) a = normWinkel(P.a);
@@ -1240,6 +1263,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     st.drehzahl = nA ? dz / nA : 0; st.huellKontakt = st.dachKontakt = st.kopfKontakt = false;
     if (C.x > this.strecke) this.strecke = C.x;
     if (!fertig) return;
+    if (K.beine) fz.raeder.forEach(function (Rd, i) { Rd.L0 = K.beine[i]; });   // Mech: Beine federn wieder aus
     this.roehre = null;
     this.luftZeit = 0; this.luftDrehung = 0; this.flug = null;
     this.weitesterX = Math.max(this.weitesterX, C.x); this.festZeit = 0;
@@ -1378,6 +1402,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
     var schief = normWinkel(C.a - Math.atan(gel.steigungBei(C.x)));   // + = Nase zu hoch
     if (this.luftZeit > 0) {
+      if (this.flug && this.flug.lande === undefined) this.flug.lande = schief;   // erstes Aufsetzen zählt für die Landung
       if (this.luftZeit > 0.3) this.melde("landung", { staerke: Math.min(1, this.luftZeit / 1.5) });
       // Bruchlandung: viel zu schief zum Hang aufgekommen (nicht im Behälter: dort landet man weich)
       if (this.bruchAn && this.zustand === "fahrt" && this.luftZeit > 0.45 && !this.imBecken && Math.abs(schief) > ((this.schw.bruchWinkel || 90) + (this.werte.bruchExtra || 0)) * Math.PI / 180) {
@@ -1412,6 +1437,20 @@ var FF = globalThis.FF = globalThis.FF || {};
       this.bonus += lb;
       this.melde("luftsprung", { zeit: F.zeit, bonus: lb });
     }
+    this.landungBewerten(F, tWirk);
+  };
+
+  /* Saubere Landung (seit Version 65): Lage zum Hang beim ersten Aufsetzen. Pogo-Stab und
+     Einrad richten sich in der Luft selbst zum Hang aus, darum zählt es bei ihnen nicht. */
+  Fahrt.prototype.landungBewerten = function (F, tWirk) {
+    var L = FF.CONFIG.regeln.landung, w = this.werte;
+    if (!L || F.lande === undefined || tWirk < L.zeitMin || w.pogo || w.segway || this.imBecken) return;
+    var grad = Math.abs(F.lande) * 180 / Math.PI;
+    if (grad > L.sauber) return;
+    var perfekt = grad <= L.perfekt, b = perfekt ? L.bonusPerfekt : L.bonusSauber;
+    this.bonus += b; this.landungen++;
+    if (perfekt) this.landeSchub = L.schwungDauer;
+    this.melde("saubereLandung", { perfekt: perfekt, bonus: b, grad: grad });
   };
 
   /* Looping: Fährt das Auto unten in einen Looping hinein, wird die Kreisbahn aktiv
@@ -1523,7 +1562,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* Ballon-Hilfe; ueberX: festgefahren → hinter diesem Punkt (weitester Fortschritt) absetzen */
   Fahrt.prototype.starteHilfe = function (ueberX, zurueckX) {
     var C = this.fz.chassis, gel = this.gelaende, H = FF.CONFIG.regeln.hoppla;
-    this.boostZeit = 0; this.fz.duese = 0; this.miniZeit = 0; this.fz.mini = 0; this.umhangZeit = 0; this.fz.umhang = 0;
+    this.boostZeit = 0; this.fz.duese = 0; this.miniZeit = 0; this.fz.mini = 0; this.landeSchub = 0; this.umhangZeit = 0; this.fz.umhang = 0;
     var x1 = ueberX !== undefined ? this.landeplatz(Math.max(C.x, ueberX + 3 + this.zugHinten), true) : this.landeplatz(C.x);
     if (this.imBecken) x1 = this.landeplatz(Math.max(C.x, this.imBecken.xr + 2), true);   // Chemiewelt: aus dem Behälter hinaus
     if (zurueckX !== undefined) x1 = this.landeplatz(zurueckX);                           // Datenwelt: vor die Ladebalken-Brücke zurück
@@ -1741,7 +1780,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       gesamt: this.muenzen + this.bonus + zielBonus,
       sterne: sterne, anteil: anteil,
       strecke: Math.max(0, Math.round(this.strecke)), zeit: this.zeit,
-      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit,
+      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit, landungen: this.landungen,
       zielZeit: ziel ? this.zielZeit : null
     };
   };

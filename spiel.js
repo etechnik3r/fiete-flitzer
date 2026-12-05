@@ -67,6 +67,34 @@
   }
 
   var S = lade();
+
+  /* Rekord-Geist (Version 65): Die beste Zielfahrt je Kind und Level fährt beim nächsten Mal
+     als Geist mit. Eigener Speicherplatz, damit der Spielstand klein bleibt und der
+     Spielstand-Code unberührt ist; höchstens REKORD_MAX Geister (je ≈ 20 KB), die zuletzt
+     verbesserten bleiben. Ist der Speicher voll, fallen die ältesten weg. */
+  var REKORD_SCHLUESSEL = "fiete-flitzer-rekorde-v1", REKORD_MAX = 12;
+  function rekordeLaden() {
+    try {
+      var d = JSON.parse(window.localStorage.getItem(REKORD_SCHLUESSEL) || "null");
+      if (d && Array.isArray(d.liste)) return d;
+    } catch (e) { /* gesperrter oder kaputter Speicher */ }
+    return { liste: [] };
+  }
+  function rekordGeist(kindId, schluessel) {
+    var e = rekordeLaden().liste.filter(function (x) { return x && x.id === kindId + "|" + schluessel; })[0];
+    return e ? FF.Geist.entpacke(e.g) : null;
+  }
+  function rekordSpeichern(kindId, schluessel, aufn) {
+    var d = rekordeLaden(), id = kindId + "|" + schluessel, g = FF.Geist.packe(aufn);
+    if (!g) return;
+    d.liste = d.liste.filter(function (x) { return x && x.id !== id; });
+    d.liste.unshift({ id: id, g: g });
+    d.liste = d.liste.slice(0, REKORD_MAX);
+    while (d.liste.length) {
+      try { window.localStorage.setItem(REKORD_SCHLUESSEL, JSON.stringify(d)); return; }
+      catch (e) { if (d.liste.length === 1) return; d.liste.pop(); }
+    }
+  }
   /* Eigener Charakter: Name und Aussehen aus dem Spielstand übernehmen */
   function eigenAnwenden() {
     C.kinder.forEach(function (k) {
@@ -182,7 +210,7 @@
   var luftTippDieseFahrt = false;            // "Gas hebt die Nase" wurde in dieser Fahrt schon geprüft
 
   function groesseAnpassen() {
-    DPR = Math.min(2, window.devicePixelRatio || 1, modus === "titel" && show && show.dprMax ? show.dprMax : 2);
+    DPR = Math.min(2, window.devicePixelRatio || 1, modus === "titel" && show && show.dprMax ? show.dprMax : 2, aufloesungMax());
     B = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(B * DPR); canvas.height = Math.round(H * DPR);
     kamera.b = B; kamera.h = H;
@@ -194,6 +222,37 @@
       c.width = Math.max(1, Math.round(r.width * DPR)); c.height = Math.max(1, Math.round(r.height * DPR));
     });
   }
+  /* Auflösung im Spiel (Version 65): Die meiste Bildzeit kostet das Malen der Pixel, nicht die
+     Physik. Gemessen (Chromium ohne Grafikkarte, 4× gedrosselt): Zirkus 10 Bilder/s bei
+     doppelter Auflösung, 29 bei einfacher. Darum misst die Fahrt die Bildrate und senkt die
+     Auflösung in Stufen, solange es ruckelt. Einen Vergleich „hat die Stufe geholfen?“ gibt
+     es bewusst nicht: Die Bildrate schwankt je nach Stelle der Strecke um ±15 %, ein einzelnes
+     Messfenster täuscht zu leicht. Ausnahme: Liegen fast alle Bilder bei genau 33 ms, ist der
+     Bildschirm auf 30 Hz begrenzt (z. B. Stromsparmodus) – dann hilft eine kleinere Auflösung
+     nicht, und sie bleibt. Gemerkt wird das nur bis zum nächsten Öffnen des Spiels. */
+  var AUFL_STUFEN = [1.5, 1.25, 1], AUFL_ZIEL = 48, AUFL_FENSTER = 2;
+  var aufl = { max: 2, n: 0, summe: 0, takt30: 0, ruhe: 0, fest: false, fps: 0 };
+  function aufloesungMax() {
+    var w = S && S.entwickler ? S.entwickler.aufloesung : "auto";
+    return w === "voll" ? 2 : w === "halb" ? 1 : aufl.max;
+  }
+  function aufloesungMessen(dt) {
+    if ((S.entwickler.aufloesung || "auto") !== "auto" || dt <= 0) return;
+    aufl.n++; aufl.summe += dt;
+    if (Math.abs(dt - 1 / 30) < 0.002) aufl.takt30++;
+    if (aufl.summe < AUFL_FENSTER) return;
+    var fps = aufl.fps = aufl.n / aufl.summe, nur30 = aufl.takt30 > 0.85 * aufl.n;
+    aufl.n = 0; aufl.summe = 0; aufl.takt30 = 0;
+    if (aufl.fest) return;
+    if (aufl.ruhe > 0) { aufl.ruhe--; return; }         // nach einem Wechsel ein Fenster abwarten
+    if (fps >= AUFL_ZIEL) return;
+    if (nur30) { aufl.fest = true; return; }
+    var tiefer = AUFL_STUFEN.filter(function (st) { return st < DPR - 0.01; })[0];
+    if (!tiefer) { aufl.fest = true; return; }
+    aufl.max = tiefer; aufl.ruhe = 1;
+    groesseAnpassen();
+  }
+  function aufloesungNeuMessen() { aufl.n = 0; aufl.summe = 0; aufl.takt30 = 0; aufl.ruhe = 1; }
   window.addEventListener("resize", groesseAnpassen);
   window.addEventListener("orientationchange", function () { setTimeout(groesseAnpassen, 200); });
 
@@ -798,12 +857,52 @@
   /* =========================================================================
      6) EREIGNISSE DER FAHRT → Ton, Effekte, Texte
      ========================================================================= */
+  /* Kamera-Ruck und Vibration (Version 65): Harte Landungen, Überschläge und Einschläge waren
+     nur zu hören, nicht zu spüren. Ein kurzer, schnell abklingender Ruck des Bildes und ein
+     Brummen (navigator.vibrate, nur Android) geben ihnen Gewicht. Einstellung „Rütteln“;
+     bei „Bewegung reduzieren“ im System wackelt das Bild nie. Stärke in Pixeln, Dauer in ms. */
+  var ruck = { a: 0, t: 0 };
+  var wenigBewegung = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function rucken(px, vibration) {
+    if (demo || modus !== "fahrt" || !S.einstellungen.ruetteln) return;
+    if (px > 0 && !wenigBewegung && px > ruck.a * Math.exp(-ruck.t / RUCK_ABKLINGEN)) { ruck.a = px; ruck.t = 0; }
+    if (vibration && navigator.vibrate) { try { navigator.vibrate(vibration); } catch (err) { /* egal */ } }
+  }
+  var RUCK_ABKLINGEN = 0.11;                 // Zeitkonstante [s]: nach gut 0,3 s ist der Ruck vorbei
+  function ruckVersatz(dt) {
+    if (!ruck.a) return null;
+    ruck.t += dt;
+    var amp = ruck.a * Math.exp(-ruck.t / RUCK_ABKLINGEN);
+    if (amp < 0.3) { ruck.a = 0; return null; }
+    // senkrecht stärker als waagrecht, zwei nicht passende Frequenzen, damit es nicht wie ein Pendel wirkt
+    return { x: 0.45 * amp * Math.sin(ruck.t * 2 * Math.PI * 23 + 1.3), y: amp * Math.sin(ruck.t * 2 * Math.PI * 29) };
+  }
+  function ruckFuer(e) {
+    switch (e.typ) {
+      case "landung": if (e.staerke > 0.45) rucken(2 + 6 * e.staerke, Math.round(10 + 25 * e.staerke)); break;
+      case "hoppla": rucken(6, 50); break;
+      case "bruch": rucken(9, [60, 40, 60]); break;
+      case "tankLeer": rucken(0, [40, 60, 40]); break;
+      case "salto": case "looping": rucken(0, [15, 30, 15]); break;
+      case "ziel": rucken(0, [30, 60, 30, 60, 80]); break;
+      case "katapult": rucken(5, 40); break;
+      case "boost": rucken(3, 30); break;
+      case "feder": case "boing": rucken(3, 20); break;
+      case "decke": case "wippe": rucken(2 + 3 * (e.staerke || 0.5), 20); break;
+      case "objekt": rucken(e.art === "saeule" || e.art === "lebkuchen" ? 5 : 2, e.art === "saeule" ? 40 : 15); break;
+      case "mechLandung": rucken(7, 50); break;
+      case "schritt": rucken(1.2, 0); break;                 // Lauf-Mech: jeder Schritt stampft ein bisschen
+      case "muenze": if (e.wert >= 100) rucken(0, 20); break;
+    }
+  }
+
   function setzeAusdruck(a, dauer) { ausdruck = a; ausdruckBis = zeit + (dauer || 1.5); }
 
   function verarbeiteEreignisse() {
     var E = fahrt.ereignisse, ch = fahrt.fz.chassis, en = energie(fahrt.def);
     for (var i = 0; i < E.length; i++) {
       var e = E[i];
+      ruckFuer(e);
       switch (e.typ) {
         case "muenze":
           FF.Klang.spiele(e.wert >= 100 ? "diamant" : e.wert >= 25 ? "muenzeGross" : "muenze");
@@ -1191,6 +1290,19 @@
             spruchBis = zeit + 3;
           }
           break;
+        case "saubereLandung":
+          FF.Klang.spiele(e.perfekt ? "landungPerfekt" : "landungGut");
+          schwebeText(ch.x + 0.8, ch.y + 2.3, (e.perfekt ? "Perfekte Landung! +" : "Saubere Landung +") + e.bonus, e.perfekt ? "#7dffb8" : "#d6ffe9", e.perfekt);
+          if (e.perfekt) {
+            funkeln(ch.x, ch.y + 0.3, "#7dffb8", 10);
+            setzeAusdruck("freude", 1.2);
+            // Vorlesen nur die ersten Male, sonst wird es bei vielen Sprüngen zu viel
+            if (zeit > spruchBis && ersteMale("sag-perfekt", 5)) { FF.Klang.sprich("Perfekte Landung!"); spruchBis = zeit + 2; }
+          }
+          if (S.einstellungen.tipps && !demo && ersteMale("tipp-landung", 2)) {
+            tipp("🛬 Landest du genau so schräg wie der Hang, gibt es Extra-Münzen!", 4500, "Lande so schräg wie der Hang, dann gibt es Extra-Münzen!");
+          }
+          break;
         case "luftsprung":
           FF.Klang.spiele("luftsprung");
           schwebeText(ch.x, ch.y + 1.5, "Luftsprung +" + e.bonus, "#9fe0ff", false);
@@ -1327,16 +1439,16 @@
     if (geist.vorne === null) geist.vorne = vorsprung > 0;
     if (!geist.vorne && vorsprung > 1.5 && gStrecke > 15) {
       geist.vorne = true;
-      meldung("Überholt! 🚀");
+      meldung(geist.rekord ? "Schneller als dein Rekord! 🚀" : "Überholt! 🚀");
       FF.Klang.spiele("meilenstein");
-      FF.Klang.sprich("Überholt!");
+      FF.Klang.sprich(geist.rekord ? "Schneller als dein Rekord!" : "Überholt!");
     } else if (geist.vorne && vorsprung < -1.5) {
       geist.vorne = false;
     }
-    var eg = geist.fremd ? (online && online.er) || ergebnisAusInfo() : duell.aufnahme.ergebnis;
+    var eg = geist.fremd ? (online && online.er) || ergebnisAusInfo() : geist.rekord ? g.aufnahme.ergebnis : duell.aufnahme.ergebnis;
     if (!geist.zielGemeldet && (g.fertig || geist.fremd) && eg && eg.ziel && fahrt.zustand === "fahrt") {
       geist.zielGemeldet = true;
-      tipp("👻 " + geist.name + " ist schon im Ziel – gib Gas!", 3500);
+      tipp(geist.rekord ? "👻 Dein Rekord ist schon im Ziel – gib Gas!" : "👻 " + geist.name + " ist schon im Ziel – gib Gas!", 3500);
     }
   }
 
@@ -1351,8 +1463,9 @@
     kopfLage = 0; schleimFaelle = []; schleimTakt = 2;
     var fs = P.fahrzeuge[fzId];
     var upgrades = extra.upgrades || fs.upgrades;
+    var rueckenwind = rueckenwindStufe(wi, li, endlos, strecke);
     fahrt = new FF.Fahrt({
-      weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null,
+      weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null, rueckenwind: rueckenwind,
       fahrzeugId: fzId, upgrades: upgrades, schwierigkeit: S.einstellungen.schwierigkeit,
       bruchlandung: S.einstellungen.bruchlandung, gasBremseAlt: !!S.entwickler.gasBremseAlt
     });
@@ -1369,6 +1482,14 @@
         geist = { obj: new FF.Geist.Geist(duell.aufnahme, fahrt.gelaende), kind: erster,
                   name: kindDef(erster).name, aussehen: duell.aufnahme.info.aussehen, vorne: null, zielGemeldet: false };
       }
+    } else if (spielModus === "solo" && !endlos && !strecke) {
+      // Allein: jede Fahrt aufzeichnen (für einen neuen Rekord), der bisherige Rekord fährt als Geist mit
+      aufnahme = new FF.Geist.Aufnahme({ kind: S.aktiv, fahrzeugId: fzId, upgrades: kopie(upgrades) });
+      var rek = S.einstellungen.rekordGeist ? rekordGeist(S.aktiv, levelSchluessel(wi, li)) : null;
+      if (rek && rek.ergebnis && rek.ergebnis.ziel && FF.fahrzeugDef(rek.info.fahrzeugId)) {
+        geist = { obj: new FF.Geist.Geist(rek, fahrt.gelaende), kind: S.aktiv, rekord: true, name: "Rekord",
+                  aussehen: aussehenVon(S.aktiv, rek.info.fahrzeugId), vorne: null, zielGemeldet: false };
+      }
     } else if (spielModus === "online" && online && online.fern) {
       // Online: eigene Fahrt aufzeichnen (wird verschickt), der andere ist ein Live-Geist
       aufnahme = new FF.Geist.Aufnahme({ kind: S.aktiv, fahrzeugId: fzId, upgrades: kopie(upgrades) });
@@ -1377,6 +1498,7 @@
                 name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
     partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false;
+    aufloesungNeuMessen();                   // der Start (Gelände bauen, Bilder malen) zählt nicht mit
     tippsLeeren();
     wetter.setze(fahrt.welt.wetter, kamera);
     if (!fahrt.welt.nacht) $("nacht-ebene").style.display = "none";
@@ -1405,9 +1527,14 @@
     var w = fahrt.welt;
     // Kaum Schwerkraft: schon wenig Gas hebt die Nase (besonders beim Trecker) – gleich sagen
     var mondHinweis = w.schwerkraft < 3 ? " Auf dem Mond nur sanft Gas geben!" : "";
-    var titel = geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
+    var titel = geist && geist.rekord ? w.emoji + " " + w.name + " " + (li + 1) + " · 👻 " + sekunden(geist.obj.aufnahme.ergebnis.zielZeit) :
+                geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
                 (endlos ? "♾️ Wie weit kommst du?" : w.emoji + " " + w.name + " " + (li + 1));
     starteCountdown(titel, extra.losUm);
+    if (rueckenwind) tipp(rueckenwind > 1 ? "🌬️ Kräftiger Rückenwind: Dein " + en.icon + " reicht viel länger, und der Ballon kostet fast nichts!"
+                                          : "🌬️ Rückenwind: Dein " + en.icon + " reicht diesmal länger, und der Ballon kostet weniger!", 5000,
+                          "Rückenwind! Diesmal kommst du weiter.");
+    $("hud-tank").classList.toggle("rueckenwind", rueckenwind > 0);
     if (mondHinweis) tipp("🌙 Kaum Schwerkraft: nur sanft Gas geben – sonst kippt das Auto nach hinten!", 5000, mondHinweis.trim());
     FF.Klang.setzeUmgebung(w.wetter === "regen" ? "regen" : w.wind ? "wind" : w.unterwasser ? "meer" : null);
     // Neue Spielidee der Welt erklären – die ersten beiden Male je Welt (pro Spielsitzung)
@@ -1570,20 +1697,107 @@
     prof.muenzen += e.gesamt;
     prof.statistik.fahrten++; prof.statistik.meter += e.strecke; prof.statistik.salti += e.salti; prof.statistik.muenzen += e.gesamt;
     var rekord = false;
-    if (fahrtInfo.strecke) { speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
+    if (fahrtInfo.strecke) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
     // Online beim Freund mitgefahren: Level-Fortschritt nur, wenn man selbst schon so weit ist
-    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { speichere(); return false; }
+    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }
     if (e.endlos) {
       rekord = e.strecke > (prof.endlos[welt.id] || 0);
       prof.endlos[welt.id] = Math.max(prof.endlos[welt.id] || 0, e.strecke);
     } else {
       var k = levelSchluessel(wi, li), alt = prof.level[k] || { geschafft: false, sterne: 0, beste: 0 };
       if (e.ziel) { alt.geschafft = true; alt.sterne = Math.max(alt.sterne, e.sterne); }
+      // Rückenwind: gescheiterte Versuche hintereinander zählen (nur allein; Abbrechen zählt nicht)
+      if (spielModus === "solo") alt.fehl = e.ziel ? 0 : e.grund === "leer" ? (alt.fehl || 0) + 1 : alt.fehl || 0;
       alt.beste = Math.max(alt.beste || 0, e.strecke);
       prof.level[k] = alt;
     }
+    neueSticker = stickerPruefen(prof, e);
     speichere();
     return rekord;
+  }
+
+  /* Rückenwind (config.js regeln.rueckenwind): Stufe 0, 1 oder 2 nach gescheiterten Versuchen.
+     Nur allein, im Modus Normal und in den festen Leveln. */
+  function rueckenwindStufe(wi, li, endlos, strecke) {
+    if (spielModus !== "solo" || endlos || strecke || S.einstellungen.schwierigkeit !== "normal") return 0;
+    var fehl = levelStand(wi, li).fehl || 0;
+    return C.regeln.rueckenwind.abFehlversuch.filter(function (n) { return fehl >= n; }).length;
+  }
+
+  /* Sticker-Album (Version 65): Meilensteine je Kind (CONFIG.sticker). Sticker
+     statt Tagesaufgaben, weil sie belohnen, was ein Kind ohnehin tut, und es kein
+     „verpasst“ gibt. prof.sticker[id]: 2 = neu (noch nicht im Album angesehen),
+     1 = angesehen. Geprüft wird nach jeder Fahrt (mit Ergebnis e, für die
+     Fahrt-Sticker) und beim Öffnen des Menüs (ohne e: Garage, Siege, Spielstand-Code). */
+  var neueSticker = [];
+  function stickerWert(art, prof, e) {
+    var lv = prof.level, ks = Object.keys(lv), n = 0;
+    switch (art) {
+      case "fahrten": case "meter": case "salti": case "muenzen": return prof.statistik[art] || 0;
+      case "ziele": ks.forEach(function (k) { if (lv[k].geschafft) n++; }); return n;
+      case "sterne": return sterneSumme(prof);
+      case "sterne3": ks.forEach(function (k) { if (lv[k].sterne >= 3) n++; }); return n;
+      case "welten": case "profi":
+        C.welten.forEach(function (w) { var l = lv[w.id + "-" + (art === "welten" ? 3 : PROFI + 1)]; if (l && l.geschafft) n++; });
+        return n;
+      case "endlos": Object.keys(prof.endlos).forEach(function (k) { n = Math.max(n, prof.endlos[k] || 0); }); return n;
+      case "fahrzeuge": C.fahrzeuge.forEach(function (f) { if (prof.fahrzeuge[f.id] && prof.fahrzeuge[f.id].gekauft) n++; }); return n;
+      case "siege": Object.keys(S.spieler).forEach(function (id) { if (S.spieler[id] === prof) n = S.duell.siege[id] || 0; }); return n;
+      case "saltiFahrt": return e ? e.salti : 0;
+      case "luft": return e ? e.luftzeit : 0;
+      case "ohneHoppla": return e && e.ziel && !e.hoppla ? 1 : 0;
+    }
+    return 0;
+  }
+  function stickerPruefen(prof, e) {
+    if (demo) return [];
+    var neu = [];
+    C.sticker.forEach(function (s) {
+      if (prof.sticker[s.id]) return;
+      if (stickerWert(s.art, prof, e) >= s.ab) { prof.sticker[s.id] = 2; neu.push(s); }
+    });
+    return neu;
+  }
+  function stickerNeuAnzahl(prof) {
+    return Object.keys(prof.sticker).filter(function (k) { return prof.sticker[k] === 2; }).length;
+  }
+  /* Beim Menü: Dinge nachtragen, die nicht an einer Fahrt hängen (Fahrzeug gekauft,
+     Geisterrennen gewonnen, Spielstand-Code eingelesen) – für alle Kinder */
+  function stickerNachtragen() {
+    var neu = 0;
+    Object.keys(S.spieler).forEach(function (id) { neu += stickerPruefen(S.spieler[id], null).length; });
+    if (neu) speichere();
+  }
+  /* Chip vorn in der Fahrzeugleiste (nicht als dritter Reiter: der passte auf
+     320 px breiten Handys mit Millionen Münzen nicht mehr in die Kopfzeile) */
+  function albumChip() {
+    var hat = Object.keys(P.sticker).length, neu = stickerNeuAnzahl(P);
+    return '<button type="button" class="fz-chip album-chip" data-album="1" aria-label="Sticker-Album: ' + hat + " von " + C.sticker.length +
+           (neu ? ", " + neu + " neu" : "") + '"><span class="fz-emoji">📒</span>' + hat + "/" + C.sticker.length +
+           (neu ? '<span class="album-punkt">' + neu + "</span>" : "") + "</button>";
+  }
+  function oeffneAlbum() {
+    baueAlbum();
+    oeffneModal("album");
+  }
+  ["album-zu", "album-fertig"].forEach(function (id) {
+    $(id).addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("album"); baueFahrzeugLeiste(); });
+  });
+  function baueAlbum() {
+    var hat = 0, html = "";
+    C.sticker.forEach(function (s) {
+      var z = P.sticker[s.id];
+      if (z) hat++;
+      html += '<li class="sticker' + (z ? " hat" : "") + (z === 2 ? " neu" : "") + '">' +
+              '<span class="sticker-bild" aria-hidden="true">' + (z ? s.emoji : "❔") + "</span>" +
+              '<b class="sticker-name">' + (z ? s.name : "???") + "</b>" +
+              '<span class="sticker-wie">' + s.wie + "</span></li>";
+    });
+    $("album-titel").textContent = "📒 " + kindDef(S.aktiv).name + ": " + hat + " von " + C.sticker.length;
+    $("album-liste").innerHTML = html;
+    // Angesehen: das Wackeln bleibt für diesen Besuch, der rote Punkt geht weg
+    Object.keys(P.sticker).forEach(function (k) { P.sticker[k] = 1; });
+    speichere();
   }
 
   /* Eine Fahrt ist zu Ende (Ziel oder Tank leer) */
@@ -1619,9 +1833,20 @@
     var e = fahrt.ergebnis(), wi = fahrtInfo.weltIndex, li = fahrtInfo.stufe, welt = fahrt.welt;
     fahrt.gutgeschrieben = true;
     var rekord = verbucheFahrt(e, P);
+    // Bestzeit je Level (nur allein in festen Leveln); die neue Bestfahrt wird der Rekord-Geist
+    var bestzeit = null, bestzeitNeu = false;
+    if (e.ziel && !e.endlos && !fahrtInfo.strecke && spielModus === "solo") {
+      var lst = P.level[levelSchluessel(wi, li)];
+      bestzeitNeu = !!lst.zeit && e.zielZeit < lst.zeit - 0.005;
+      if (!lst.zeit || e.zielZeit < lst.zeit) {
+        lst.zeit = Math.round(e.zielZeit * 100) / 100; speichere();
+        if (aufnahme) { aufnahme.abschliessen(fahrt, ausdruck); rekordSpeichern(S.aktiv, levelSchluessel(wi, li), aufnahme); }
+      }
+      bestzeit = lst.zeit;
+    }
 
     var titel, icon;
-    if (e.ziel) { titel = "Ziel erreicht!"; icon = "🏆"; }
+    if (e.ziel) { titel = bestzeitNeu ? "Neue Bestzeit!" : "Ziel erreicht!"; icon = bestzeitNeu ? "🏅" : "🏆"; }
     else if (e.endlos) { titel = rekord ? "Neuer Rekord!" : "Super gefahren!"; icon = rekord ? "🥇" : "📏"; }
     else { titel = energie(fahrt.def).ergebnis; icon = energie(fahrt.def).icon; }
     $("ergebnis-titel").textContent = titel;
@@ -1643,7 +1868,9 @@
     if (e.zielBonus > 0) zeilen.push(["🏁 Ziel-Bonus", "+" + zahl(e.zielBonus)]);
     zeilen.push(["📏 Strecke", zahl(e.strecke) + " m"]);
     if (e.ziel) zeilen.push(["⏱️ Zeit", sekunden(e.zielZeit)]);
+    if (bestzeit && !bestzeitNeu && bestzeit < e.zielZeit - 0.005) zeilen.push(["🏅 Bestzeit", sekunden(bestzeit)]);
     if (e.salti > 0) zeilen.push(["🔄 Saltos", e.salti]);
+    if (e.landungen > 0) zeilen.push(["🛬 Saubere Landungen", e.landungen]);
     if (e.hoppla > 0) zeilen.push(["🎈 Ballon-Hilfen", e.hoppla]);
     if (!e.endlos) zeilen.push(["⭐ Münzen-Anteil", Math.round(e.anteil * 100) + " %"]);
     $("ergebnis-liste").innerHTML = zeilen.map(function (z) { return "<li><span>" + z[0] + "</span><b>" + z[1] + "</b></li>"; }).join("");
@@ -1652,10 +1879,18 @@
 
     var tippText = "";
     if (!e.ziel && !e.endlos) tippText = "Tipp: In der Garage 🔧 " + energie(fahrt.def).garage + " oder den Motor verbessern – dann kommst du weiter!";
+    var rwNeu = !e.ziel && !e.endlos ? rueckenwindStufe(wi, li, false, fahrtInfo.strecke) : 0;
+    if (rwNeu > fahrt.rueckenwind) tippText = "🌬️ Beim nächsten Versuch hilft dir Rückenwind: Dein " + energie(fahrt.def).icon + " reicht länger!";
     else if (e.ziel && e.sterne < 3) tippText = "Sammle " + Math.round(C.regeln.sterne3 * 100) + " % der Münzen für alle 3 Sterne!";
     else if (e.ziel) tippText = "Perfekt! Alle Sterne! 🌟";
     else if (e.endlos) tippText = "Bester Wert hier: " + zahl(P.endlos[welt.id]) + " m";
+    // Neuer Sticker schlägt den Tipp: das ist die bessere Nachricht
+    if (neueSticker.length) {
+      tippText = "📒 Neuer Sticker: " + neueSticker.map(function (s) { return s.emoji + " " + s.name; }).join(", ") + "! Schau ins Album.";
+      setTimeout(function () { FF.Klang.spiele("kauf"); }, 1700);
+    }
     $("ergebnis-tipp").textContent = tippText;
+    $("ergebnis-tipp").classList.toggle("sticker-neu", neueSticker.length > 0);
 
     var nl = fahrtInfo.strecke ? null : naechstesLevel(wi, li);
     var weiterKnopf = $("knopf-ergebnis-weiter"), nochmalKnopf = $("knopf-ergebnis-nochmal");
@@ -1677,7 +1912,7 @@
     }
     oeffneModal("ergebnis");
     if (e.ziel) konfetti(50);
-    FF.Klang.sprich(e.ziel ? (e.sterne === 3 ? "Wow, drei Sterne!" : "Geschafft!") : titel);
+    FF.Klang.sprich(e.ziel ? (bestzeitNeu ? "Neue Bestzeit!" : e.sterne === 3 ? "Wow, drei Sterne!" : "Geschafft!") : titel);
   }
 
   function zaehleHoch(el, ziel) {
@@ -1900,11 +2135,12 @@
 
   function waehleTab(tab) {
     aktiverTab = tab;
+    var duo = spielModus === "duell";
+    stickerNachtragen();
     ["fahren", "garage"].forEach(function (t) {
       $("tab-" + t).hidden = t !== tab;
       $("tab-knopf-" + t).classList.toggle("aktiv", t === tab);
     });
-    var duo = spielModus === "duell";
     $("fahrzeug-leiste").hidden = duo;
     $("welten-liste").hidden = duo;
     $("duell-lobby").hidden = !duo;
@@ -1929,6 +2165,7 @@
     var el = $("fahrzeug-leiste");
     var html = '<button type="button" class="fiete-chip wechsel" data-wahl="1" aria-label="Wer fährt? Kind wechseln">' +
                '<img src="' + kindBild(S.aktiv, 44, 44, "normal", true) + '" alt="' + kindDef(S.aktiv).name + '"></button>' +
+               albumChip() +
                '<span class="fahrzeug-leiste-titel">' + kindDef(S.aktiv).name + " fährt:</span>";
     C.fahrzeuge.forEach(function (f) {
       if (!P.fahrzeuge[f.id].gekauft) return;
@@ -1942,6 +2179,7 @@
         FF.Klang.spiele("klick");
         if (b.dataset.wahl) { zeigeSpielerwahl(); return; }
         if (b.dataset.garage) { waehleTab("garage"); return; }
+        if (b.dataset.album) { oeffneAlbum(); return; }
         P.fahrzeug = b.dataset.fz; speichere(); baueFahrzeugLeiste();
       });
     });
@@ -3288,7 +3526,7 @@
       popover(def.emoji + " " + kindDef(S.aktiv).name + " fährt jetzt mit dem " + def.name + "!", 1800);
       return;
     }
-    kaufe(def.preis, function () { fs.gekauft = true; P.fahrzeug = def.id; }, $("fz-aktion"));
+    kaufe(def.preis, function () { fs.gekauft = true; P.fahrzeug = def.id; stickerNachtragen(); }, $("fz-aktion"));
   });
 
   /* =========================================================================
@@ -3523,6 +3761,7 @@
   $("knopf-zuruecksetzen").addEventListener("click", function () {
     elternFrage("Wirklich alles löschen?", function () {
       S = neuerSpielstand(); P = S.spieler[S.aktiv]; speichere();
+      try { window.localStorage.removeItem(REKORD_SCHLUESSEL); } catch (e) { /* egal */ }
       bildCache = {};
       schliesseModal("einstellungen");
       einstellungenAnwenden();
@@ -3557,7 +3796,18 @@
     $("dev-gasbremse").classList.toggle("aktiv", !!S.entwickler.gasBremseAlt);
     var sw = S.entwickler.startseite || "auto";
     $("dev-startseite").querySelector(".opt-schalter-status").textContent = { auto: "Auto", voll: "Voll", spar: "Spar" }[sw];
+    $("dev-aufloesung").querySelector(".opt-schalter-status").textContent = { auto: "Auto", voll: "Voll", halb: "Halb" }[S.entwickler.aufloesung || "auto"];
   }
+  /* Auflösung beim Fahren: Auto (misst die Bildrate) → immer voll → immer halb */
+  $("dev-aufloesung").addEventListener("click", function () {
+    var reihe = ["auto", "voll", "halb"], w = S.entwickler.aufloesung || "auto";
+    S.entwickler.aufloesung = reihe[(reihe.indexOf(w) + 1) % 3];
+    if (S.entwickler.aufloesung === "auto") { aufl.max = 2; aufl.fest = false; }
+    speichere(); entwicklerAnzeigen(); groesseAnpassen();
+    FF.Klang.spiele("klick");
+    popover("🖥️ Auflösung: " + { auto: "Automatisch (niedriger, wenn es ruckelt)", voll: "Immer voll", halb: "Immer halb (flüssiger)" }[S.entwickler.aufloesung] +
+            (aufl.fps ? "<small>Zuletzt gemessen: " + Math.round(aufl.fps) + " Bilder/s bei Faktor " + String(DPR).replace(".", ",") + "</small>" : ""), 3600);
+  });
   /* Startseiten-Show: Auto (misst die Bildrate) → immer voll → immer Sparmodus */
   $("dev-startseite").addEventListener("click", function () {
     var reihe = ["auto", "voll", "spar"], sw = S.entwickler.startseite || "auto";
@@ -3881,6 +4131,7 @@
         var wartet = countdownSchritt(dt);
         if (!wartet) {
           fahrt.aktualisiere(dt, eingabe);
+          aufloesungMessen(dt);
           if (aufnahme) aufnahme.erfasse(fahrt, ausdruck);
           if (geist && geist.fremd && geist.obj.vorhersage && (ergebnisAusInfo() || (online && online.weg))) geist.obj.vorhersage = 0;   // der andere ist fertig/weg: nicht weiterschätzen
           if (geist) { geist.obj.setzeZeit(fahrt.zeit); if (geist.fremd) geistGlaetten(dt); geistVergleich(); }
@@ -3939,6 +4190,8 @@
       canvas.style.background = FF.Grafik.himmelCss(himmelWelt, himmelKopf);
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var rv = ruckVersatz(dt), kx = kamera.x, ky = kamera.y;
+    if (rv) { kamera.x += rv.x / kamera.s; kamera.y += rv.y / kamera.s; }   // nur fürs Bild, die Nachführung bleibt ungestört
     FF.Grafik.zeichneSzene(ctx, {
       fahrt: fahrt, kamera: kamera, zeit: zeit, dt: dt, dpr: DPR, himmelPerCss: true, kopf: kf,
       partikel: partikel, texte: texte, wetter: wetter,
@@ -3946,6 +4199,7 @@
       kraefte: kraefte, instrumente: instrumente,
       nachtEbene: fahrt.welt.nacht ? $("nacht-ebene") : null
     });
+    kamera.x = kx; kamera.y = ky;
   }
 
   einstellungenAnwenden();
@@ -3967,6 +4221,7 @@
     get online() { return online; },
     zeigeOnline: zeigeOnline,
     get modus() { return modus; },
+    get aufloesung() { return { dpr: DPR, max: aufl.max, fps: aufl.fps, fest: aufl.fest }; },
     oeffneEditor: oeffneEditor,
     starteFahrt: starteFahrt,
     zeigeMenue: zeigeMenue,

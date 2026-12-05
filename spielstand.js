@@ -51,7 +51,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       level: {},
       endlos: {},
       freigeschaltet: [],          // Welten (ids), die offen bleiben – z. B. aus alten Spielständen
-      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0 }
+      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0 },
+      sticker: {}                  // Sticker-Album (Version 65): id → 2 neu, 1 angesehen
     };
     C.fahrzeuge.forEach(function (f) { p.fahrzeuge[f.id] = neuesFahrzeug(f); });
     return p;
@@ -62,10 +63,10 @@ var FF = globalThis.FF = globalThis.FF || {};
       version: 3,
       aktiv: C.kinder[0].id,
       spieler: {},
-      einstellungen: { ton: true, sprache: true, schwierigkeit: "normal", instrumente: true, kraefte: false, bruchlandung: false, tipps: true, ausrichtung: "quer", tonHandy: false },
+      einstellungen: { ton: true, sprache: true, schwierigkeit: "normal", instrumente: true, kraefte: false, bruchlandung: false, tipps: true, ausrichtung: "quer", tonHandy: false, ruetteln: false, rekordGeist: true },
       duell: { welt: 0, stufe: 0, endlos: false, siege: {}, paar: ["fiete", "jonte"] },
       gesehen: {},                          // welche Tipps schon wie oft kamen (bleibt über Neustarts)
-      entwickler: { alleOffen: false, editor: false, gasBremseAlt: false, startseite: "auto" },  // versteckter Entwickler-Bereich (Einstellungen → 7× auf die Version tippen)
+      entwickler: { alleOffen: false, editor: false, gasBremseAlt: false, startseite: "auto", aufloesung: "auto" },  // versteckter Entwickler-Bereich (Einstellungen → 7× auf die Version tippen)
       eigene: {}                            // eigene Charaktere (Version 38/40): Name und Aussehen je id
     };
     C.kinder.forEach(function (k) { if (k.eigen) s.eigene[k.id] = neuesEigen(); });
@@ -109,6 +110,12 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (typeof ziel.muenzen !== "number" || !isFinite(ziel.muenzen) || ziel.muenzen < 0) ziel.muenzen = 0;
     if (!ziel.fahrzeuge[ziel.fahrzeug] || !ziel.fahrzeuge[ziel.fahrzeug].gekauft) ziel.fahrzeug = "flitzer";
     if (ziel.outfits.indexOf(ziel.outfit) < 0) ziel.outfit = C.outfits[0].id;
+    // Sticker: nur bekannte ids mit 1 oder 2 behalten (Unsinn aus alten oder kaputten Ständen fliegt raus)
+    var st = ziel.sticker, sauber = {};
+    if (st && typeof st === "object" && !Array.isArray(st)) {
+      (C.sticker || []).forEach(function (s) { if (st[s.id] === 1 || st[s.id] === 2) sauber[s.id] = st[s.id]; });
+    }
+    ziel.sticker = sauber;
   }
 
   /* Bis Spielstand-Version 2 gab es diese acht Welten in dieser Reihenfolge (je
@@ -155,7 +162,8 @@ var FF = globalThis.FF = globalThis.FF || {};
         });
         if (d && d.gesehen && typeof d.gesehen === "object") Object.keys(d.gesehen).forEach(function (k) { s.gesehen[k] = +d.gesehen[k] || 0; });
         if (d && d.entwickler) { s.entwickler.alleOffen = d.entwickler.alleOffen === true; s.entwickler.editor = d.entwickler.editor === true; s.entwickler.gasBremseAlt = d.entwickler.gasBremseAlt === true;
-          if (["auto", "voll", "spar"].indexOf(d.entwickler.startseite) >= 0) s.entwickler.startseite = d.entwickler.startseite; }
+          if (["auto", "voll", "spar"].indexOf(d.entwickler.startseite) >= 0) s.entwickler.startseite = d.entwickler.startseite;
+          if (["auto", "voll", "halb"].indexOf(d.entwickler.aufloesung) >= 0) s.entwickler.aufloesung = d.entwickler.aufloesung; }
         if (d && Array.isArray(d.strecken)) s.strecken = d.strecken;
         if (d && d.eigen) uebernimmEigen(s.eigene.eigen, d.eigen);        // Version 38/39: nur ein eigener Charakter
         if (d && d.eigene) Object.keys(s.eigene).forEach(function (id) { uebernimmEigen(s.eigene[id], d.eigene[id]); });

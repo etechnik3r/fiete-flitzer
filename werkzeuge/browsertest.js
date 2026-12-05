@@ -271,6 +271,8 @@ async function layout(browser) {
     await pruefe("titel");
     await weiterZu(page); await pruefe("spielerwahl");
     await page.click('.wahl-karte[data-kind="fiete"]'); await pruefe("solo-fahren");
+    await page.click(".album-chip"); await pruefe("album");          // Sticker-Album (Version 65)
+    await page.click("#album-fertig");
     await page.click("#tab-knopf-garage"); await pruefe("solo-garage");
     await page.click("#knopf-einstellungen"); await pruefe("einstellungen");
     await page.click("#knopf-zuruecksetzen"); await pruefe("eltern");
@@ -291,7 +293,7 @@ async function layout(browser) {
     await page.click("#knopf-uebergabe-los"); await page.waitForTimeout(1500); await pruefe("fahrt-geist");
     await zumZiel(page); await warte(page, offen, 9000, "duell-ergebnis"); await pruefe("siegerehrung");
     page.fehler.forEach(function (f) { probleme.push("[konsole] " + f); });
-    pruef(!probleme.length, tag + " (" + FORMATE[n][1] + "×" + FORMATE[n][2] + "): 17 Bildschirme ohne Layout-Probleme", probleme);
+    pruef(!probleme.length, tag + " (" + FORMATE[n][1] + "×" + FORMATE[n][2] + "): 18 Bildschirme ohne Layout-Probleme", probleme);
     await page.context().close();
   }
 }

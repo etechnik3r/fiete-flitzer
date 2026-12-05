@@ -90,6 +90,32 @@ FF.CONFIG = {
       federPause: 15,          // … nach dem Sprung so lange [s] Abkühlzeit; Saltos darin laden nicht auf
       federSprung: 8.5         // Absprung [m/s] senkrecht zum Auto-Boden
     },
+    /* Saubere Landung (Version 65): Wer die Nase in der Luft passend zum Hang stellt, bekommt
+       Münzen (ein kleiner Schwung bei „Perfekt“ ist vorbereitet, aber aus). Bisher gab es für gutes Landen nichts, nur
+       bei eingeschalteter Bruchlandung eine Strafe; das Spiel lobt jetzt die Fertigkeit, die
+       es beibringen will. Winkel = Lage zum Hang beim ersten Aufsetzen. */
+    landung: {
+      zeitMin: 0.7,            // erst ab so viel Flugzeit [s] (auf dem Mond umgerechnet wie der Luftsprung)
+      perfekt: 10,             // höchstens so schief [°] → „Perfekte Landung!“
+      sauber: 20,              // höchstens so schief [°] → „Saubere Landung!“
+      bonusPerfekt: 20,        // Münzen
+      bonusSauber: 10,
+      schwungDauer: 0,         // Perfekt: kleiner Schub [s] nach vorn, 0 = aus. Mit 0,4 s gemessen (Robotertest, alle
+                               // 148 Level): Profi 4 % schneller, aber 8 Sterne weniger (er schießt über die Münzbögen)
+      schwungBeschl: 5,        // … Beschleunigung [m/s²] entlang der Längsachse …
+      schwungTempoMax: 1.25    // … bis zum 1,25-fachen der Höchstgeschwindigkeit
+    },
+    /* Rückenwind (Version 65): Wer im Modus Normal ein Level mehrmals hintereinander nicht
+       schafft (Tank leer), bekommt beim nächsten Versuch etwas mehr Benzin, und der Ballon
+       kostet weniger. Grund: Der Robotertest-Fahrer „Kind“ (am Boden immer Vollgas) kommt in
+       Normal schon in Baustelle, Schneeberge und Mondlandschaft in keinem Level ins Ziel, in
+       Leicht fast überall. Dazwischen gab es nichts. Schafft man das Level, ist alles wieder
+       normal. Nicht im Duell, online, endlos und auf eigenen Strecken (dort zählt Fairness). */
+    rueckenwind: {
+      abFehlversuch: [2, 4],   // ab so vielen gescheiterten Versuchen hintereinander: Stufe 1, Stufe 2
+      tank: [1.15, 1.3],       // Tank × (Stufe 1, Stufe 2)
+      ballon: [0.5, 0.25]      // Benzin-Abzug der Ballon-Hilfe × (Stufe 1, Stufe 2)
+    },
     luftZeitMin: 1.2,          // ab so viel Flugzeit [s] gibt es einen Luftsprung-Bonus
     luftBonusProSekunde: 15,   // Münzen pro Sekunde Flugzeit
     sammelRadius: 0.75,        // Münze/Kanister wird eingesammelt, wenn so nah [m] an Rad, Kopf oder Karosserie
@@ -1967,9 +1993,54 @@ FF.CONFIG = {
   /* Startguthaben für neue Spieler */
   startMuenzen: 0,
 
+  /* Sticker-Album (Version 65): Meilensteine je Kind. art sagt, was gezählt wird,
+     ab ist die Schwelle. Fast alles ergibt sich aus dem Spielstand und kommt nach
+     einem Spielstand-Code von selbst wieder; nur die drei Fahrt-Sticker (saltiFahrt,
+     luft, ohneHoppla) hängen an einer einzelnen Fahrt.
+     Schwellen für luft und ohneHoppla gemessen mit werkzeuge/testfahrt.js
+     (--upgrade auto, 148 Level): 3 s am Stück in der Luft schafft der Profi-Fahrer
+     in 26 Leveln, der Kind-Fahrer in 6; ohne Ballon-Hilfe ins Ziel der Profi in
+     119, das Kind in 1. Saltos macht der Roboter nicht, darum dort eine kleine Zahl. */
+  sticker: [
+    { id: "start",      emoji: "🚗", name: "Losgefahren",    wie: "Deine erste Fahrt",                art: "fahrten", ab: 1 },
+    { id: "ziel",       emoji: "🏁", name: "Im Ziel",        wie: "Ein Level geschafft",              art: "ziele", ab: 1 },
+    { id: "salto1",     emoji: "🤸", name: "Salto!",         wie: "Dein erster Salto",                art: "salti", ab: 1 },
+    { id: "km1",        emoji: "📏", name: "Ein Kilometer",  wie: "1 km gefahren",                    art: "meter", ab: 1000 },
+    { id: "fahrten10",  emoji: "🔟", name: "Zehn Fahrten",   wie: "10 Fahrten",                       art: "fahrten", ab: 10 },
+    { id: "sterne3",    emoji: "⭐", name: "Drei Sterne",    wie: "Ein Level mit 3 Sternen",          art: "sterne3", ab: 1 },
+    { id: "welten1",    emoji: "🗺️", name: "Weltenbummler",  wie: "Eine Welt geschafft (Level 3)",    art: "welten", ab: 1 },
+    { id: "auto2",      emoji: "🚙", name: "Neues Auto",     wie: "Ein zweites Fahrzeug gekauft",     art: "fahrzeuge", ab: 2 },
+    { id: "salti3",     emoji: "🌀", name: "Wirbelwind",     wie: "3 Saltos in einer Fahrt",          art: "saltiFahrt", ab: 3 },
+    { id: "ohneHoppla", emoji: "🧈", name: "Butterweich",    wie: "Ins Ziel ohne Ballon-Hilfe",       art: "ohneHoppla", ab: 1 },
+    { id: "endlos1",    emoji: "♾️", name: "Weit, weiter",   wie: "500 m im Endlos-Modus",            art: "endlos", ab: 500 },
+    { id: "muenzen1",   emoji: "🪙", name: "Sparschwein",    wie: "10.000 Münzen gesammelt",          art: "muenzen", ab: 10000 },
+    { id: "km10",       emoji: "🛣️", name: "Langstrecke",    wie: "10 km gefahren",                   art: "meter", ab: 10000 },
+    { id: "profi1",     emoji: "🔥", name: "Profi",          wie: "Ein Profi-Level geschafft",        art: "profi", ab: 1 },
+    { id: "luft3",      emoji: "🪂", name: "Vogelflug",      wie: "3 Sekunden am Stück in der Luft",  art: "luft", ab: 3 },
+    { id: "sieg1",      emoji: "👻", name: "Geister-Sieg",   wie: "Ein Geisterrennen gewonnen",       art: "siege", ab: 1 },
+    { id: "welten5",    emoji: "🧭", name: "Entdecker",      wie: "5 Welten geschafft",               art: "welten", ab: 5 },
+    { id: "sterne50",   emoji: "🌟", name: "Sternensammler", wie: "50 Sterne",                        art: "sterne", ab: 50 },
+    { id: "fahrten100", emoji: "💯", name: "Hundert Fahrten", wie: "100 Fahrten",                     art: "fahrten", ab: 100 },
+    { id: "salti100",   emoji: "🎡", name: "Salto-König",    wie: "100 Saltos",                       art: "salti", ab: 100 },
+    { id: "endlos2",    emoji: "🚀", name: "Ausdauer",       wie: "2.000 m im Endlos-Modus",          art: "endlos", ab: 2000 },
+    { id: "autos5",     emoji: "🚜", name: "Fuhrpark",       wie: "5 Fahrzeuge in der Garage",        art: "fahrzeuge", ab: 5 },
+    { id: "muenzen2",   emoji: "💰", name: "Schatzkiste",    wie: "100.000 Münzen gesammelt",         art: "muenzen", ab: 100000 },
+    { id: "km100",      emoji: "🌍", name: "Weltreise",      wie: "100 km gefahren",                  art: "meter", ab: 100000 },
+    { id: "profi10",    emoji: "💪", name: "Superprofi",     wie: "10 Profi-Level geschafft",         art: "profi", ab: 10 },
+    { id: "welten15",   emoji: "👑", name: "Weltenkönig",    wie: "15 Welten geschafft",              art: "welten", ab: 15 }
+  ],
+
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "65", titel: "Sticker, Rekord-Geist und Rückenwind", punkte: [
+      "📒 Sticker-Album: 26 Sticker zum Sammeln, zum Beispiel für den ersten Salto, 10 km oder eine geschaffte Welt. Das Album öffnest du vorn in der Fahrzeugleiste",
+      "👻 Rekord-Geist: Fährst du ein Level nochmal, fährt deine schnellste Fahrt als Geist mit. Bist du schneller, gibt es „Neue Bestzeit!“",
+      "🛬 Saubere Landung: Landest du passend zum Hang, gibt es Münzen (perfekt +20, sauber +10)",
+      "🌬️ Rückenwind: Geht dir im Modus Normal zweimal hintereinander im selben Level das Benzin aus, gibt es beim nächsten Versuch mehr Benzin, und der Ballon kostet weniger",
+      "🖥️ Ruckelt das Spiel, malt es automatisch etwas gröber und läuft dadurch flüssiger",
+      "📳 Neu in den Einstellungen: Rütteln (Bild wackelt bei harten Stößen, Android-Handys brummen). Ab Werk aus",
+      "🤖 Der Lauf-Mech geht in der Röhre in die Knie und passt jetzt ganz hinein" ] },
     { version: "64", titel: "Mech läuft wie ein Roboter", punkte: [
       "🤖 Der Lauf-Mech macht kürzere, steifere Roboter-Schritte statt weit ausgreifender. Zwischen den Schritten stehen kurz beide Füße am Boden",
       "🤖 Wenn er stehen bleibt, stellt er beide Füße nebeneinander auf den Boden und steht nicht mehr auf einem Bein" ] },

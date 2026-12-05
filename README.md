@@ -463,6 +463,16 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   erreichbar), 25er-Sterne-Münzen und **💎 100er-Diamanten** hinter Schanzen
   und auf Gipfeln.
 - **Tricks**: Salto (+50), Luftsprung (Flugzeit-Bonus).
+- **🛬 Saubere Landung** (Version 65, `regeln.landung`, `fahrt.landungBewerten`): Nach
+  mindestens 0,7 s Flug zählt die Lage zum Hang beim ersten Aufsetzen. Bis 10° schief:
+  „Perfekte Landung! +20“, bis 20°: „Saubere Landung +10“. Vorher gab es für gutes Landen
+  nichts, und die Strafe (Bruchlandung) ist ab Werk aus. Jetzt lobt das Spiel genau die
+  Fertigkeit, die es beibringen will. Pogo-Stab und Einrad richten sich in der Luft selbst
+  aus und bekommen den Bonus nicht. Robotertest (alle 148 Level, Upgrades „auto“): Profi
+  3–31 saubere Landungen je Level, Fahrer „Kind“ 0–1; Ziele, Sterne und Tank bleiben gleich
+  (der Bonus ändert die Fahrt nicht). Ein kleiner Schwung bei „Perfekt“ ist eingebaut, aber
+  aus (`schwungDauer: 0`): Mit 0,4 s war der Profi 4 % schneller, holte aber 8 Sterne
+  weniger.
 - **Ziel 🏁** erreicht → Ziel-Bonus und **Sterne**: ⭐ Ziel, ⭐⭐ ab 60 %,
   ⭐⭐⭐ ab 85 % der Münzen. Das nächste Level wird freigeschaltet.
 - Gesammelte Münzen darf man **immer behalten**, auch bei leerem Tank oder
@@ -672,10 +682,42 @@ anpassen: `sonnenArt` (`baustein`, `lolli`, `zahnrad`, `sonnenblume`, `glas`),
 `glas`, `wenige`, `keine`) und `stufig` (Hügel im Hintergrund in Stufen, für
 die Klemmbaustein-Welt).
 
+## 📒 Sticker-Album (Version 65)
+
+Jedes Kind sammelt **26 Sticker** für Meilensteine (`CONFIG.sticker`): erste
+Fahrt, erster Salto, 1/10/100 km, Welten und Profi-Level geschafft, Sterne,
+Münzen, Fahrzeuge, ein Sieg im Geisterrennen und drei Fahrt-Sticker („3 Saltos
+in einer Fahrt“, „3 Sekunden am Stück in der Luft“, „ins Ziel ohne
+Ballon-Hilfe“). Das Album öffnet der Chip **📒 4/26** vorn in der
+Fahrzeugleiste; ein roter Punkt zählt neue Sticker, die im Album dann kurz
+wackeln (nicht bei „Bewegung reduzieren“). Fehlende Sticker zeigen ein graues
+❔ und ihre Bedingung, damit Kinder wissen, was sie als Nächstes schaffen können.
+Neue Sticker stehen auch im Ergebnis-Fenster statt des Tipps.
+
+Bewusst **keine Tagesaufgaben**: Sticker belohnen, was ein Kind ohnehin tut, und
+es gibt kein „verpasst“. Geprüft wird nach jeder Fahrt und beim Öffnen des
+Menüs (`stickerPruefen` in `spiel.js`), gespeichert in `profil.sticker`
+(2 = neu, 1 = angesehen). Der Spielstand-Code nimmt die Sticker nicht mit; fast
+alle ergeben sich aber aus dem Spielstand und kommen nach dem Einlesen von selbst
+wieder, nur die drei Fahrt-Sticker nicht. Die Schwellen für die Fahrt-Sticker
+sind mit dem Roboter gemessen (siehe Kommentar in `config.js`). Zu zweit gibt
+es kein Album (dort ist die Fahrzeugleiste ausgeblendet); Siege zählen trotzdem
+für das Album des Gewinners.
+
 ## ⚙️ Einstellungen
 
 - **Schwierigkeit**: 🐢 Leicht (sanfter Stabilisator, größerer Tank),
   🐇 Normal, 🚀 Profi (weniger Benzin, Hoppla kostet mehr)
+- **🌬️ Rückenwind** (Version 65, `regeln.rueckenwind`): Wer im Modus Normal ein Level
+  zweimal hintereinander mit leerem Tank beendet, fährt den nächsten Versuch mit 15 % mehr
+  Tank, und der Ballon kostet nur die Hälfte; nach vier Fehlversuchen 30 % und ein Viertel.
+  Das Ergebnis kündigt es an, beim Start erklärt ein Tipp es, am Tank steht 🌬️. Mit dem
+  Ziel ist alles wieder normal. Abbrechen zählt nicht, Duell, online, endlos und eigene
+  Strecken bleiben unberührt. Grund (Robotertest, Upgrades „auto“, `--kind`): Der Fahrer
+  „Kind“ kam in Normal nur in 35 von 148 Leveln ins Ziel, in 17 Welten in keinem der
+  Level 1–3, im Modus Leicht in 146. Mit Rückenwind Stufe 1 sind es 104, mit Stufe 2 135
+  (`node werkzeuge/testfahrt.js --kind --rueckenwind 1`). Gezählt wird je Level im Profil
+  (`level[…].fehl`), nicht im Spielstand-Code.
 - 🔊 Töne · 🗣️ Vorlesen (für Kinder, die noch nicht lesen) · ⏱️ Tacho und
   Drehzahlmesser: Skala in tausend U/min, in der Mitte die ganze Drehzahl
   („4.600 U/min“), darüber der Gang (Verbrenner, mit rotem Bereich),
@@ -692,6 +734,25 @@ die Klemmbaustein-Welt).
   ersten zwei bis drei Male und merken sich das im Spielstand (`gesehen`).
   Tipps, die während der Start-Ampel anfallen, warten und kommen danach der
   Reihe nach.
+- 📳 **Rütteln** (Version 65, ab Werk aus, in „Ton & Anzeige“ einschaltbar): Bei harten Landungen, Hoppla, Bruchlandung, Katapult,
+  Turbo, Sprungfeder, einstürzenden Säulen und den Schritten des Lauf-Mechs ruckt das Bild
+  kurz (2–9 px, klingt mit 0,11 s ab, `rucken`/`ruckFuer` in `spiel.js`), auf Android
+  brummt das Handy (`navigator.vibrate`; dazu auch bei Salto, Ziel, Diamant und leerem
+  Tank). Vorher waren diese Momente nur zu hören. Der Ruck verschiebt nur das Bild, nicht
+  die Kamera-Nachführung. Bei „Bewegung reduzieren“ im System wackelt nichts, nur das
+  Brummen bleibt. iPhone und iPad können nicht vibrieren.
+- 👻 **Rekord-Geist** (Version 65, Standard an): Wer ein festes Level allein
+  ins Ziel bringt, hat dort eine **Bestzeit** (`profil.level[id].zeit`). Fährt
+  man das Level wieder, fährt die bisher schnellste Fahrt als Geist mit
+  („👻 Rekord“ im HUD, Bestzeit im Titel der Start-Ampel). Wer schneller ist,
+  bekommt „Neue Bestzeit!“ mit 🏅, und diese Fahrt wird der neue Geist. Ist man
+  langsamer, steht die Bestzeit in der Ergebnisliste. Die Fahrten liegen
+  gepackt (10 Proben/s, ganzzahlige Differenzen) in einem eigenen
+  localStorage-Schlüssel `fiete-flitzer-rekorde-v1`, höchstens 12 Stück; ist er
+  voll, fliegt die älteste raus. Gemessen (`--geist`): 10,1 KB für 26 s statt
+  164 KB ungepackt, Bahnabweichung höchstens 0,1 m. Der Spielstand-Code nimmt
+  weder Geister noch Bestzeiten mit (er speichert je Level nur „geschafft“ und
+  Sterne); nach dem Einlesen fängt die Bestzeit neu an.
 - 🔬 **Kräfte**: zeigt beim Fahren Gewichtskraft (lila), Normalkräfte (grün) und
   Reibung/Antrieb (orange) als Pfeile
 - 💥 Bruchlandung an/aus (siehe oben)
@@ -1043,7 +1104,7 @@ node werkzeuge/browsertest.js layout --bilder fotos   # mit Bildschirmfotos
 | Prüfung | Was wird geprüft? |
 |---|---|
 | `ablauf` | Spielerwahl, Solo, getrennte Konten und Garagen, Lobby, Würfeln, Geisterrennen mit Roboter-Fahrer, Siegerehrung, Revanche |
-| `layout` | 17 Bildschirme in 7 Formaten (Handy quer/hoch, kleines Handy quer, sehr schmales Handy mit 320 px, Tablet quer/hoch, PC): Knöpfe mind. 44 px, erreichbar, ohne Überlappung, mit Namen; Fenster passen ohne Scrollen |
+| `layout` | 18 Bildschirme in 7 Formaten (Handy quer/hoch, kleines Handy quer, sehr schmales Handy mit 320 px, Tablet quer/hoch, PC): Knöpfe mind. 44 px, erreichbar, ohne Überlappung, mit Namen; Fenster passen ohne Scrollen |
 | `robust` | kaputter, alter (v1, v2 mit alter Welten-Reihenfolge: offene Welten bleiben offen) und unsinniger Spielstand, gesperrter Speicher (Privatmodus), Drehen während der Fahrt, App im Hintergrund, Neustart/Abbruch im Duell, Unentschieden, Endlos-Duell |
 | `offline` | Cache-Liste vollständig, Versionen passen, Service Worker aktiv, Spielen ohne Internet |
 | `inhalte` | Entwickler-Bereich (ohne sichtbaren Zähler, mit Rechenaufgabe), alle Level aller Welten starten und fahren (auch Pfützen, Hüpfpilze, Wind, Unterwasser, Nacht, Förderbänder), nach Level 3 „Neue Welt“ plus Profi-Knopf, Pedal-Pfeile und Tipps in der Luft und bei Bruchlandung, Looks der Kinder, E-Auto mit Akku-Anzeige und Rekuperation (Bremsen und Rollen), Motorklang aller Fahrzeuge (offline gerendert: kein NaN, nicht übersteuert, hörbar) |
@@ -1059,6 +1120,17 @@ schwanken stark mit dem Rechner und seiner Auslastung, ein anderer Rechner
 maß 18–26 Bilder/s. Damit es flüssig bleibt, liegt der Himmelsverlauf als CSS
 hinter dem Spielfeld, Deko-Emojis werden pixelgenau kopiert und der Geist
 wird in einer kleinen eigenen Ebene gemalt.
+
+**Auflösung passt sich an** (Version 65, `aufloesungMessen` in `spiel.js`): Beim Fahren
+wird die Bildrate in Fenstern von 2 s gemessen. Unter 48 Bildern/s sinkt die Auflösung in
+Stufen (Faktor 2 → 1,5 → 1,25 → 1), bis es flüssig ist oder Faktor 1 erreicht ist. Liegen
+fast alle Bilder bei genau 33 ms, ist der Bildschirm auf 30 Hz begrenzt; dann bleibt die
+Auflösung. Gilt bis zum nächsten Öffnen. Entwickler-Bereich → 🖥️ Auflösung: Auto / Voll /
+Halb. Messung (Chromium ohne Grafikkarte, 4× gedrosselt, Level 2, nach 16 s Fahrt,
+Bilder/s vorher → nachher): Blumenwiese 23,7 → 52,1, Pfützenland 23,4 → 42,5, Nachtwald
+21,9 → 35,1, Geisterwelt 22,7 → 39,8, Zirkus 16,5 → 36,2, Weihnachtswelt 24,5 → 42,3.
+Ohne Drosselung bleibt es bei Faktor 2 und 60 Bildern/s. Der 30-Hz-Fall ist nur im Code
+gelesen, nicht gemessen.
 
 ## 🎬 Startseiten-Show (Version 50)
 
