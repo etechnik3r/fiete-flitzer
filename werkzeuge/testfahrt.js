@@ -14,6 +14,7 @@
      node werkzeuge/testfahrt.js --vollgas       Fahrer "Vollgas" (siehe unten)
      node werkzeuge/testfahrt.js --loslassen     Fahrer "Loslassen" (siehe unten)
      node werkzeuge/testfahrt.js --vergleich     alle vier Fahrer je Level nebeneinander
+     node werkzeuge/testfahrt.js --rueckenwind 1 Rückenwind-Stufe 1 oder 2 (mehr Benzin nach Fehlversuchen)
      node werkzeuge/testfahrt.js --physik        Physik-Plausibilitätstests
      node werkzeuge/testfahrt.js --geist         Geisterrennen: Aufnahme, Wiedergabe, Sieger
      node werkzeuge/testfahrt.js --spielideen    Pfützen, Hüpfpilze, Wind, Wasser der neuen Welten
@@ -90,7 +91,8 @@ function neuerFahrer(art) {
 }
 
 function fahre(weltIndex, stufe, fzId, upg, maxZeit, art) {
-  var f = new FF.Fahrt({ weltIndex: weltIndex, stufe: stufe, fahrzeugId: fzId, upgrades: upg, schwierigkeit: schwierigkeit, gasBremseAlt: arg("gasbremse-alt", false) });
+  var f = new FF.Fahrt({ weltIndex: weltIndex, stufe: stufe, fahrzeugId: fzId, upgrades: upg, schwierigkeit: schwierigkeit, gasBremseAlt: arg("gasbremse-alt", false),
+                         rueckenwind: +arg("rueckenwind", 0) || 0 });
   var dt = 1 / 60, minTank = 1, tanks = 0, fahrer = neuerFahrer(art || fahrerArt), luftSpruenge = 0, luft = 0;
   maxZeit = maxZeit || 400;
   while (f.zustand !== "ende" && f.zeit < maxZeit) {

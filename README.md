@@ -686,6 +686,16 @@ die Klemmbaustein-Welt).
 
 - **Schwierigkeit**: 🐢 Leicht (sanfter Stabilisator, größerer Tank),
   🐇 Normal, 🚀 Profi (weniger Benzin, Hoppla kostet mehr)
+- **🌬️ Rückenwind** (Version 65, `regeln.rueckenwind`): Wer im Modus Normal ein Level
+  zweimal hintereinander mit leerem Tank beendet, fährt den nächsten Versuch mit 15 % mehr
+  Tank, und der Ballon kostet nur die Hälfte; nach vier Fehlversuchen 30 % und ein Viertel.
+  Das Ergebnis kündigt es an, beim Start erklärt ein Tipp es, am Tank steht 🌬️. Mit dem
+  Ziel ist alles wieder normal. Abbrechen zählt nicht, Duell, online, endlos und eigene
+  Strecken bleiben unberührt. Grund (Robotertest, Upgrades „auto“, `--kind`): Der Fahrer
+  „Kind“ kam in Normal nur in 35 von 148 Leveln ins Ziel, in 17 Welten in keinem der
+  Level 1–3, im Modus Leicht in 146. Mit Rückenwind Stufe 1 sind es 104, mit Stufe 2 135
+  (`node werkzeuge/testfahrt.js --kind --rueckenwind 1`). Gezählt wird je Level im Profil
+  (`level[…].fehl`), nicht im Spielstand-Code.
 - 🔊 Töne · 🗣️ Vorlesen (für Kinder, die noch nicht lesen) · ⏱️ Tacho und
   Drehzahlmesser: Skala in tausend U/min, in der Mitte die ganze Drehzahl
   („4.600 U/min“), darüber der Gang (Verbrenner, mit rotem Bereich),

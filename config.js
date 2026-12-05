@@ -105,6 +105,17 @@ FF.CONFIG = {
       schwungBeschl: 5,        // … Beschleunigung [m/s²] entlang der Längsachse …
       schwungTempoMax: 1.25    // … bis zum 1,25-fachen der Höchstgeschwindigkeit
     },
+    /* Rückenwind (Version 65): Wer im Modus Normal ein Level mehrmals hintereinander nicht
+       schafft (Tank leer), bekommt beim nächsten Versuch etwas mehr Benzin, und der Ballon
+       kostet weniger. Grund: Der Robotertest-Fahrer „Kind“ (am Boden immer Vollgas) kommt in
+       Normal schon in Baustelle, Schneeberge und Mondlandschaft in keinem Level ins Ziel, in
+       Leicht fast überall. Dazwischen gab es nichts. Schafft man das Level, ist alles wieder
+       normal. Nicht im Duell, online, endlos und auf eigenen Strecken (dort zählt Fairness). */
+    rueckenwind: {
+      abFehlversuch: [2, 4],   // ab so vielen gescheiterten Versuchen hintereinander: Stufe 1, Stufe 2
+      tank: [1.15, 1.3],       // Tank × (Stufe 1, Stufe 2)
+      ballon: [0.5, 0.25]      // Benzin-Abzug der Ballon-Hilfe × (Stufe 1, Stufe 2)
+    },
     luftZeitMin: 1.2,          // ab so viel Flugzeit [s] gibt es einen Luftsprung-Bonus
     luftBonusProSekunde: 15,   // Münzen pro Sekunde Flugzeit
     sammelRadius: 0.75,        // Münze/Kanister wird eingesammelt, wenn so nah [m] an Rad, Kopf oder Karosserie
