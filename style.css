@@ -154,6 +154,7 @@ button { font: inherit; color: inherit; }
 .tank-chip.akku .tank-fuellung { background: linear-gradient(90deg, #2fcf7d, #6ff3ff); }
 .tank-chip.wasserstoff .tank-fuellung { background: linear-gradient(90deg, #2f7fe0, #9fdcff); }
 .tank-chip.schnee .tank-fuellung { background: linear-gradient(90deg, #7fd0ff, #f4fbff); }
+.tank-chip.rueckenwind::after { content: "🌬️"; font-size: 0.95em; margin-left: 4px; }   /* Rückenwind nach Fehlversuchen: sichtbar, warum der Tank länger reicht */
 .tank-chip.zauber .tank-fuellung { background: linear-gradient(90deg, #8e5bd8, #ff9fe0, #ffe98a); }
 .tank-chip.knapp .tank-fuellung { background: linear-gradient(90deg, #e8453c, #ff9e2c); }
 .tank-chip.knapp { animation: blinken 0.6s ease-in-out infinite; }

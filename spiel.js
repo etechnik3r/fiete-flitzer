@@ -1351,8 +1351,9 @@
     kopfLage = 0; schleimFaelle = []; schleimTakt = 2;
     var fs = P.fahrzeuge[fzId];
     var upgrades = extra.upgrades || fs.upgrades;
+    var rueckenwind = rueckenwindStufe(wi, li, endlos, strecke);
     fahrt = new FF.Fahrt({
-      weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null,
+      weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null, rueckenwind: rueckenwind,
       fahrzeugId: fzId, upgrades: upgrades, schwierigkeit: S.einstellungen.schwierigkeit,
       bruchlandung: S.einstellungen.bruchlandung, gasBremseAlt: !!S.entwickler.gasBremseAlt
     });
@@ -1408,6 +1409,10 @@
     var titel = geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
                 (endlos ? "♾️ Wie weit kommst du?" : w.emoji + " " + w.name + " " + (li + 1));
     starteCountdown(titel, extra.losUm);
+    if (rueckenwind) tipp(rueckenwind > 1 ? "🌬️ Kräftiger Rückenwind: Dein " + en.icon + " reicht viel länger, und der Ballon kostet fast nichts!"
+                                          : "🌬️ Rückenwind: Dein " + en.icon + " reicht diesmal länger, und der Ballon kostet weniger!", 5000,
+                          "Rückenwind! Diesmal kommst du weiter.");
+    $("hud-tank").classList.toggle("rueckenwind", rueckenwind > 0);
     if (mondHinweis) tipp("🌙 Kaum Schwerkraft: nur sanft Gas geben – sonst kippt das Auto nach hinten!", 5000, mondHinweis.trim());
     FF.Klang.setzeUmgebung(w.wetter === "regen" ? "regen" : w.wind ? "wind" : w.unterwasser ? "meer" : null);
     // Neue Spielidee der Welt erklären – die ersten beiden Male je Welt (pro Spielsitzung)
@@ -1579,11 +1584,21 @@
     } else {
       var k = levelSchluessel(wi, li), alt = prof.level[k] || { geschafft: false, sterne: 0, beste: 0 };
       if (e.ziel) { alt.geschafft = true; alt.sterne = Math.max(alt.sterne, e.sterne); }
+      // Rückenwind: gescheiterte Versuche hintereinander zählen (nur allein; Abbrechen zählt nicht)
+      if (spielModus === "solo") alt.fehl = e.ziel ? 0 : e.grund === "leer" ? (alt.fehl || 0) + 1 : alt.fehl || 0;
       alt.beste = Math.max(alt.beste || 0, e.strecke);
       prof.level[k] = alt;
     }
     speichere();
     return rekord;
+  }
+
+  /* Rückenwind (config.js regeln.rueckenwind): Stufe 0, 1 oder 2 nach gescheiterten Versuchen.
+     Nur allein, im Modus Normal und in den festen Leveln. */
+  function rueckenwindStufe(wi, li, endlos, strecke) {
+    if (spielModus !== "solo" || endlos || strecke || S.einstellungen.schwierigkeit !== "normal") return 0;
+    var fehl = levelStand(wi, li).fehl || 0;
+    return C.regeln.rueckenwind.abFehlversuch.filter(function (n) { return fehl >= n; }).length;
   }
 
   /* Eine Fahrt ist zu Ende (Ziel oder Tank leer) */
@@ -1652,6 +1667,8 @@
 
     var tippText = "";
     if (!e.ziel && !e.endlos) tippText = "Tipp: In der Garage 🔧 " + energie(fahrt.def).garage + " oder den Motor verbessern – dann kommst du weiter!";
+    var rwNeu = !e.ziel && !e.endlos ? rueckenwindStufe(wi, li, false, fahrtInfo.strecke) : 0;
+    if (rwNeu > fahrt.rueckenwind) tippText = "🌬️ Beim nächsten Versuch hilft dir Rückenwind: Dein " + energie(fahrt.def).icon + " reicht länger!";
     else if (e.ziel && e.sterne < 3) tippText = "Sammle " + Math.round(C.regeln.sterne3 * 100) + " % der Münzen für alle 3 Sterne!";
     else if (e.ziel) tippText = "Perfekt! Alle Sterne! 🌟";
     else if (e.endlos) tippText = "Bester Wert hier: " + zahl(P.endlos[welt.id]) + " m";

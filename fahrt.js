@@ -157,6 +157,13 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.def = fahrzeugDef(o.fahrzeugId);
     this.werte = berechneWerte(this.def, o.upgrades, o.schwierigkeit);
     this.schw = C.schwierigkeit[o.schwierigkeit] || C.schwierigkeit.normal;
+    this.rueckenwind = 0;
+    if (o.rueckenwind > 0) {                     // nach Fehlversuchen: mehr Benzin, günstigerer Ballon
+      var RW = C.regeln.rueckenwind, rs = Math.min(o.rueckenwind, RW.tank.length) - 1;
+      this.rueckenwind = rs + 1;
+      this.werte.tankSekunden *= RW.tank[rs];
+      this.schw = Object.assign({}, this.schw, { hopplaTank: this.schw.hopplaTank * RW.ballon[rs] });
+    }
     this.bruchAn = o.bruchlandung !== false;   // Einstellung „Bruchlandung“ (aus: Auto prallt ab und fährt weiter)
     this.fz = FF.Physik.baueFahrzeug(this.werte, 0, this.gelaende);
     this.zugHinten = FF.Physik.zugHinten(this.werte);   // Zug (Dampf-Lok): so weit [m] reicht er hinter die Lok
