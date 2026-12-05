@@ -829,12 +829,52 @@
   /* =========================================================================
      6) EREIGNISSE DER FAHRT → Ton, Effekte, Texte
      ========================================================================= */
+  /* Kamera-Ruck und Vibration (Version 65): Harte Landungen, Überschläge und Einschläge waren
+     nur zu hören, nicht zu spüren. Ein kurzer, schnell abklingender Ruck des Bildes und ein
+     Brummen (navigator.vibrate, nur Android) geben ihnen Gewicht. Einstellung „Rütteln“;
+     bei „Bewegung reduzieren“ im System wackelt das Bild nie. Stärke in Pixeln, Dauer in ms. */
+  var ruck = { a: 0, t: 0 };
+  var wenigBewegung = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function rucken(px, vibration) {
+    if (demo || modus !== "fahrt" || !S.einstellungen.ruetteln) return;
+    if (px > 0 && !wenigBewegung && px > ruck.a * Math.exp(-ruck.t / RUCK_ABKLINGEN)) { ruck.a = px; ruck.t = 0; }
+    if (vibration && navigator.vibrate) { try { navigator.vibrate(vibration); } catch (err) { /* egal */ } }
+  }
+  var RUCK_ABKLINGEN = 0.11;                 // Zeitkonstante [s]: nach gut 0,3 s ist der Ruck vorbei
+  function ruckVersatz(dt) {
+    if (!ruck.a) return null;
+    ruck.t += dt;
+    var amp = ruck.a * Math.exp(-ruck.t / RUCK_ABKLINGEN);
+    if (amp < 0.3) { ruck.a = 0; return null; }
+    // senkrecht stärker als waagrecht, zwei nicht passende Frequenzen, damit es nicht wie ein Pendel wirkt
+    return { x: 0.45 * amp * Math.sin(ruck.t * 2 * Math.PI * 23 + 1.3), y: amp * Math.sin(ruck.t * 2 * Math.PI * 29) };
+  }
+  function ruckFuer(e) {
+    switch (e.typ) {
+      case "landung": if (e.staerke > 0.45) rucken(2 + 6 * e.staerke, Math.round(10 + 25 * e.staerke)); break;
+      case "hoppla": rucken(6, 50); break;
+      case "bruch": rucken(9, [60, 40, 60]); break;
+      case "tankLeer": rucken(0, [40, 60, 40]); break;
+      case "salto": case "looping": rucken(0, [15, 30, 15]); break;
+      case "ziel": rucken(0, [30, 60, 30, 60, 80]); break;
+      case "katapult": rucken(5, 40); break;
+      case "boost": rucken(3, 30); break;
+      case "feder": case "boing": rucken(3, 20); break;
+      case "decke": case "wippe": rucken(2 + 3 * (e.staerke || 0.5), 20); break;
+      case "objekt": rucken(e.art === "saeule" || e.art === "lebkuchen" ? 5 : 2, e.art === "saeule" ? 40 : 15); break;
+      case "mechLandung": rucken(7, 50); break;
+      case "schritt": rucken(1.2, 0); break;                 // Lauf-Mech: jeder Schritt stampft ein bisschen
+      case "muenze": if (e.wert >= 100) rucken(0, 20); break;
+    }
+  }
+
   function setzeAusdruck(a, dauer) { ausdruck = a; ausdruckBis = zeit + (dauer || 1.5); }
 
   function verarbeiteEreignisse() {
     var E = fahrt.ereignisse, ch = fahrt.fz.chassis, en = energie(fahrt.def);
     for (var i = 0; i < E.length; i++) {
       var e = E[i];
+      ruckFuer(e);
       switch (e.typ) {
         case "muenze":
           FF.Klang.spiele(e.wert >= 100 ? "diamant" : e.wert >= 25 ? "muenzeGross" : "muenze");
@@ -4014,6 +4054,8 @@
       canvas.style.background = FF.Grafik.himmelCss(himmelWelt, himmelKopf);
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var rv = ruckVersatz(dt), kx = kamera.x, ky = kamera.y;
+    if (rv) { kamera.x += rv.x / kamera.s; kamera.y += rv.y / kamera.s; }   // nur fürs Bild, die Nachführung bleibt ungestört
     FF.Grafik.zeichneSzene(ctx, {
       fahrt: fahrt, kamera: kamera, zeit: zeit, dt: dt, dpr: DPR, himmelPerCss: true, kopf: kf,
       partikel: partikel, texte: texte, wetter: wetter,
@@ -4021,6 +4063,7 @@
       kraefte: kraefte, instrumente: instrumente,
       nachtEbene: fahrt.welt.nacht ? $("nacht-ebene") : null
     });
+    kamera.x = kx; kamera.y = ky;
   }
 
   einstellungenAnwenden();
