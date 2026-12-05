@@ -264,6 +264,17 @@ function geistTests() {
   pruefe(maxAbw < 0.5, "Geist folgt der echten Bahn (max. Abweichung " + maxAbw.toFixed(3) + " m)");
   g.setzeZeit(0); var anfang = g.fz.chassis.x; g.setzeZeit(1e9);
   pruefe(g.fertig && g.fz.chassis.x > f.gelaende.ziel, "Geist steht am Ende hinter dem Ziel (zurückspulen geht: Start x=" + anfang.toFixed(1) + ")");
+  // 2b) Rekord-Geist: kompakt gepackt, wieder ausgepackt, folgt noch der Bahn
+  var pk = FF.Geist.packe(auf), json = JSON.stringify(pk), auf2 = FF.Geist.entpacke(JSON.parse(json));
+  var g2 = new FF.Geist.Geist(auf2, f.gelaende), maxAbw2 = 0;
+  echt.forEach(function (p, i) {
+    if (i % 7) return;
+    g2.setzeZeit(p.t);
+    maxAbw2 = Math.max(maxAbw2, Math.hypot(g2.fz.chassis.x - p.x, g2.fz.chassis.y - p.y));
+  });
+  pruefe(auf2 && maxAbw2 < 0.5 && auf2.ergebnis.ziel, "Rekord-Geist gepackt: " + (json.length / 1024).toFixed(1) + " KB für " + auf.dauer().toFixed(0) +
+         " s (ungepackt " + (JSON.stringify(auf.proben).length / 1024).toFixed(0) + " KB), max. Abweichung " + maxAbw2.toFixed(3) + " m");
+  pruefe(FF.Geist.entpacke({ v: 1, nr: 6, nan: 0, d: "1,2,3" }) === null && FF.Geist.entpacke({ v: 2 }) === null, "kaputter Rekord-Geist wird abgelehnt");
   // 3) Sieger-Regeln
   var V = FF.Geist.vergleiche;
   pruefe(V({ ziel: true, zielZeit: 40 }, { ziel: true, zielZeit: 42 }) === 0, "beide im Ziel: schnellere Zeit gewinnt");
