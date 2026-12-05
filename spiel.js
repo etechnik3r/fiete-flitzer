@@ -182,7 +182,7 @@
   var luftTippDieseFahrt = false;            // "Gas hebt die Nase" wurde in dieser Fahrt schon geprüft
 
   function groesseAnpassen() {
-    DPR = Math.min(2, window.devicePixelRatio || 1, modus === "titel" && show && show.dprMax ? show.dprMax : 2);
+    DPR = Math.min(2, window.devicePixelRatio || 1, modus === "titel" && show && show.dprMax ? show.dprMax : 2, aufloesungMax());
     B = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(B * DPR); canvas.height = Math.round(H * DPR);
     kamera.b = B; kamera.h = H;
@@ -194,6 +194,41 @@
       c.width = Math.max(1, Math.round(r.width * DPR)); c.height = Math.max(1, Math.round(r.height * DPR));
     });
   }
+  /* Auflösung im Spiel (Version 65): Die meiste Bildzeit kostet das Malen der Pixel, nicht die
+     Physik. Gemessen (Chromium ohne Grafikkarte, 4× gedrosselt): Zirkus 10 Bilder/s bei
+     doppelter Auflösung, 29 bei einfacher. Darum misst die Fahrt die Bildrate und senkt die
+     Auflösung in Stufen, wenn es ruckelt. Bringt eine Stufe keine 10 % mehr Bilder (Bildschirm
+     auf 30 Hz begrenzt oder die Rechnung bremst), geht es eine Stufe zurück und bleibt dort.
+     Gemerkt wird das nur bis zum nächsten Öffnen des Spiels. */
+  var AUFL_STUFEN = [1.5, 1.25, 1], AUFL_ZIEL = 48, AUFL_FENSTER = 2;
+  var aufl = { max: 2, n: 0, summe: 0, ruhe: 0, vorher: null, fest: false, fps: 0 };
+  function aufloesungMax() {
+    var w = S && S.entwickler ? S.entwickler.aufloesung : "auto";
+    return w === "voll" ? 2 : w === "halb" ? 1 : aufl.max;
+  }
+  function aufloesungMessen(dt) {
+    if (S.entwickler.aufloesung !== "auto" && S.entwickler.aufloesung !== undefined) return;
+    if (dt <= 0) return;
+    aufl.n++; aufl.summe += dt;
+    if (aufl.summe < AUFL_FENSTER) return;
+    var fps = aufl.fps = aufl.n / aufl.summe;
+    aufl.n = 0; aufl.summe = 0;
+    if (aufl.fest) return;
+    if (aufl.ruhe > 0) { aufl.ruhe--; return; }         // nach einem Wechsel ein Fenster abwarten
+    if (aufl.vorher) {
+      var geholfen = fps >= aufl.vorher.fps * 1.1;
+      if (!geholfen) { aufl.max = aufl.vorher.max; aufl.fest = true; groesseAnpassen(); }
+      aufl.vorher = null;
+      if (!geholfen) return;
+    }
+    if (fps >= AUFL_ZIEL) return;
+    var tiefer = AUFL_STUFEN.filter(function (st) { return st < DPR - 0.01; })[0];
+    if (!tiefer) { aufl.fest = true; return; }
+    aufl.vorher = { fps: fps, max: aufl.max };
+    aufl.max = tiefer; aufl.ruhe = 1;
+    groesseAnpassen();
+  }
+  function aufloesungNeuMessen() { aufl.n = 0; aufl.summe = 0; aufl.ruhe = 1; }
   window.addEventListener("resize", groesseAnpassen);
   window.addEventListener("orientationchange", function () { setTimeout(groesseAnpassen, 200); });
 
@@ -1377,6 +1412,7 @@
                 name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
     partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false;
+    aufloesungNeuMessen();                   // der Start (Gelände bauen, Bilder malen) zählt nicht mit
     tippsLeeren();
     wetter.setze(fahrt.welt.wetter, kamera);
     if (!fahrt.welt.nacht) $("nacht-ebene").style.display = "none";
@@ -3557,7 +3593,18 @@
     $("dev-gasbremse").classList.toggle("aktiv", !!S.entwickler.gasBremseAlt);
     var sw = S.entwickler.startseite || "auto";
     $("dev-startseite").querySelector(".opt-schalter-status").textContent = { auto: "Auto", voll: "Voll", spar: "Spar" }[sw];
+    $("dev-aufloesung").querySelector(".opt-schalter-status").textContent = { auto: "Auto", voll: "Voll", halb: "Halb" }[S.entwickler.aufloesung || "auto"];
   }
+  /* Auflösung beim Fahren: Auto (misst die Bildrate) → immer voll → immer halb */
+  $("dev-aufloesung").addEventListener("click", function () {
+    var reihe = ["auto", "voll", "halb"], w = S.entwickler.aufloesung || "auto";
+    S.entwickler.aufloesung = reihe[(reihe.indexOf(w) + 1) % 3];
+    if (S.entwickler.aufloesung === "auto") { aufl.max = 2; aufl.fest = false; aufl.vorher = null; }
+    speichere(); entwicklerAnzeigen(); groesseAnpassen();
+    FF.Klang.spiele("klick");
+    popover("🖥️ Auflösung: " + { auto: "Automatisch (niedriger, wenn es ruckelt)", voll: "Immer voll", halb: "Immer halb (flüssiger)" }[S.entwickler.aufloesung] +
+            (aufl.fps ? "<small>Zuletzt gemessen: " + Math.round(aufl.fps) + " Bilder/s bei Faktor " + String(DPR).replace(".", ",") + "</small>" : ""), 3600);
+  });
   /* Startseiten-Show: Auto (misst die Bildrate) → immer voll → immer Sparmodus */
   $("dev-startseite").addEventListener("click", function () {
     var reihe = ["auto", "voll", "spar"], sw = S.entwickler.startseite || "auto";
@@ -3881,6 +3928,7 @@
         var wartet = countdownSchritt(dt);
         if (!wartet) {
           fahrt.aktualisiere(dt, eingabe);
+          aufloesungMessen(dt);
           if (aufnahme) aufnahme.erfasse(fahrt, ausdruck);
           if (geist && geist.fremd && geist.obj.vorhersage && (ergebnisAusInfo() || (online && online.weg))) geist.obj.vorhersage = 0;   // der andere ist fertig/weg: nicht weiterschätzen
           if (geist) { geist.obj.setzeZeit(fahrt.zeit); if (geist.fremd) geistGlaetten(dt); geistVergleich(); }
