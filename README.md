@@ -734,7 +734,7 @@ für das Album des Gewinners.
   ersten zwei bis drei Male und merken sich das im Spielstand (`gesehen`).
   Tipps, die während der Start-Ampel anfallen, warten und kommen danach der
   Reihe nach.
-- 📳 **Rütteln** (Version 65, an): Bei harten Landungen, Hoppla, Bruchlandung, Katapult,
+- 📳 **Rütteln** (Version 65, ab Werk aus, in „Ton & Anzeige“ einschaltbar): Bei harten Landungen, Hoppla, Bruchlandung, Katapult,
   Turbo, Sprungfeder, einstürzenden Säulen und den Schritten des Lauf-Mechs ruckt das Bild
   kurz (2–9 px, klingt mit 0,11 s ab, `rucken`/`ruckFuer` in `spiel.js`), auf Android
   brummt das Handy (`navigator.vibrate`; dazu auch bei Salto, Ziel, Diamant und leerem

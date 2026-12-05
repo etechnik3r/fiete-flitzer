@@ -474,7 +474,7 @@ function spielideenTests() {
   var Rmax = FF.GrafikWelt ? FF.GrafikWelt.ROEHRE_R : 1.85, ergebnisse = [];
   C.fahrzeuge.forEach(function (def) {
     var fz2 = new FF.Fahrt({ weltIndex: wi("roehren"), stufe: 1, fahrzeugId: def.id, upgrades: {}, schwierigkeit: "normal" });
-    var R0 = fz2.gelaende.roehren[0], hoch = 0, lo = 0, hi = 0, drin = false, raus = null, loops = 0, mz0 = 0;
+    var R0 = fz2.gelaende.roehren[0], hoch = 0, lo = 0, hi = 0, drin = false, raus = null, loops = 0, mz0 = 0, loRoehre = 0;
     fz2.fz.raeder.forEach(function (Rd) { lo = Math.min(lo, Rd.ankerY - Rd.L0 - Rd.r); });
     def.huelle.concat(def.dach || []).forEach(function (p) { hi = Math.max(hi, p[1]); });
     hi = Math.max(hi, def.kopf.y + def.kopf.r);
@@ -483,11 +483,13 @@ function spielideenTests() {
       fz2.aktualisiere(1 / 240, { gas: true, bremse: false });
       if (fz2.roehre && !drin) { drin = true; mz0 = fz2.muenzen; }
       if (fz2.roehre) hoch = Math.max(hoch, fz2.fz.chassis.y - fz2.gelaende.hoeheBei(R0.x));
+      // Größe in der Röhre (nach dem Hineingleiten): der Lauf-Mech zieht dort die Beine ein (Version 65)
+      if (fz2.roehre && fz2.roehre.t > 0.35) fz2.fz.raeder.forEach(function (Rd) { loRoehre = Math.min(loRoehre, Rd.ankerY - Rd.L0 - Rd.r); });
       fz2.ereignisse.forEach(function (ev) { if (ev.typ === "roehrenLoop") loops++; if (ev.typ === "roehreAus") raus = { x: fz2.fz.chassis.x, vx: fz2.fz.chassis.vx, a: fz2.fz.chassis.a }; });
       fz2.ereignisse.length = 0;
     }
     for (k = 0; k < 240 * 1.5; k++) fz2.aktualisiere(1 / 240, { gas: true, bremse: false });
-    ergebnisse.push({ id: def.id, passt: hi - lo < 2 * Rmax, drin: drin, raus: !!raus && Math.abs(raus.x - (R0.x + R0.span)) < 1 && raus.vx > 6 && Math.abs(raus.a) < 0.05,
+    ergebnisse.push({ id: def.id, passt: hi - loRoehre < 2 * Rmax, groesse: +(hi - loRoehre).toFixed(2), draussen: +(hi - lo).toFixed(2), drin: drin, raus: !!raus && Math.abs(raus.x - (R0.x + R0.span)) < 1 && raus.vx > 6 && Math.abs(raus.a) < 0.05,
                       loops: loops === R0.pfad.loops.length && loops > 0, muenzen: fz2.muenzen - mz0 > 0, weiter: fz2.hoppla === 0 && fz2.fz.chassis.x > R0.x + R0.span + 8, hoch: hoch });
   });
   var schlecht = ergebnisse.filter(function (e) { return !(e.passt && e.drin && e.raus && e.loops && e.muenzen && e.weiter); });

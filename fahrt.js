@@ -1196,10 +1196,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (R.rolle === "raus") { vor = 0.8; for (var hp = 0; hp < fz.huelle.length; hp++) vor = Math.max(vor, fz.huelle[hp].x * Math.cos(C.a) + 0.8); }
       if (C.x < R.x - vor || C.x > (R.zwangBis || R.x + 3)) continue;
       if (st.vorwaerts < 0.5 || (!R.zwangBis && C.y - gel.hoeheBei(R.x) > 3.6)) continue;
+      // Lauf-Mech (Version 65): Seit Version 61 sind die Beine 1,4 m lang (vorher 0,95 m), ausgestreckt war er damit
+      // 3,75 m hoch und ragte aus der Röhre (Ø 3,7 m). In der Röhre geht er in die Knie
+      // (Beine auf die kürzeste Federlänge, 2,95 m hoch); draußen federn sie wieder aus.
+      var beine = this.werte.lauf ? fz.raeder.map(function (Rd) { return Rd.L0; }) : null;
+      if (beine) fz.raeder.forEach(function (Rd) { Rd.L0 = Rd.Lmin; });
       var hc = 0;                                   // Abstand Schwerpunkt ↔ Unterkante der Räder (Räder ausgefedert)
       fz.raeder.forEach(function (Rd) { hc = Math.max(hc, Rd.r + Rd.L0 - Rd.cy); });
       this.roehre = { R: R, s: Math.max(0, Math.min(R.zwangBis ? 0.6 : Infinity, C.x - R.x)), v: Math.max(R.duenn ? 6 : 8, st.vorwaerts), hc: hc, t: 0, loopI: 0,
-                      dx: 0, dy: 0, da: 0, z: 0, aVorher: null };
+                      dx: 0, dy: 0, da: 0, z: 0, aVorher: null, beine: beine };
       var P0 = gel.roehrenPunkt(R, this.roehre.s), K = this.roehre;
       K.dx = C.x - (P0.x - Math.sin(P0.a) * hc); K.dy = C.y - (P0.y + Math.cos(P0.a) * hc); K.da = normWinkel(C.a - P0.a);
       while (K.loopI < R.pfad.loops.length && R.pfad.loops[K.loopI] <= K.s) K.loopI++;
@@ -1238,6 +1243,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     var Pv = gel.roehrenPunkt(R, Math.max(0, K.s - 0.5));
     var kr = (P.a - Pv.a) / Math.max(0.01, Math.min(0.5, K.s));     // Krümmung [rad/m]
     var blend = Math.max(0, 1 - K.t / 0.3); blend = blend * blend;  // erst sanft in die Fahrlinie gleiten
+    // Mech: Beine im selben Takt einziehen, in dem der Körper auf die Fahrlinie sinkt (Füße bleiben unten)
+    if (K.beine) fz.raeder.forEach(function (Rd, i) { Rd.L0 = Rd.Lmin + (K.beine[i] - Rd.Lmin) * blend; });
     var a = P.a + K.da * blend;
     var x = P.x - Math.sin(P.a) * K.hc + K.dx * blend, y = P.y + Math.cos(P.a) * K.hc + K.dy * blend;
     if (fertig) a = normWinkel(P.a);
@@ -1256,6 +1263,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     st.drehzahl = nA ? dz / nA : 0; st.huellKontakt = st.dachKontakt = st.kopfKontakt = false;
     if (C.x > this.strecke) this.strecke = C.x;
     if (!fertig) return;
+    if (K.beine) fz.raeder.forEach(function (Rd, i) { Rd.L0 = K.beine[i]; });   // Mech: Beine federn wieder aus
     this.roehre = null;
     this.luftZeit = 0; this.luftDrehung = 0; this.flug = null;
     this.weitesterX = Math.max(this.weitesterX, C.x); this.festZeit = 0;

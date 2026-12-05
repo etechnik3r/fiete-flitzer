@@ -63,7 +63,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       version: 3,
       aktiv: C.kinder[0].id,
       spieler: {},
-      einstellungen: { ton: true, sprache: true, schwierigkeit: "normal", instrumente: true, kraefte: false, bruchlandung: false, tipps: true, ausrichtung: "quer", tonHandy: false, ruetteln: true, rekordGeist: true },
+      einstellungen: { ton: true, sprache: true, schwierigkeit: "normal", instrumente: true, kraefte: false, bruchlandung: false, tipps: true, ausrichtung: "quer", tonHandy: false, ruetteln: false, rekordGeist: true },
       duell: { welt: 0, stufe: 0, endlos: false, siege: {}, paar: ["fiete", "jonte"] },
       gesehen: {},                          // welche Tipps schon wie oft kamen (bleibt über Neustarts)
       entwickler: { alleOffen: false, editor: false, gasBremseAlt: false, startseite: "auto", aufloesung: "auto" },  // versteckter Entwickler-Bereich (Einstellungen → 7× auf die Version tippen)

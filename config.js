@@ -2033,6 +2033,14 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "65", titel: "Sticker, Rekord-Geist und Rückenwind", punkte: [
+      "📒 Sticker-Album: 26 Sticker zum Sammeln, zum Beispiel für den ersten Salto, 10 km oder eine geschaffte Welt. Das Album öffnest du vorn in der Fahrzeugleiste",
+      "👻 Rekord-Geist: Fährst du ein Level nochmal, fährt deine schnellste Fahrt als Geist mit. Bist du schneller, gibt es „Neue Bestzeit!“",
+      "🛬 Saubere Landung: Landest du passend zum Hang, gibt es Münzen (perfekt +20, sauber +10)",
+      "🌬️ Rückenwind: Geht dir im Modus Normal zweimal hintereinander im selben Level das Benzin aus, gibt es beim nächsten Versuch mehr Benzin, und der Ballon kostet weniger",
+      "🖥️ Ruckelt das Spiel, malt es automatisch etwas gröber und läuft dadurch flüssiger",
+      "📳 Neu in den Einstellungen: Rütteln (Bild wackelt bei harten Stößen, Android-Handys brummen). Ab Werk aus",
+      "🤖 Der Lauf-Mech geht in der Röhre in die Knie und passt jetzt ganz hinein" ] },
     { version: "64", titel: "Mech läuft wie ein Roboter", punkte: [
       "🤖 Der Lauf-Mech macht kürzere, steifere Roboter-Schritte statt weit ausgreifender. Zwischen den Schritten stehen kurz beide Füße am Boden",
       "🤖 Wenn er stehen bleibt, stellt er beide Füße nebeneinander auf den Boden und steht nicht mehr auf einem Bein" ] },
