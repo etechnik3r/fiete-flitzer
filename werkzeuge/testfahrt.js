@@ -542,6 +542,10 @@ function spielstandTests() {
   var anzahl = code.replace(/-/g, "").length;
   pruefe(falsch >= anzahl - 1 && !kurz.ok, "Ein falsches Zeichen (" + falsch + " von " + anzahl + " Stellen) oder ein abgeschnittener Code wird erkannt");
   pruefe(!SP.codeLesen("HALLO").ok && !SP.codeLesen("").ok, "Unsinn wird abgelehnt");
+  // Sticker-Album (Version 65): nur bekannte ids mit 1 oder 2 bleiben
+  var st = SP.lade(JSON.stringify({ version: 3, aktiv: "fiete", spieler: { fiete: { sticker: { start: 2, ziel: 1, quatsch: 2, salto1: "x" } }, jonte: { sticker: [1, 2] } } }));
+  pruefe(sortiert(st.spieler.fiete.sticker) === '{"start":2,"ziel":1}' && sortiert(st.spieler.jonte.sticker) === "{}", "Sticker: Unsinn im Spielstand wird bereinigt");
+  pruefe(new Set(C.sticker.map(function (s) { return s.id; })).size === C.sticker.length, "Sticker: jede id gibt es nur einmal");
   console.log(fehler ? fehler + " Test(s) fehlgeschlagen." : "Alle Spielstand-Tests bestanden.");
   return fehler;
 }

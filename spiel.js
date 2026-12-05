@@ -1697,9 +1697,9 @@
     prof.muenzen += e.gesamt;
     prof.statistik.fahrten++; prof.statistik.meter += e.strecke; prof.statistik.salti += e.salti; prof.statistik.muenzen += e.gesamt;
     var rekord = false;
-    if (fahrtInfo.strecke) { speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
+    if (fahrtInfo.strecke) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
     // Online beim Freund mitgefahren: Level-Fortschritt nur, wenn man selbst schon so weit ist
-    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { speichere(); return false; }
+    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }
     if (e.endlos) {
       rekord = e.strecke > (prof.endlos[welt.id] || 0);
       prof.endlos[welt.id] = Math.max(prof.endlos[welt.id] || 0, e.strecke);
@@ -1711,6 +1711,7 @@
       alt.beste = Math.max(alt.beste || 0, e.strecke);
       prof.level[k] = alt;
     }
+    neueSticker = stickerPruefen(prof, e);
     speichere();
     return rekord;
   }
@@ -1721,6 +1722,82 @@
     if (spielModus !== "solo" || endlos || strecke || S.einstellungen.schwierigkeit !== "normal") return 0;
     var fehl = levelStand(wi, li).fehl || 0;
     return C.regeln.rueckenwind.abFehlversuch.filter(function (n) { return fehl >= n; }).length;
+  }
+
+  /* Sticker-Album (Version 65): Meilensteine je Kind (CONFIG.sticker). Sticker
+     statt Tagesaufgaben, weil sie belohnen, was ein Kind ohnehin tut, und es kein
+     „verpasst“ gibt. prof.sticker[id]: 2 = neu (noch nicht im Album angesehen),
+     1 = angesehen. Geprüft wird nach jeder Fahrt (mit Ergebnis e, für die
+     Fahrt-Sticker) und beim Öffnen des Menüs (ohne e: Garage, Siege, Spielstand-Code). */
+  var neueSticker = [];
+  function stickerWert(art, prof, e) {
+    var lv = prof.level, ks = Object.keys(lv), n = 0;
+    switch (art) {
+      case "fahrten": case "meter": case "salti": case "muenzen": return prof.statistik[art] || 0;
+      case "ziele": ks.forEach(function (k) { if (lv[k].geschafft) n++; }); return n;
+      case "sterne": return sterneSumme(prof);
+      case "sterne3": ks.forEach(function (k) { if (lv[k].sterne >= 3) n++; }); return n;
+      case "welten": case "profi":
+        C.welten.forEach(function (w) { var l = lv[w.id + "-" + (art === "welten" ? 3 : PROFI + 1)]; if (l && l.geschafft) n++; });
+        return n;
+      case "endlos": Object.keys(prof.endlos).forEach(function (k) { n = Math.max(n, prof.endlos[k] || 0); }); return n;
+      case "fahrzeuge": C.fahrzeuge.forEach(function (f) { if (prof.fahrzeuge[f.id] && prof.fahrzeuge[f.id].gekauft) n++; }); return n;
+      case "siege": Object.keys(S.spieler).forEach(function (id) { if (S.spieler[id] === prof) n = S.duell.siege[id] || 0; }); return n;
+      case "saltiFahrt": return e ? e.salti : 0;
+      case "luft": return e ? e.luftzeit : 0;
+      case "ohneHoppla": return e && e.ziel && !e.hoppla ? 1 : 0;
+    }
+    return 0;
+  }
+  function stickerPruefen(prof, e) {
+    if (demo) return [];
+    var neu = [];
+    C.sticker.forEach(function (s) {
+      if (prof.sticker[s.id]) return;
+      if (stickerWert(s.art, prof, e) >= s.ab) { prof.sticker[s.id] = 2; neu.push(s); }
+    });
+    return neu;
+  }
+  function stickerNeuAnzahl(prof) {
+    return Object.keys(prof.sticker).filter(function (k) { return prof.sticker[k] === 2; }).length;
+  }
+  /* Beim Menü: Dinge nachtragen, die nicht an einer Fahrt hängen (Fahrzeug gekauft,
+     Geisterrennen gewonnen, Spielstand-Code eingelesen) – für alle Kinder */
+  function stickerNachtragen() {
+    var neu = 0;
+    Object.keys(S.spieler).forEach(function (id) { neu += stickerPruefen(S.spieler[id], null).length; });
+    if (neu) speichere();
+  }
+  /* Chip vorn in der Fahrzeugleiste (nicht als dritter Reiter: der passte auf
+     320 px breiten Handys mit Millionen Münzen nicht mehr in die Kopfzeile) */
+  function albumChip() {
+    var hat = Object.keys(P.sticker).length, neu = stickerNeuAnzahl(P);
+    return '<button type="button" class="fz-chip album-chip" data-album="1" aria-label="Sticker-Album: ' + hat + " von " + C.sticker.length +
+           (neu ? ", " + neu + " neu" : "") + '"><span class="fz-emoji">📒</span>' + hat + "/" + C.sticker.length +
+           (neu ? '<span class="album-punkt">' + neu + "</span>" : "") + "</button>";
+  }
+  function oeffneAlbum() {
+    baueAlbum();
+    oeffneModal("album");
+  }
+  ["album-zu", "album-fertig"].forEach(function (id) {
+    $(id).addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("album"); baueFahrzeugLeiste(); });
+  });
+  function baueAlbum() {
+    var hat = 0, html = "";
+    C.sticker.forEach(function (s) {
+      var z = P.sticker[s.id];
+      if (z) hat++;
+      html += '<li class="sticker' + (z ? " hat" : "") + (z === 2 ? " neu" : "") + '">' +
+              '<span class="sticker-bild" aria-hidden="true">' + (z ? s.emoji : "❔") + "</span>" +
+              '<b class="sticker-name">' + (z ? s.name : "???") + "</b>" +
+              '<span class="sticker-wie">' + s.wie + "</span></li>";
+    });
+    $("album-titel").textContent = "📒 " + kindDef(S.aktiv).name + ": " + hat + " von " + C.sticker.length;
+    $("album-liste").innerHTML = html;
+    // Angesehen: das Wackeln bleibt für diesen Besuch, der rote Punkt geht weg
+    Object.keys(P.sticker).forEach(function (k) { P.sticker[k] = 1; });
+    speichere();
   }
 
   /* Eine Fahrt ist zu Ende (Ziel oder Tank leer) */
@@ -1807,7 +1884,13 @@
     else if (e.ziel && e.sterne < 3) tippText = "Sammle " + Math.round(C.regeln.sterne3 * 100) + " % der Münzen für alle 3 Sterne!";
     else if (e.ziel) tippText = "Perfekt! Alle Sterne! 🌟";
     else if (e.endlos) tippText = "Bester Wert hier: " + zahl(P.endlos[welt.id]) + " m";
+    // Neuer Sticker schlägt den Tipp: das ist die bessere Nachricht
+    if (neueSticker.length) {
+      tippText = "📒 Neuer Sticker: " + neueSticker.map(function (s) { return s.emoji + " " + s.name; }).join(", ") + "! Schau ins Album.";
+      setTimeout(function () { FF.Klang.spiele("kauf"); }, 1700);
+    }
     $("ergebnis-tipp").textContent = tippText;
+    $("ergebnis-tipp").classList.toggle("sticker-neu", neueSticker.length > 0);
 
     var nl = fahrtInfo.strecke ? null : naechstesLevel(wi, li);
     var weiterKnopf = $("knopf-ergebnis-weiter"), nochmalKnopf = $("knopf-ergebnis-nochmal");
@@ -2052,11 +2135,12 @@
 
   function waehleTab(tab) {
     aktiverTab = tab;
+    var duo = spielModus === "duell";
+    stickerNachtragen();
     ["fahren", "garage"].forEach(function (t) {
       $("tab-" + t).hidden = t !== tab;
       $("tab-knopf-" + t).classList.toggle("aktiv", t === tab);
     });
-    var duo = spielModus === "duell";
     $("fahrzeug-leiste").hidden = duo;
     $("welten-liste").hidden = duo;
     $("duell-lobby").hidden = !duo;
@@ -2081,6 +2165,7 @@
     var el = $("fahrzeug-leiste");
     var html = '<button type="button" class="fiete-chip wechsel" data-wahl="1" aria-label="Wer fährt? Kind wechseln">' +
                '<img src="' + kindBild(S.aktiv, 44, 44, "normal", true) + '" alt="' + kindDef(S.aktiv).name + '"></button>' +
+               albumChip() +
                '<span class="fahrzeug-leiste-titel">' + kindDef(S.aktiv).name + " fährt:</span>";
     C.fahrzeuge.forEach(function (f) {
       if (!P.fahrzeuge[f.id].gekauft) return;
@@ -2094,6 +2179,7 @@
         FF.Klang.spiele("klick");
         if (b.dataset.wahl) { zeigeSpielerwahl(); return; }
         if (b.dataset.garage) { waehleTab("garage"); return; }
+        if (b.dataset.album) { oeffneAlbum(); return; }
         P.fahrzeug = b.dataset.fz; speichere(); baueFahrzeugLeiste();
       });
     });
@@ -3440,7 +3526,7 @@
       popover(def.emoji + " " + kindDef(S.aktiv).name + " fährt jetzt mit dem " + def.name + "!", 1800);
       return;
     }
-    kaufe(def.preis, function () { fs.gekauft = true; P.fahrzeug = def.id; }, $("fz-aktion"));
+    kaufe(def.preis, function () { fs.gekauft = true; P.fahrzeug = def.id; stickerNachtragen(); }, $("fz-aktion"));
   });
 
   /* =========================================================================
