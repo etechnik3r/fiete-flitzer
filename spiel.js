@@ -197,38 +197,34 @@
   /* Auflösung im Spiel (Version 65): Die meiste Bildzeit kostet das Malen der Pixel, nicht die
      Physik. Gemessen (Chromium ohne Grafikkarte, 4× gedrosselt): Zirkus 10 Bilder/s bei
      doppelter Auflösung, 29 bei einfacher. Darum misst die Fahrt die Bildrate und senkt die
-     Auflösung in Stufen, wenn es ruckelt. Bringt eine Stufe keine 10 % mehr Bilder (Bildschirm
-     auf 30 Hz begrenzt oder die Rechnung bremst), geht es eine Stufe zurück und bleibt dort.
-     Gemerkt wird das nur bis zum nächsten Öffnen des Spiels. */
+     Auflösung in Stufen, solange es ruckelt. Einen Vergleich „hat die Stufe geholfen?“ gibt
+     es bewusst nicht: Die Bildrate schwankt je nach Stelle der Strecke um ±15 %, ein einzelnes
+     Messfenster täuscht zu leicht. Ausnahme: Liegen fast alle Bilder bei genau 33 ms, ist der
+     Bildschirm auf 30 Hz begrenzt (z. B. Stromsparmodus) – dann hilft eine kleinere Auflösung
+     nicht, und sie bleibt. Gemerkt wird das nur bis zum nächsten Öffnen des Spiels. */
   var AUFL_STUFEN = [1.5, 1.25, 1], AUFL_ZIEL = 48, AUFL_FENSTER = 2;
-  var aufl = { max: 2, n: 0, summe: 0, ruhe: 0, vorher: null, fest: false, fps: 0 };
+  var aufl = { max: 2, n: 0, summe: 0, takt30: 0, ruhe: 0, fest: false, fps: 0 };
   function aufloesungMax() {
     var w = S && S.entwickler ? S.entwickler.aufloesung : "auto";
     return w === "voll" ? 2 : w === "halb" ? 1 : aufl.max;
   }
   function aufloesungMessen(dt) {
-    if (S.entwickler.aufloesung !== "auto" && S.entwickler.aufloesung !== undefined) return;
-    if (dt <= 0) return;
+    if ((S.entwickler.aufloesung || "auto") !== "auto" || dt <= 0) return;
     aufl.n++; aufl.summe += dt;
+    if (Math.abs(dt - 1 / 30) < 0.002) aufl.takt30++;
     if (aufl.summe < AUFL_FENSTER) return;
-    var fps = aufl.fps = aufl.n / aufl.summe;
-    aufl.n = 0; aufl.summe = 0;
+    var fps = aufl.fps = aufl.n / aufl.summe, nur30 = aufl.takt30 > 0.85 * aufl.n;
+    aufl.n = 0; aufl.summe = 0; aufl.takt30 = 0;
     if (aufl.fest) return;
     if (aufl.ruhe > 0) { aufl.ruhe--; return; }         // nach einem Wechsel ein Fenster abwarten
-    if (aufl.vorher) {
-      var geholfen = fps >= aufl.vorher.fps * 1.1;
-      if (!geholfen) { aufl.max = aufl.vorher.max; aufl.fest = true; groesseAnpassen(); }
-      aufl.vorher = null;
-      if (!geholfen) return;
-    }
     if (fps >= AUFL_ZIEL) return;
+    if (nur30) { aufl.fest = true; return; }
     var tiefer = AUFL_STUFEN.filter(function (st) { return st < DPR - 0.01; })[0];
     if (!tiefer) { aufl.fest = true; return; }
-    aufl.vorher = { fps: fps, max: aufl.max };
     aufl.max = tiefer; aufl.ruhe = 1;
     groesseAnpassen();
   }
-  function aufloesungNeuMessen() { aufl.n = 0; aufl.summe = 0; aufl.ruhe = 1; }
+  function aufloesungNeuMessen() { aufl.n = 0; aufl.summe = 0; aufl.takt30 = 0; aufl.ruhe = 1; }
   window.addEventListener("resize", groesseAnpassen);
   window.addEventListener("orientationchange", function () { setTimeout(groesseAnpassen, 200); });
 
@@ -3599,7 +3595,7 @@
   $("dev-aufloesung").addEventListener("click", function () {
     var reihe = ["auto", "voll", "halb"], w = S.entwickler.aufloesung || "auto";
     S.entwickler.aufloesung = reihe[(reihe.indexOf(w) + 1) % 3];
-    if (S.entwickler.aufloesung === "auto") { aufl.max = 2; aufl.fest = false; aufl.vorher = null; }
+    if (S.entwickler.aufloesung === "auto") { aufl.max = 2; aufl.fest = false; }
     speichere(); entwicklerAnzeigen(); groesseAnpassen();
     FF.Klang.spiele("klick");
     popover("🖥️ Auflösung: " + { auto: "Automatisch (niedriger, wenn es ruckelt)", voll: "Immer voll", halb: "Immer halb (flüssiger)" }[S.entwickler.aufloesung] +
@@ -4015,6 +4011,7 @@
     get online() { return online; },
     zeigeOnline: zeigeOnline,
     get modus() { return modus; },
+    get aufloesung() { return { dpr: DPR, max: aufl.max, fps: aufl.fps, fest: aufl.fest }; },
     oeffneEditor: oeffneEditor,
     starteFahrt: starteFahrt,
     zeigeMenue: zeigeMenue,

@@ -1060,6 +1060,17 @@ maß 18–26 Bilder/s. Damit es flüssig bleibt, liegt der Himmelsverlauf als CS
 hinter dem Spielfeld, Deko-Emojis werden pixelgenau kopiert und der Geist
 wird in einer kleinen eigenen Ebene gemalt.
 
+**Auflösung passt sich an** (Version 65, `aufloesungMessen` in `spiel.js`): Beim Fahren
+wird die Bildrate in Fenstern von 2 s gemessen. Unter 48 Bildern/s sinkt die Auflösung in
+Stufen (Faktor 2 → 1,5 → 1,25 → 1), bis es flüssig ist oder Faktor 1 erreicht ist. Liegen
+fast alle Bilder bei genau 33 ms, ist der Bildschirm auf 30 Hz begrenzt; dann bleibt die
+Auflösung. Gilt bis zum nächsten Öffnen. Entwickler-Bereich → 🖥️ Auflösung: Auto / Voll /
+Halb. Messung (Chromium ohne Grafikkarte, 4× gedrosselt, Level 2, nach 16 s Fahrt,
+Bilder/s vorher → nachher): Blumenwiese 23,7 → 52,1, Pfützenland 23,4 → 42,5, Nachtwald
+21,9 → 35,1, Geisterwelt 22,7 → 39,8, Zirkus 16,5 → 36,2, Weihnachtswelt 24,5 → 42,3.
+Ohne Drosselung bleibt es bei Faktor 2 und 60 Bildern/s. Der 30-Hz-Fall ist nur im Code
+gelesen, nicht gemessen.
+
 ## 🎬 Startseiten-Show (Version 50)
 
 Hinter dem Titel fährt Fiete (bzw. Jonte, abwechselnd) von allein durch alle
