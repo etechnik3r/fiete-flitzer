@@ -635,6 +635,39 @@ button { font: inherit; color: inherit; }
   .tab { min-width: 48px; padding: 5px 10px; font-size: 1.15rem; }
 }
 
+/* Sticker-Album (Version 65). Der rote Punkt am Album-Chip zählt neue Sticker.
+   Fehlende Sticker zeigen ihre Bedingung in voller Textfarbe: Kinder sollen
+   sehen, was sie als Nächstes schaffen können; nur das Bild ist blass. */
+.album-punkt {
+  display: inline-block; text-align: center;
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--rot-deep); color: #fff;
+  font-family: var(--font-body); font-size: 0.8rem; font-weight: 800; line-height: 22px;
+}
+.modal.album-modal { width: min(94vw, 760px); max-width: none; }   /* breiter als andere Fenster: mehr Sticker auf einmal */
+.album-liste {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 42vw), 1fr)); gap: 10px;
+}
+.sticker {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 8px 12px; border-radius: 18px; text-align: center;
+  background: #f2f5fb; border: 2px dashed rgba(30, 44, 82, 0.3);
+}
+.sticker.hat { background: var(--surface); border: 2px solid #e3e9f5; box-shadow: var(--sh-card); }
+.sticker-bild { font-size: 2.4rem; line-height: 1.2; }
+.sticker:not(.hat) .sticker-bild { filter: grayscale(1); opacity: 0.45; }
+.sticker-name { font-family: var(--font-display); font-size: 1rem; color: var(--ink); }
+.sticker-wie { font-size: 0.85rem; color: var(--ink); line-height: 1.25; }
+.sticker.hat .sticker-wie { color: var(--muted); }
+.sticker.neu { border-color: var(--gold); animation: sticker-neu 0.9s ease-in-out 3; }
+@keyframes sticker-neu {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-6deg) scale(1.08); }
+  60% { transform: rotate(5deg) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) { .sticker.neu { animation: none; } }
+.karte-hinweis.sticker-neu { color: var(--ink); font-weight: 800; }
 
 /* 9) FAHREN: Fahrzeug-Leiste + Welten-Karten --------------------------------- */
 .fahrzeug-leiste {

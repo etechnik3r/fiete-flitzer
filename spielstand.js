@@ -51,7 +51,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       level: {},
       endlos: {},
       freigeschaltet: [],          // Welten (ids), die offen bleiben – z. B. aus alten Spielständen
-      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0 }
+      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0 },
+      sticker: {}                  // Sticker-Album (Version 65): id → 2 neu, 1 angesehen
     };
     C.fahrzeuge.forEach(function (f) { p.fahrzeuge[f.id] = neuesFahrzeug(f); });
     return p;
@@ -109,6 +110,12 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (typeof ziel.muenzen !== "number" || !isFinite(ziel.muenzen) || ziel.muenzen < 0) ziel.muenzen = 0;
     if (!ziel.fahrzeuge[ziel.fahrzeug] || !ziel.fahrzeuge[ziel.fahrzeug].gekauft) ziel.fahrzeug = "flitzer";
     if (ziel.outfits.indexOf(ziel.outfit) < 0) ziel.outfit = C.outfits[0].id;
+    // Sticker: nur bekannte ids mit 1 oder 2 behalten (Unsinn aus alten oder kaputten Ständen fliegt raus)
+    var st = ziel.sticker, sauber = {};
+    if (st && typeof st === "object" && !Array.isArray(st)) {
+      (C.sticker || []).forEach(function (s) { if (st[s.id] === 1 || st[s.id] === 2) sauber[s.id] = st[s.id]; });
+    }
+    ziel.sticker = sauber;
   }
 
   /* Bis Spielstand-Version 2 gab es diese acht Welten in dieser Reihenfolge (je

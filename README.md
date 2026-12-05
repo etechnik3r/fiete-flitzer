@@ -672,6 +672,28 @@ anpassen: `sonnenArt` (`baustein`, `lolli`, `zahnrad`, `sonnenblume`, `glas`),
 `glas`, `wenige`, `keine`) und `stufig` (Hügel im Hintergrund in Stufen, für
 die Klemmbaustein-Welt).
 
+## 📒 Sticker-Album (Version 65)
+
+Jedes Kind sammelt **26 Sticker** für Meilensteine (`CONFIG.sticker`): erste
+Fahrt, erster Salto, 1/10/100 km, Welten und Profi-Level geschafft, Sterne,
+Münzen, Fahrzeuge, ein Sieg im Geisterrennen und drei Fahrt-Sticker („3 Saltos
+in einer Fahrt“, „3 Sekunden am Stück in der Luft“, „ins Ziel ohne
+Ballon-Hilfe“). Das Album öffnet der Chip **📒 4/26** vorn in der
+Fahrzeugleiste; ein roter Punkt zählt neue Sticker, die im Album dann kurz
+wackeln (nicht bei „Bewegung reduzieren“). Fehlende Sticker zeigen ein graues
+❔ und ihre Bedingung, damit Kinder wissen, was sie als Nächstes schaffen können.
+Neue Sticker stehen auch im Ergebnis-Fenster statt des Tipps.
+
+Bewusst **keine Tagesaufgaben**: Sticker belohnen, was ein Kind ohnehin tut, und
+es gibt kein „verpasst“. Geprüft wird nach jeder Fahrt und beim Öffnen des
+Menüs (`stickerPruefen` in `spiel.js`), gespeichert in `profil.sticker`
+(2 = neu, 1 = angesehen). Der Spielstand-Code nimmt die Sticker nicht mit; fast
+alle ergeben sich aber aus dem Spielstand und kommen nach dem Einlesen von selbst
+wieder, nur die drei Fahrt-Sticker nicht. Die Schwellen für die Fahrt-Sticker
+sind mit dem Roboter gemessen (siehe Kommentar in `config.js`). Zu zweit gibt
+es kein Album (dort ist die Fahrzeugleiste ausgeblendet); Siege zählen trotzdem
+für das Album des Gewinners.
+
 ## ⚙️ Einstellungen
 
 - **Schwierigkeit**: 🐢 Leicht (sanfter Stabilisator, größerer Tank),
@@ -1043,7 +1065,7 @@ node werkzeuge/browsertest.js layout --bilder fotos   # mit Bildschirmfotos
 | Prüfung | Was wird geprüft? |
 |---|---|
 | `ablauf` | Spielerwahl, Solo, getrennte Konten und Garagen, Lobby, Würfeln, Geisterrennen mit Roboter-Fahrer, Siegerehrung, Revanche |
-| `layout` | 17 Bildschirme in 7 Formaten (Handy quer/hoch, kleines Handy quer, sehr schmales Handy mit 320 px, Tablet quer/hoch, PC): Knöpfe mind. 44 px, erreichbar, ohne Überlappung, mit Namen; Fenster passen ohne Scrollen |
+| `layout` | 18 Bildschirme in 7 Formaten (Handy quer/hoch, kleines Handy quer, sehr schmales Handy mit 320 px, Tablet quer/hoch, PC): Knöpfe mind. 44 px, erreichbar, ohne Überlappung, mit Namen; Fenster passen ohne Scrollen |
 | `robust` | kaputter, alter (v1, v2 mit alter Welten-Reihenfolge: offene Welten bleiben offen) und unsinniger Spielstand, gesperrter Speicher (Privatmodus), Drehen während der Fahrt, App im Hintergrund, Neustart/Abbruch im Duell, Unentschieden, Endlos-Duell |
 | `offline` | Cache-Liste vollständig, Versionen passen, Service Worker aktiv, Spielen ohne Internet |
 | `inhalte` | Entwickler-Bereich (ohne sichtbaren Zähler, mit Rechenaufgabe), alle Level aller Welten starten und fahren (auch Pfützen, Hüpfpilze, Wind, Unterwasser, Nacht, Förderbänder), nach Level 3 „Neue Welt“ plus Profi-Knopf, Pedal-Pfeile und Tipps in der Luft und bei Bruchlandung, Looks der Kinder, E-Auto mit Akku-Anzeige und Rekuperation (Bremsen und Rollen), Motorklang aller Fahrzeuge (offline gerendert: kein NaN, nicht übersteuert, hörbar) |

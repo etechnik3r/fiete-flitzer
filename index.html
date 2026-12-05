@@ -598,6 +598,20 @@
   <!-- ========================================================================
        HILFE: Was kann man alles machen? + Neuigkeiten (Changelog aus config.js)
        ======================================================================== -->
+  <!-- STICKER-ALBUM (Version 65): Meilensteine je Kind, geöffnet aus der Fahrzeugleiste -->
+  <div class="modal-overlay" id="album" aria-hidden="true">
+    <div class="modal album-modal" role="dialog" aria-modal="true" aria-label="Sticker-Album">
+      <header class="modal-kopf">
+        <h2 class="modal-titel" id="album-titel">📒 Album</h2>
+        <button type="button" class="modal-schliessen" id="album-zu" aria-label="Schließen">✕</button>
+      </header>
+      <div class="modal-inhalt">
+        <ul class="album-liste" id="album-liste"></ul>
+      </div>
+      <button type="button" class="modal-fertig" id="album-fertig">✅ Fertig</button>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="hilfe" aria-hidden="true">
     <div class="modal hilfe-modal" role="dialog" aria-modal="true" aria-label="Hilfe">
       <header class="modal-kopf">

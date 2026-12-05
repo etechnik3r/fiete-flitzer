@@ -1967,6 +1967,43 @@ FF.CONFIG = {
   /* Startguthaben für neue Spieler */
   startMuenzen: 0,
 
+  /* Sticker-Album (Version 65): Meilensteine je Kind. art sagt, was gezählt wird,
+     ab ist die Schwelle. Fast alles ergibt sich aus dem Spielstand und kommt nach
+     einem Spielstand-Code von selbst wieder; nur die drei Fahrt-Sticker (saltiFahrt,
+     luft, ohneHoppla) hängen an einer einzelnen Fahrt.
+     Schwellen für luft und ohneHoppla gemessen mit werkzeuge/testfahrt.js
+     (--upgrade auto, 148 Level): 3 s am Stück in der Luft schafft der Profi-Fahrer
+     in 26 Leveln, der Kind-Fahrer in 6; ohne Ballon-Hilfe ins Ziel der Profi in
+     119, das Kind in 1. Saltos macht der Roboter nicht, darum dort eine kleine Zahl. */
+  sticker: [
+    { id: "start",      emoji: "🚗", name: "Losgefahren",    wie: "Deine erste Fahrt",                art: "fahrten", ab: 1 },
+    { id: "ziel",       emoji: "🏁", name: "Im Ziel",        wie: "Ein Level geschafft",              art: "ziele", ab: 1 },
+    { id: "salto1",     emoji: "🤸", name: "Salto!",         wie: "Dein erster Salto",                art: "salti", ab: 1 },
+    { id: "km1",        emoji: "📏", name: "Ein Kilometer",  wie: "1 km gefahren",                    art: "meter", ab: 1000 },
+    { id: "fahrten10",  emoji: "🔟", name: "Zehn Fahrten",   wie: "10 Fahrten",                       art: "fahrten", ab: 10 },
+    { id: "sterne3",    emoji: "⭐", name: "Drei Sterne",    wie: "Ein Level mit 3 Sternen",          art: "sterne3", ab: 1 },
+    { id: "welten1",    emoji: "🗺️", name: "Weltenbummler",  wie: "Eine Welt geschafft (Level 3)",    art: "welten", ab: 1 },
+    { id: "auto2",      emoji: "🚙", name: "Neues Auto",     wie: "Ein zweites Fahrzeug gekauft",     art: "fahrzeuge", ab: 2 },
+    { id: "salti3",     emoji: "🌀", name: "Wirbelwind",     wie: "3 Saltos in einer Fahrt",          art: "saltiFahrt", ab: 3 },
+    { id: "ohneHoppla", emoji: "🧈", name: "Butterweich",    wie: "Ins Ziel ohne Ballon-Hilfe",       art: "ohneHoppla", ab: 1 },
+    { id: "endlos1",    emoji: "♾️", name: "Weit, weiter",   wie: "500 m im Endlos-Modus",            art: "endlos", ab: 500 },
+    { id: "muenzen1",   emoji: "🪙", name: "Sparschwein",    wie: "10.000 Münzen gesammelt",          art: "muenzen", ab: 10000 },
+    { id: "km10",       emoji: "🛣️", name: "Langstrecke",    wie: "10 km gefahren",                   art: "meter", ab: 10000 },
+    { id: "profi1",     emoji: "🔥", name: "Profi",          wie: "Ein Profi-Level geschafft",        art: "profi", ab: 1 },
+    { id: "luft3",      emoji: "🪂", name: "Vogelflug",      wie: "3 Sekunden am Stück in der Luft",  art: "luft", ab: 3 },
+    { id: "sieg1",      emoji: "👻", name: "Geister-Sieg",   wie: "Ein Geisterrennen gewonnen",       art: "siege", ab: 1 },
+    { id: "welten5",    emoji: "🧭", name: "Entdecker",      wie: "5 Welten geschafft",               art: "welten", ab: 5 },
+    { id: "sterne50",   emoji: "🌟", name: "Sternensammler", wie: "50 Sterne",                        art: "sterne", ab: 50 },
+    { id: "fahrten100", emoji: "💯", name: "Hundert Fahrten", wie: "100 Fahrten",                     art: "fahrten", ab: 100 },
+    { id: "salti100",   emoji: "🎡", name: "Salto-König",    wie: "100 Saltos",                       art: "salti", ab: 100 },
+    { id: "endlos2",    emoji: "🚀", name: "Ausdauer",       wie: "2.000 m im Endlos-Modus",          art: "endlos", ab: 2000 },
+    { id: "autos5",     emoji: "🚜", name: "Fuhrpark",       wie: "5 Fahrzeuge in der Garage",        art: "fahrzeuge", ab: 5 },
+    { id: "muenzen2",   emoji: "💰", name: "Schatzkiste",    wie: "100.000 Münzen gesammelt",         art: "muenzen", ab: 100000 },
+    { id: "km100",      emoji: "🌍", name: "Weltreise",      wie: "100 km gefahren",                  art: "meter", ab: 100000 },
+    { id: "profi10",    emoji: "💪", name: "Superprofi",     wie: "10 Profi-Level geschafft",         art: "profi", ab: 10 },
+    { id: "welten15",   emoji: "👑", name: "Weltenkönig",    wie: "15 Welten geschafft",              art: "welten", ab: 15 }
+  ],
+
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
