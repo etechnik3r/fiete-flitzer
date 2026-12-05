@@ -67,6 +67,34 @@
   }
 
   var S = lade();
+
+  /* Rekord-Geist (Version 65): Die beste Zielfahrt je Kind und Level fährt beim nächsten Mal
+     als Geist mit. Eigener Speicherplatz, damit der Spielstand klein bleibt und der
+     Spielstand-Code unberührt ist; höchstens REKORD_MAX Geister (je ≈ 20 KB), die zuletzt
+     verbesserten bleiben. Ist der Speicher voll, fallen die ältesten weg. */
+  var REKORD_SCHLUESSEL = "fiete-flitzer-rekorde-v1", REKORD_MAX = 12;
+  function rekordeLaden() {
+    try {
+      var d = JSON.parse(window.localStorage.getItem(REKORD_SCHLUESSEL) || "null");
+      if (d && Array.isArray(d.liste)) return d;
+    } catch (e) { /* gesperrter oder kaputter Speicher */ }
+    return { liste: [] };
+  }
+  function rekordGeist(kindId, schluessel) {
+    var e = rekordeLaden().liste.filter(function (x) { return x && x.id === kindId + "|" + schluessel; })[0];
+    return e ? FF.Geist.entpacke(e.g) : null;
+  }
+  function rekordSpeichern(kindId, schluessel, aufn) {
+    var d = rekordeLaden(), id = kindId + "|" + schluessel, g = FF.Geist.packe(aufn);
+    if (!g) return;
+    d.liste = d.liste.filter(function (x) { return x && x.id !== id; });
+    d.liste.unshift({ id: id, g: g });
+    d.liste = d.liste.slice(0, REKORD_MAX);
+    while (d.liste.length) {
+      try { window.localStorage.setItem(REKORD_SCHLUESSEL, JSON.stringify(d)); return; }
+      catch (e) { if (d.liste.length === 1) return; d.liste.pop(); }
+    }
+  }
   /* Eigener Charakter: Name und Aussehen aus dem Spielstand übernehmen */
   function eigenAnwenden() {
     C.kinder.forEach(function (k) {
@@ -1327,16 +1355,16 @@
     if (geist.vorne === null) geist.vorne = vorsprung > 0;
     if (!geist.vorne && vorsprung > 1.5 && gStrecke > 15) {
       geist.vorne = true;
-      meldung("Überholt! 🚀");
+      meldung(geist.rekord ? "Schneller als dein Rekord! 🚀" : "Überholt! 🚀");
       FF.Klang.spiele("meilenstein");
-      FF.Klang.sprich("Überholt!");
+      FF.Klang.sprich(geist.rekord ? "Schneller als dein Rekord!" : "Überholt!");
     } else if (geist.vorne && vorsprung < -1.5) {
       geist.vorne = false;
     }
-    var eg = geist.fremd ? (online && online.er) || ergebnisAusInfo() : duell.aufnahme.ergebnis;
+    var eg = geist.fremd ? (online && online.er) || ergebnisAusInfo() : geist.rekord ? g.aufnahme.ergebnis : duell.aufnahme.ergebnis;
     if (!geist.zielGemeldet && (g.fertig || geist.fremd) && eg && eg.ziel && fahrt.zustand === "fahrt") {
       geist.zielGemeldet = true;
-      tipp("👻 " + geist.name + " ist schon im Ziel – gib Gas!", 3500);
+      tipp(geist.rekord ? "👻 Dein Rekord ist schon im Ziel – gib Gas!" : "👻 " + geist.name + " ist schon im Ziel – gib Gas!", 3500);
     }
   }
 
@@ -1368,6 +1396,14 @@
         var erster = duell.reihenfolge[0];
         geist = { obj: new FF.Geist.Geist(duell.aufnahme, fahrt.gelaende), kind: erster,
                   name: kindDef(erster).name, aussehen: duell.aufnahme.info.aussehen, vorne: null, zielGemeldet: false };
+      }
+    } else if (spielModus === "solo" && !endlos && !strecke) {
+      // Allein: jede Fahrt aufzeichnen (für einen neuen Rekord), der bisherige Rekord fährt als Geist mit
+      aufnahme = new FF.Geist.Aufnahme({ kind: S.aktiv, fahrzeugId: fzId, upgrades: kopie(upgrades) });
+      var rek = S.einstellungen.rekordGeist ? rekordGeist(S.aktiv, levelSchluessel(wi, li)) : null;
+      if (rek && rek.ergebnis && rek.ergebnis.ziel && FF.fahrzeugDef(rek.info.fahrzeugId)) {
+        geist = { obj: new FF.Geist.Geist(rek, fahrt.gelaende), kind: S.aktiv, rekord: true, name: "Rekord",
+                  aussehen: aussehenVon(S.aktiv, rek.info.fahrzeugId), vorne: null, zielGemeldet: false };
       }
     } else if (spielModus === "online" && online && online.fern) {
       // Online: eigene Fahrt aufzeichnen (wird verschickt), der andere ist ein Live-Geist
@@ -1405,7 +1441,8 @@
     var w = fahrt.welt;
     // Kaum Schwerkraft: schon wenig Gas hebt die Nase (besonders beim Trecker) – gleich sagen
     var mondHinweis = w.schwerkraft < 3 ? " Auf dem Mond nur sanft Gas geben!" : "";
-    var titel = geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
+    var titel = geist && geist.rekord ? w.emoji + " " + w.name + " " + (li + 1) + " · 👻 " + sekunden(geist.obj.aufnahme.ergebnis.zielZeit) :
+                geist && geist.fremd ? "🌍 Rennen gegen " + geist.name + "!" : geist ? "👻 Gegen " + genitiv(geist.name) + " Geist!" : strecke ? "✏️ " + strecke.name :
                 (endlos ? "♾️ Wie weit kommst du?" : w.emoji + " " + w.name + " " + (li + 1));
     starteCountdown(titel, extra.losUm);
     if (mondHinweis) tipp("🌙 Kaum Schwerkraft: nur sanft Gas geben – sonst kippt das Auto nach hinten!", 5000, mondHinweis.trim());
@@ -1619,9 +1656,20 @@
     var e = fahrt.ergebnis(), wi = fahrtInfo.weltIndex, li = fahrtInfo.stufe, welt = fahrt.welt;
     fahrt.gutgeschrieben = true;
     var rekord = verbucheFahrt(e, P);
+    // Bestzeit je Level (nur allein in festen Leveln); die neue Bestfahrt wird der Rekord-Geist
+    var bestzeit = null, bestzeitNeu = false;
+    if (e.ziel && !e.endlos && !fahrtInfo.strecke && spielModus === "solo") {
+      var lst = P.level[levelSchluessel(wi, li)];
+      bestzeitNeu = !!lst.zeit && e.zielZeit < lst.zeit - 0.005;
+      if (!lst.zeit || e.zielZeit < lst.zeit) {
+        lst.zeit = Math.round(e.zielZeit * 100) / 100; speichere();
+        if (aufnahme) { aufnahme.abschliessen(fahrt, ausdruck); rekordSpeichern(S.aktiv, levelSchluessel(wi, li), aufnahme); }
+      }
+      bestzeit = lst.zeit;
+    }
 
     var titel, icon;
-    if (e.ziel) { titel = "Ziel erreicht!"; icon = "🏆"; }
+    if (e.ziel) { titel = bestzeitNeu ? "Neue Bestzeit!" : "Ziel erreicht!"; icon = bestzeitNeu ? "🏅" : "🏆"; }
     else if (e.endlos) { titel = rekord ? "Neuer Rekord!" : "Super gefahren!"; icon = rekord ? "🥇" : "📏"; }
     else { titel = energie(fahrt.def).ergebnis; icon = energie(fahrt.def).icon; }
     $("ergebnis-titel").textContent = titel;
@@ -1643,6 +1691,7 @@
     if (e.zielBonus > 0) zeilen.push(["🏁 Ziel-Bonus", "+" + zahl(e.zielBonus)]);
     zeilen.push(["📏 Strecke", zahl(e.strecke) + " m"]);
     if (e.ziel) zeilen.push(["⏱️ Zeit", sekunden(e.zielZeit)]);
+    if (bestzeit && !bestzeitNeu && bestzeit < e.zielZeit - 0.005) zeilen.push(["🏅 Bestzeit", sekunden(bestzeit)]);
     if (e.salti > 0) zeilen.push(["🔄 Saltos", e.salti]);
     if (e.hoppla > 0) zeilen.push(["🎈 Ballon-Hilfen", e.hoppla]);
     if (!e.endlos) zeilen.push(["⭐ Münzen-Anteil", Math.round(e.anteil * 100) + " %"]);
@@ -1677,7 +1726,7 @@
     }
     oeffneModal("ergebnis");
     if (e.ziel) konfetti(50);
-    FF.Klang.sprich(e.ziel ? (e.sterne === 3 ? "Wow, drei Sterne!" : "Geschafft!") : titel);
+    FF.Klang.sprich(e.ziel ? (bestzeitNeu ? "Neue Bestzeit!" : e.sterne === 3 ? "Wow, drei Sterne!" : "Geschafft!") : titel);
   }
 
   function zaehleHoch(el, ziel) {
@@ -3523,6 +3572,7 @@
   $("knopf-zuruecksetzen").addEventListener("click", function () {
     elternFrage("Wirklich alles löschen?", function () {
       S = neuerSpielstand(); P = S.spieler[S.aktiv]; speichere();
+      try { window.localStorage.removeItem(REKORD_SCHLUESSEL); } catch (e) { /* egal */ }
       bildCache = {};
       schliesseModal("einstellungen");
       einstellungenAnwenden();

@@ -692,6 +692,18 @@ die Klemmbaustein-Welt).
   ersten zwei bis drei Male und merken sich das im Spielstand (`gesehen`).
   Tipps, die während der Start-Ampel anfallen, warten und kommen danach der
   Reihe nach.
+- 👻 **Rekord-Geist** (Version 65, Standard an): Wer ein festes Level allein
+  ins Ziel bringt, hat dort eine **Bestzeit** (`profil.level[id].zeit`). Fährt
+  man das Level wieder, fährt die bisher schnellste Fahrt als Geist mit
+  („👻 Rekord“ im HUD, Bestzeit im Titel der Start-Ampel). Wer schneller ist,
+  bekommt „Neue Bestzeit!“ mit 🏅, und diese Fahrt wird der neue Geist. Ist man
+  langsamer, steht die Bestzeit in der Ergebnisliste. Die Fahrten liegen
+  gepackt (10 Proben/s, ganzzahlige Differenzen) in einem eigenen
+  localStorage-Schlüssel `fiete-flitzer-rekorde-v1`, höchstens 12 Stück; ist er
+  voll, fliegt die älteste raus. Gemessen (`--geist`): 10,1 KB für 26 s statt
+  164 KB ungepackt, Bahnabweichung höchstens 0,1 m. Der Spielstand-Code nimmt
+  weder Geister noch Bestzeiten mit (er speichert je Level nur „geschafft“ und
+  Sterne); nach dem Einlesen fängt die Bestzeit neu an.
 - 🔬 **Kräfte**: zeigt beim Fahren Gewichtskraft (lila), Normalkräfte (grün) und
   Reibung/Antrieb (orange) als Pfeile
 - 💥 Bruchlandung an/aus (siehe oben)

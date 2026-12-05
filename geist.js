@@ -177,5 +177,50 @@ var FF = globalThis.FF = globalThis.FF || {};
     return e0.strecke > e1.strecke ? 0 : 1;
   }
 
-  FF.Geist = { Aufnahme: Aufnahme, Geist: Geist, vergleiche: vergleiche, streckeBei: streckeBei };
+  /* ---------- Rekord-Geist kompakt speichern (Version 65) ----------
+     Eine Aufnahme mit allen Proben wäre als JSON gut 100 KB groß. Für den Rekord-Geist
+     reicht jede zweite Probe (10 Hz), jede Größe als ganze Zahl in fester Auflösung
+     (cm, mrad …), gespeichert als Unterschied zur vorigen Probe in Basis 36. So bleibt eine
+     Minute Fahrt bei etwa 20 KB. Die Vorhersage (online) braucht der Rekord nicht. */
+  var KANAL = [["t", 100], ["x", 100], ["y", 100], ["a", 1000], ["vx", 10], ["vy", 10], ["s", 10], ["g", 1]];
+  function packe(aufnahme) {
+    var P = aufnahme.proben, n = P.length;
+    if (!n) return null;
+    var nr = P[0].r.length, nan = P[0].an ? P[0].an.length : 0;
+    var zahlen = [], alt = [];
+    for (var i = 0; i < n; i++) {
+      if (i % 2 && i !== n - 1) continue;              // 10 Hz, die letzte Probe immer
+      var p = P[i], z = [];
+      KANAL.forEach(function (k) { z.push(Math.round(p[k[0]] * k[1])); });
+      z.push(p.h < 0 ? -1 : Math.round(p.h * 100));
+      for (var j = 0; j < nr; j++) z.push(Math.round(p.r[j] * (j % 3 === 2 ? 100 : 1000)));
+      for (j = 0; j < nan; j++) z.push(Math.round((p.an ? p.an[j] : 0) * (j % 3 === 2 ? 1000 : 100)));
+      z.forEach(function (v, k) { zahlen.push((v - (alt[k] || 0)).toString(36)); });
+      alt = z;
+    }
+    var e = aufnahme.ergebnis || {};
+    return { v: 1, info: aufnahme.info, nr: nr, nan: nan, erg: { ziel: !!e.ziel, zielZeit: e.zielZeit || null, strecke: e.strecke || 0 },
+             d: zahlen.join(",") };
+  }
+  function entpacke(daten) {
+    if (!daten || daten.v !== 1 || typeof daten.d !== "string") return null;
+    var nr = daten.nr | 0, nan = daten.nan | 0, breite = KANAL.length + 1 + nr + nan;
+    var w = daten.d.split(","), alt = [], auf = new Aufnahme(daten.info || {});
+    if (w.length % breite) return null;
+    for (var i = 0; i < w.length; i += breite) {
+      var z = [];
+      for (var k = 0; k < breite; k++) z.push((alt[k] || 0) + parseInt(w[i + k], 36));
+      alt = z;
+      var p = { r: [], an: nan ? [] : null, b: 1 };
+      KANAL.forEach(function (kn, k) { p[kn[0]] = z[k] / kn[1]; });
+      var h = z[KANAL.length]; p.h = h < 0 ? -1 : h / 100;
+      for (var j = 0; j < nr; j++) p.r.push(z[KANAL.length + 1 + j] / (j % 3 === 2 ? 100 : 1000));
+      for (j = 0; j < nan; j++) p.an.push(z[KANAL.length + 1 + nr + j] / (j % 3 === 2 ? 1000 : 100));
+      auf.proben.push(p);
+    }
+    auf.ergebnis = daten.erg || null;
+    return auf.proben.some(function (p) { return !isFinite(p.x) || !isFinite(p.t); }) ? null : auf;
+  }
+
+  FF.Geist = { Aufnahme: Aufnahme, Geist: Geist, vergleiche: vergleiche, streckeBei: streckeBei, packe: packe, entpacke: entpacke };
 })();
