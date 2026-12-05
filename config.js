@@ -90,6 +90,21 @@ FF.CONFIG = {
       federPause: 15,          // … nach dem Sprung so lange [s] Abkühlzeit; Saltos darin laden nicht auf
       federSprung: 8.5         // Absprung [m/s] senkrecht zum Auto-Boden
     },
+    /* Saubere Landung (Version 65): Wer die Nase in der Luft passend zum Hang stellt, bekommt
+       Münzen (ein kleiner Schwung bei „Perfekt“ ist vorbereitet, aber aus). Bisher gab es für gutes Landen nichts, nur
+       bei eingeschalteter Bruchlandung eine Strafe; das Spiel lobt jetzt die Fertigkeit, die
+       es beibringen will. Winkel = Lage zum Hang beim ersten Aufsetzen. */
+    landung: {
+      zeitMin: 0.7,            // erst ab so viel Flugzeit [s] (auf dem Mond umgerechnet wie der Luftsprung)
+      perfekt: 10,             // höchstens so schief [°] → „Perfekte Landung!“
+      sauber: 20,              // höchstens so schief [°] → „Saubere Landung!“
+      bonusPerfekt: 20,        // Münzen
+      bonusSauber: 10,
+      schwungDauer: 0,         // Perfekt: kleiner Schub [s] nach vorn, 0 = aus. Mit 0,4 s gemessen (Robotertest, alle
+                               // 148 Level): Profi 4 % schneller, aber 8 Sterne weniger (er schießt über die Münzbögen)
+      schwungBeschl: 5,        // … Beschleunigung [m/s²] entlang der Längsachse …
+      schwungTempoMax: 1.25    // … bis zum 1,25-fachen der Höchstgeschwindigkeit
+    },
     luftZeitMin: 1.2,          // ab so viel Flugzeit [s] gibt es einen Luftsprung-Bonus
     luftBonusProSekunde: 15,   // Münzen pro Sekunde Flugzeit
     sammelRadius: 0.75,        // Münze/Kanister wird eingesammelt, wenn so nah [m] an Rad, Kopf oder Karosserie

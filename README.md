@@ -463,6 +463,16 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   erreichbar), 25er-Sterne-Münzen und **💎 100er-Diamanten** hinter Schanzen
   und auf Gipfeln.
 - **Tricks**: Salto (+50), Luftsprung (Flugzeit-Bonus).
+- **🛬 Saubere Landung** (Version 65, `regeln.landung`, `fahrt.landungBewerten`): Nach
+  mindestens 0,7 s Flug zählt die Lage zum Hang beim ersten Aufsetzen. Bis 10° schief:
+  „Perfekte Landung! +20“, bis 20°: „Saubere Landung +10“. Vorher gab es für gutes Landen
+  nichts, und die Strafe (Bruchlandung) ist ab Werk aus. Jetzt lobt das Spiel genau die
+  Fertigkeit, die es beibringen will. Pogo-Stab und Einrad richten sich in der Luft selbst
+  aus und bekommen den Bonus nicht. Robotertest (alle 148 Level, Upgrades „auto“): Profi
+  3–31 saubere Landungen je Level, Fahrer „Kind“ 0–1; Ziele, Sterne und Tank bleiben gleich
+  (der Bonus ändert die Fahrt nicht). Ein kleiner Schwung bei „Perfekt“ ist eingebaut, aber
+  aus (`schwungDauer: 0`): Mit 0,4 s war der Profi 4 % schneller, holte aber 8 Sterne
+  weniger.
 - **Ziel 🏁** erreicht → Ziel-Bonus und **Sterne**: ⭐ Ziel, ⭐⭐ ab 60 %,
   ⭐⭐⭐ ab 85 % der Münzen. Das nächste Level wird freigeschaltet.
 - Gesammelte Münzen darf man **immer behalten**, auch bei leerem Tank oder

@@ -1191,6 +1191,19 @@
             spruchBis = zeit + 3;
           }
           break;
+        case "saubereLandung":
+          FF.Klang.spiele(e.perfekt ? "landungPerfekt" : "landungGut");
+          schwebeText(ch.x + 0.8, ch.y + 2.3, (e.perfekt ? "Perfekte Landung! +" : "Saubere Landung +") + e.bonus, e.perfekt ? "#7dffb8" : "#d6ffe9", e.perfekt);
+          if (e.perfekt) {
+            funkeln(ch.x, ch.y + 0.3, "#7dffb8", 10);
+            setzeAusdruck("freude", 1.2);
+            // Vorlesen nur die ersten Male, sonst wird es bei vielen Sprüngen zu viel
+            if (zeit > spruchBis && ersteMale("sag-perfekt", 5)) { FF.Klang.sprich("Perfekte Landung!"); spruchBis = zeit + 2; }
+          }
+          if (S.einstellungen.tipps && !demo && ersteMale("tipp-landung", 2)) {
+            tipp("🛬 Landest du genau so schräg wie der Hang, gibt es Extra-Münzen!", 4500, "Lande so schräg wie der Hang, dann gibt es Extra-Münzen!");
+          }
+          break;
         case "luftsprung":
           FF.Klang.spiele("luftsprung");
           schwebeText(ch.x, ch.y + 1.5, "Luftsprung +" + e.bonus, "#9fe0ff", false);
@@ -1644,6 +1657,7 @@
     zeilen.push(["📏 Strecke", zahl(e.strecke) + " m"]);
     if (e.ziel) zeilen.push(["⏱️ Zeit", sekunden(e.zielZeit)]);
     if (e.salti > 0) zeilen.push(["🔄 Saltos", e.salti]);
+    if (e.landungen > 0) zeilen.push(["🛬 Saubere Landungen", e.landungen]);
     if (e.hoppla > 0) zeilen.push(["🎈 Ballon-Hilfen", e.hoppla]);
     if (!e.endlos) zeilen.push(["⭐ Münzen-Anteil", Math.round(e.anteil * 100) + " %"]);
     $("ergebnis-liste").innerHTML = zeilen.map(function (z) { return "<li><span>" + z[0] + "</span><b>" + z[1] + "</b></li>"; }).join("");

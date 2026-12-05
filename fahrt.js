@@ -172,7 +172,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.tank = 1;
     this.gas = 0; this.bremse = 0; this.rueckwaerts = false;
     this.muenzen = 0; this.bonus = 0;
-    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0;
+    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0; this.landungen = 0; this.landeSchub = 0;
     this.zeit = 0; this.strecke = 0; this.akku = 0; this.kopf = false;
     this.zustand = "fahrt";        // fahrt | hilfe | ziel | ende
     this.grund = null;             // "ziel" | "leer"
@@ -550,6 +550,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
     fz.mini = this.miniZeit;                    // für die Grafik: kleine Rakete
+    if (this.landeSchub > 0) {
+      // Perfekte Landung: kurzer Schwung nach vorn, nur am Boden und nicht während Turbo oder Obst
+      var LS = FF.CONFIG.regeln.landung;
+      this.landeSchub = Math.max(0, this.landeSchub - h);
+      if (st.radKontakte > 0 && this.boostZeit <= 0 && this.miniZeit <= 0 && st.vorwaerts > 0 && st.vorwaerts < LS.schwungTempoMax * w.motor.vmax) {
+        C.vx += Math.cos(C.a) * LS.schwungBeschl * h;
+        C.vy += Math.sin(C.a) * LS.schwungBeschl * h;
+      }
+    }
     if (this.umhangZeit > 0) {
       // Heldenumhang (Superheldenwelt): in der Luft sinkt man höchstens mit sinkMax [m/s] –
       // auf alle Körper gleich, damit die Federn nicht gedehnt werden
@@ -1378,6 +1387,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
     var schief = normWinkel(C.a - Math.atan(gel.steigungBei(C.x)));   // + = Nase zu hoch
     if (this.luftZeit > 0) {
+      if (this.flug && this.flug.lande === undefined) this.flug.lande = schief;   // erstes Aufsetzen zählt für die Landung
       if (this.luftZeit > 0.3) this.melde("landung", { staerke: Math.min(1, this.luftZeit / 1.5) });
       // Bruchlandung: viel zu schief zum Hang aufgekommen (nicht im Behälter: dort landet man weich)
       if (this.bruchAn && this.zustand === "fahrt" && this.luftZeit > 0.45 && !this.imBecken && Math.abs(schief) > ((this.schw.bruchWinkel || 90) + (this.werte.bruchExtra || 0)) * Math.PI / 180) {
@@ -1412,6 +1422,20 @@ var FF = globalThis.FF = globalThis.FF || {};
       this.bonus += lb;
       this.melde("luftsprung", { zeit: F.zeit, bonus: lb });
     }
+    this.landungBewerten(F, tWirk);
+  };
+
+  /* Saubere Landung (seit Version 65): Lage zum Hang beim ersten Aufsetzen. Pogo-Stab und
+     Einrad richten sich in der Luft selbst zum Hang aus, darum zählt es bei ihnen nicht. */
+  Fahrt.prototype.landungBewerten = function (F, tWirk) {
+    var L = FF.CONFIG.regeln.landung, w = this.werte;
+    if (!L || F.lande === undefined || tWirk < L.zeitMin || w.pogo || w.segway || this.imBecken) return;
+    var grad = Math.abs(F.lande) * 180 / Math.PI;
+    if (grad > L.sauber) return;
+    var perfekt = grad <= L.perfekt, b = perfekt ? L.bonusPerfekt : L.bonusSauber;
+    this.bonus += b; this.landungen++;
+    if (perfekt) this.landeSchub = L.schwungDauer;
+    this.melde("saubereLandung", { perfekt: perfekt, bonus: b, grad: grad });
   };
 
   /* Looping: Fährt das Auto unten in einen Looping hinein, wird die Kreisbahn aktiv
@@ -1523,7 +1547,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* Ballon-Hilfe; ueberX: festgefahren → hinter diesem Punkt (weitester Fortschritt) absetzen */
   Fahrt.prototype.starteHilfe = function (ueberX, zurueckX) {
     var C = this.fz.chassis, gel = this.gelaende, H = FF.CONFIG.regeln.hoppla;
-    this.boostZeit = 0; this.fz.duese = 0; this.miniZeit = 0; this.fz.mini = 0; this.umhangZeit = 0; this.fz.umhang = 0;
+    this.boostZeit = 0; this.fz.duese = 0; this.miniZeit = 0; this.fz.mini = 0; this.landeSchub = 0; this.umhangZeit = 0; this.fz.umhang = 0;
     var x1 = ueberX !== undefined ? this.landeplatz(Math.max(C.x, ueberX + 3 + this.zugHinten), true) : this.landeplatz(C.x);
     if (this.imBecken) x1 = this.landeplatz(Math.max(C.x, this.imBecken.xr + 2), true);   // Chemiewelt: aus dem Behälter hinaus
     if (zurueckX !== undefined) x1 = this.landeplatz(zurueckX);                           // Datenwelt: vor die Ladebalken-Brücke zurück
@@ -1741,7 +1765,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       gesamt: this.muenzen + this.bonus + zielBonus,
       sterne: sterne, anteil: anteil,
       strecke: Math.max(0, Math.round(this.strecke)), zeit: this.zeit,
-      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit,
+      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit, landungen: this.landungen,
       zielZeit: ziel ? this.zielZeit : null
     };
   };

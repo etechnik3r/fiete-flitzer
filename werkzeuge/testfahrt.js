@@ -567,7 +567,7 @@ if (arg("vergleich", false)) {
 }
 
 console.log("Fahrzeug: " + fahrzeugId + ", Upgrades: " + upgradeArg + ", Fahrer: " + fahrerArt + ", Schwierigkeit: " + schwierigkeit);
-console.log("Welt/Level         Länge  Ergebnis   Strecke  Zeit   Münzen/Gesamt  Anteil  Sterne  Salti  Hoppla  minTank  Kanister");
+console.log("Welt/Level         Länge  Ergebnis   Strecke  Zeit   Münzen/Gesamt  Anteil  Sterne  Salti  Hoppla  minTank  Kanister  Landungen");
 FF.CONFIG.welten.forEach(function (welt, wi) {
   if (nurWelt !== null && +nurWelt !== wi) return;
   welt.level.forEach(function (lv, li) {
@@ -585,7 +585,8 @@ FF.CONFIG.welten.forEach(function (welt, wi) {
       String(e.salti).padStart(5) + "  " +
       String(e.hoppla).padStart(6) + "  " +
       (Math.round(e.minTank * 100) + "%").padStart(7) + "  " +
-      String(e.tanks).padStart(8)
+      String(e.tanks).padStart(8) + "  " +
+      String(e.landungen || 0).padStart(9)
     );
   });
 });
