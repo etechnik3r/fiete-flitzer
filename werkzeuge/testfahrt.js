@@ -546,7 +546,10 @@ function spielstandTests() {
   pruefe(!SP.codeLesen("HALLO").ok && !SP.codeLesen("").ok, "Unsinn wird abgelehnt");
   // Sticker-Album (Version 65): nur bekannte ids mit 1 oder 2 bleiben
   var st = SP.lade(JSON.stringify({ version: 3, aktiv: "fiete", spieler: { fiete: { sticker: { start: 2, ziel: 1, quatsch: 2, salto1: "x" } }, jonte: { sticker: [1, 2] } } }));
-  pruefe(sortiert(st.spieler.fiete.sticker) === '{"start":2,"ziel":1}' && sortiert(st.spieler.jonte.sticker) === "{}", "Sticker: Unsinn im Spielstand wird bereinigt");
+  pruefe(sortiert(st.spieler.fiete.sticker) === "{}" && sortiert(st.spieler.jonte.sticker) === "{}", "Sticker: Unsinn und alte ids im Spielstand werden bereinigt");
+  var st2 = SP.lade(JSON.stringify({ version: 3, aktiv: "fiete", spieler: { fiete: { sticker: { km10: 2, salti100: 1, x: 2 }, statistik: { maxLuft: "viel", perfekt: -3, fahrten: 7 } } } }));
+  pruefe(sortiert(st2.spieler.fiete.sticker) === '{"km10":2,"salti100":1}' && st2.spieler.fiete.statistik.maxLuft === 0 && st2.spieler.fiete.statistik.perfekt === 0 && st2.spieler.fiete.statistik.fahrten === 7,
+         "Sticker: bekannte bleiben, kaputte Zähler werden 0");
   pruefe(new Set(C.sticker.map(function (s) { return s.id; })).size === C.sticker.length, "Sticker: jede id gibt es nur einmal");
   console.log(fehler ? fehler + " Test(s) fehlgeschlagen." : "Alle Spielstand-Tests bestanden.");
   return fehler;

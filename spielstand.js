@@ -51,7 +51,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       level: {},
       endlos: {},
       freigeschaltet: [],          // Welten (ids), die offen bleiben – z. B. aus alten Spielständen
-      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0 },
+      statistik: { fahrten: 0, meter: 0, salti: 0, muenzen: 0, maxSalti: 0, maxLuft: 0, perfekt: 0 },   // max…/perfekt: Version 65 (Sticker)
       sticker: {}                  // Sticker-Album (Version 65): id → 2 neu, 1 angesehen
     };
     C.fahrzeuge.forEach(function (f) { p.fahrzeuge[f.id] = neuesFahrzeug(f); });
@@ -110,6 +110,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (typeof ziel.muenzen !== "number" || !isFinite(ziel.muenzen) || ziel.muenzen < 0) ziel.muenzen = 0;
     if (!ziel.fahrzeuge[ziel.fahrzeug] || !ziel.fahrzeuge[ziel.fahrzeug].gekauft) ziel.fahrzeug = "flitzer";
     if (ziel.outfits.indexOf(ziel.outfit) < 0) ziel.outfit = C.outfits[0].id;
+    Object.keys(frisch.statistik).forEach(function (k) {             // Zähler: nur echte Zahlen ≥ 0
+      var v = ziel.statistik[k]; if (typeof v !== "number" || !isFinite(v) || v < 0) ziel.statistik[k] = 0;
+    });
     // Sticker: nur bekannte ids mit 1 oder 2 behalten (Unsinn aus alten oder kaputten Ständen fliegt raus)
     var st = ziel.sticker, sauber = {};
     if (st && typeof st === "object" && !Array.isArray(st)) {

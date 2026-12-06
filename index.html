@@ -41,7 +41,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=65">
+  <link rel="stylesheet" href="style.css?v=66">
 </head>
 
 <body>
@@ -95,11 +95,12 @@
     </button>
   </div>
 
-  <!-- SPRUNG-ANZEIGE (nur Lauf-Mech): Gas + Bremse zusammen = Sprung. Der Ring füllt sich nach dem Sprung wieder;
-       voll = leuchtet und wippt. -->
+  <!-- SPRUNG-ANZEIGE (nur Lauf-Mech): Gas + Bremse zusammen = Sprung. Nach der Landung füllt sich der
+       Ladebalken (Version 65, 3 s); voll = „Sprung!“, leuchtet und wippt. -->
   <div class="sprung-hinweis" id="sprung-hinweis" hidden aria-hidden="true">
     <span class="sprung-tasten"><i class="sprung-rot"></i><b>+</b><i class="sprung-gruen"></i></span>
-    <span class="sprung-icon">🦘</span><span class="sprung-text">Sprung!</span>
+    <span class="sprung-icon">🦘</span><span class="sprung-text" id="sprung-text">Sprung!</span>
+    <span class="sprung-balken"><i></i></span>
   </div>
 
   <!-- ZUSATZ-KNÖPFE links über der Bremse (linke Hand): 🚀 Raketen-Boost und 🦘 Sprungfeder.
@@ -255,6 +256,7 @@
       <!-- Welten + Level -->
       <section class="tab-seite" id="tab-fahren">
         <div class="fahrzeug-leiste" id="fahrzeug-leiste"></div>
+        <button type="button" class="album-band" id="album-band" aria-label="Sticker-Album öffnen"></button>
         <div class="welten-liste" id="welten-liste"></div>
         <!-- Zu zweit: Geisterrennen vorbereiten -->
         <div class="duell" id="duell-lobby" hidden>
@@ -722,21 +724,21 @@
   <div class="popover" id="popover" role="status" hidden></div>
 
   <!-- Skripte in der richtigen Reihenfolge -->
-  <script src="config.js?v=65"></script>
-  <script src="gelaende.js?v=65"></script>
-  <script src="physik.js?v=65"></script>
-  <script src="fahrt.js?v=65"></script>
-  <script src="roboter.js?v=65"></script>
-  <script src="startseite-szenen.js?v=65"></script>
-  <script src="geist.js?v=65"></script>
-  <script src="kinder.js?v=65"></script>
-  <script src="spielstand.js?v=65"></script>
-  <script src="requisiten.js?v=65"></script>
-  <script src="grafik.js?v=65"></script>
-  <script src="grafik-welt.js?v=65"></script>
-  <script src="klang.js?v=65"></script>
-  <script src="editor.js?v=65"></script>
-  <script src="netz.js?v=65"></script>
-  <script src="spiel.js?v=65"></script>
+  <script src="config.js?v=66"></script>
+  <script src="gelaende.js?v=66"></script>
+  <script src="physik.js?v=66"></script>
+  <script src="fahrt.js?v=66"></script>
+  <script src="roboter.js?v=66"></script>
+  <script src="startseite-szenen.js?v=66"></script>
+  <script src="geist.js?v=66"></script>
+  <script src="kinder.js?v=66"></script>
+  <script src="spielstand.js?v=66"></script>
+  <script src="requisiten.js?v=66"></script>
+  <script src="grafik.js?v=66"></script>
+  <script src="grafik-welt.js?v=66"></script>
+  <script src="klang.js?v=66"></script>
+  <script src="editor.js?v=66"></script>
+  <script src="netz.js?v=66"></script>
+  <script src="spiel.js?v=66"></script>
 </body>
 </html>

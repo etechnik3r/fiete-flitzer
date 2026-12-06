@@ -3483,6 +3483,12 @@ var FF = globalThis.FF = globalThis.FF || {};
       var X = sx(K, t.x), Y = Y0 - u * 1.4 * K.s;
       var gr = (t.gross ? 0.75 : 0.5) * K.s * (u < 0.15 ? 0.6 + u / 0.15 * 0.4 : 1);
       ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
+      if (t.ruhig) {                                     // Bonus (Version 65): kurz aufploppen, dann ruhig stehen, am Ende ausblenden
+        var tp = Math.min(1, t.t / 0.18);
+        Y = Y0 - 0.3 * K.s * tp;
+        gr = 0.8 * K.s * (0.6 + 0.4 * tp + 0.25 * Math.sin(tp * Math.PI));   // wächst mit kleinem Überschwinger auf volle Größe
+        ctx.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1;
+      }
       if (t.comic) {                                     // Comic-Sprechblase: gezackter Stern hinter der Schrift
         var cr = gr * (1.25 + 0.12 * t.text.length);
         ctx.save(); ctx.translate(X, Y); ctx.rotate(-0.12);

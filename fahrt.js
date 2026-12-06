@@ -179,7 +179,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.tank = 1;
     this.gas = 0; this.bremse = 0; this.rueckwaerts = false;
     this.muenzen = 0; this.bonus = 0;
-    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0; this.landungen = 0; this.landeSchub = 0;
+    this.salti = 0; this.hoppla = 0; this.besteLuftzeit = 0; this.landungen = 0; this.perfekte = 0; this.landeSchub = 0;
     this.zeit = 0; this.strecke = 0; this.akku = 0; this.kopf = false;
     this.zustand = "fahrt";        // fahrt | hilfe | ziel | ende
     this.grund = null;             // "ziel" | "leer"
@@ -889,7 +889,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     var M = fz.mech || (fz.mech = { fuesse: [{ x: C.x, y: 0, luft: 0 }, { x: C.x, y: 0, luft: 0 }], zaehler: Math.floor(2 * C.x / L.schritt) });
     var v = st.vorwaerts, ts = Math.atan(this.gelaende.steigungBei(C.x)), tx = Math.cos(ts), ty = Math.sin(ts);
     var schieben = function (dvx, dvy) { C.vx += dvx; C.vy += dvy; fz.raeder.forEach(function (R) { R.k.vx += dvx; R.k.vy += dvy; }); };
-    this.mechSprungWarte = Math.max(0, (this.mechSprungWarte || 0) - h);
+    // Version 65: Die Pause bis zum nächsten Sprung läuft erst nach der Landung (vorher ab dem Absprung;
+    // sie war damit schon in der Luft vorbei, und mit Gas + Bremse hüpfte der Mech pausenlos durchs Level)
+    if (!this.mechImSprung) this.mechSprungWarte = Math.max(0, (this.mechSprungWarte || 0) - h);
     this.mechSprungZeit = Math.max(0, (this.mechSprungZeit || 0) - h);
     // 3) Sprung
     var beide = fahrt && this.gas > 0.5 && this.bremse > 0.5 && this.tank > 0;
@@ -1448,7 +1450,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var grad = Math.abs(F.lande) * 180 / Math.PI;
     if (grad > L.sauber) return;
     var perfekt = grad <= L.perfekt, b = perfekt ? L.bonusPerfekt : L.bonusSauber;
-    this.bonus += b; this.landungen++;
+    this.bonus += b; this.landungen++; if (perfekt) this.perfekte++;
     if (perfekt) this.landeSchub = L.schwungDauer;
     this.melde("saubereLandung", { perfekt: perfekt, bonus: b, grad: grad });
   };
@@ -1780,7 +1782,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       gesamt: this.muenzen + this.bonus + zielBonus,
       sterne: sterne, anteil: anteil,
       strecke: Math.max(0, Math.round(this.strecke)), zeit: this.zeit,
-      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit, landungen: this.landungen,
+      salti: this.salti, hoppla: this.hoppla, luftzeit: this.besteLuftzeit, landungen: this.landungen, perfekte: this.perfekte,
       zielZeit: ziel ? this.zielZeit : null
     };
   };

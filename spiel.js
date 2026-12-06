@@ -391,8 +391,24 @@
     texte.push({ x: x, y: y, text: text, farbe: farbe, gross: gross, t: 0, dauer: gross ? 1.6 : 1.0 });
     if (texte.length > 24) texte.shift();
   }
+  /* Bonus-Anzeige (Version 65): Symbol + Zahl, fährt mit dem Auto mit und steht 1,6 s ruhig.
+     Vorher blieb der Text an der Stelle in der Welt stehen; bei 10–15 m/s war er aus dem Bild,
+     bevor man ihn lesen konnte. Mehrere gleichzeitig stapeln sich übereinander. */
+  function bonusText(text, farbe) {
+    if (!fahrt) return;
+    var stapel = texte.filter(function (t) { return t.folgt && t.t < t.dauer * 0.8; }).length;
+    texte.push({ folgt: true, ox: 0, oy: 2.4 + stapel * 1.25, x: fahrt.fz.chassis.x, y: fahrt.fz.chassis.y + 2.3,
+                 text: text, farbe: farbe, gross: true, ruhig: true, t: 0, dauer: 1.6 });
+    if (texte.length > 24) texte.shift();
+  }
   function texteAktualisieren(dt) {
-    for (var i = texte.length - 1; i >= 0; i--) { texte[i].t += dt; if (texte[i].t >= texte[i].dauer) texte.splice(i, 1); }
+    var C = fahrt && fahrt.fz.chassis;
+    for (var i = texte.length - 1; i >= 0; i--) {
+      var t = texte[i];
+      t.t += dt;
+      if (t.t >= t.dauer) { texte.splice(i, 1); continue; }
+      if (t.folgt && C) { t.x = C.x + t.ox; t.y = C.y + t.oy; }
+    }
   }
 
   var meldungTimer = null;
@@ -929,7 +945,7 @@
           FF.Klang.spiele("salto");
           comic(ch.x - 1.2, ch.y + 3, "ZACK!");
           meldung((e.anzahl > 1 ? e.anzahl + "× " : "") + "Salto!");
-          schwebeText(ch.x, ch.y + 1.8, "+" + e.bonus, "#ffd23f", true);
+          bonusText("🤸 +" + e.bonus, "#ffd23f");
           konfettiWelt(ch.x, ch.y + 1, 18);
           setzeAusdruck("freude", 1.6);
           FF.Klang.sprich(e.anzahl > 1 ? e.anzahl + " Saltos!" : "Salto!");
@@ -941,7 +957,7 @@
         case "looping":
           FF.Klang.spiele("salto");
           meldung("Looping!");
-          schwebeText(e.x, e.y + 1.8, "+" + e.bonus, "#ffd23f", true);
+          bonusText("🔄 +" + e.bonus, "#ffd23f");
           konfettiWelt(e.x, e.y + 1, 14);
           setzeAusdruck("freude", 1.6);
           FF.Klang.sprich("Looping!");
@@ -1098,7 +1114,7 @@
           break;
         case "roehrenLoop":              // Looping in der Röhre
           FF.Klang.spiele("salto");
-          schwebeText(e.x, e.y + 1.8, "Looping +" + e.bonus, "#ffd23f", false);
+          bonusText("🔄 +" + e.bonus, "#ffd23f");
           konfettiWelt(e.x, e.y + 1, 8);
           if (ersteMale("tipp-roehrenLoop", 2)) FF.Klang.sprich("Looping!");
           break;
@@ -1232,7 +1248,7 @@
           break;
         case "katze":                    // Kätzchen gerettet
           FF.Klang.spiele("miau");
-          schwebeText(e.x, e.y + 1.2, "Gerettet! 🐱 +" + e.wert, "#ffe27a", true);
+          bonusText("🐱 +" + e.wert, "#ffe27a");
           funkeln(e.x, e.y + 0.4, "#ffd1e8", 8);
           setzeAusdruck("freude", 1.6);
           if (ersteMale("tipp-katze", 1)) FF.Klang.sprich("Kätzchen gerettet!");
@@ -1292,7 +1308,7 @@
           break;
         case "saubereLandung":
           FF.Klang.spiele(e.perfekt ? "landungPerfekt" : "landungGut");
-          schwebeText(ch.x + 0.8, ch.y + 2.3, (e.perfekt ? "Perfekte Landung! +" : "Saubere Landung +") + e.bonus, e.perfekt ? "#7dffb8" : "#d6ffe9", e.perfekt);
+          bonusText("🛬 +" + e.bonus, e.perfekt ? "#7dffb8" : "#d6ffe9");
           if (e.perfekt) {
             funkeln(ch.x, ch.y + 0.3, "#7dffb8", 10);
             setzeAusdruck("freude", 1.2);
@@ -1305,7 +1321,7 @@
           break;
         case "luftsprung":
           FF.Klang.spiele("luftsprung");
-          schwebeText(ch.x, ch.y + 1.5, "Luftsprung +" + e.bonus, "#9fe0ff", false);
+          bonusText("✈️ +" + e.bonus, "#9fe0ff");
           break;
         case "landung":
           FF.Klang.spiele("landung", e.staerke);
@@ -1343,7 +1359,7 @@
           FF.Klang.spiele("hilfe");
           meldung("Ballon-Hilfe! 🎈");
           if (zeit > spruchBis) FF.Klang.sprich("Hoppla! Der Ballon hilft dir.");
-          if (e.abzug > 0) schwebeText(ch.x, ch.y + 2.4, "−" + Math.round(e.abzug * 100) + " % " + en.icon, "#ffb3ad", false);
+          if (e.abzug > 0) bonusText(en.icon + " −" + Math.round(e.abzug * 100) + "%", "#ffb3ad");
           alleZeigerLos();
           break;
         case "hilfeFertig":
@@ -1368,7 +1384,7 @@
         case "meilenstein":
           FF.Klang.spiele("meilenstein");
           meldung(e.meter + " m! 🎉");
-          schwebeText(ch.x, ch.y + 2, "+" + e.bonus, "#ffd23f", true);
+          bonusText("🎉 +" + e.bonus, "#ffd23f");
           break;
         case "ziel":
           FF.Klang.spiele("ziel");
@@ -1608,6 +1624,8 @@
       sh.style.setProperty("--ladung", sb);
       sh.classList.toggle("bereit", sb >= 1 && !sd);
       sh.classList.toggle("druck", sd);
+      var stxt = sb >= 1 ? "Sprung!" : mm.sprung ? "Hui!" : "lädt …";
+      if (hudCache.sprung !== stxt) { $("sprung-text").textContent = stxt; hudCache.sprung = stxt; }
     }
     var es = fahrt.extraStand();
     var schluessel = es.boost + "|" + Math.round(es.boostAn * 40) + "|" + es.federSalti + "|" + es.boostBereit + "|" + es.federBereit + "|" + Math.ceil(es.federSperre);
@@ -1696,22 +1714,26 @@
     var wi = fahrtInfo.weltIndex, li = fahrtInfo.stufe, welt = C.welten[wi];
     prof.muenzen += e.gesamt;
     prof.statistik.fahrten++; prof.statistik.meter += e.strecke; prof.statistik.salti += e.salti; prof.statistik.muenzen += e.gesamt;
+    var ps = prof.statistik;                                       // für die Sticker (Version 65)
+    ps.maxSalti = Math.max(ps.maxSalti || 0, e.salti || 0);
+    ps.maxLuft = Math.max(ps.maxLuft || 0, Math.round((e.luftzeit || 0) * 10) / 10);
+    ps.perfekt = (ps.perfekt || 0) + (e.perfekte || 0);
     var rekord = false;
-    if (fahrtInfo.strecke) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
+    if (fahrtInfo.strecke) { neueSticker = stickerPruefen(prof); speichere(); return false; }      // eigene Strecke: Münzen ja, Level-Fortschritt nein
     // Online beim Freund mitgefahren: Level-Fortschritt nur, wenn man selbst schon so weit ist
-    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { neueSticker = stickerPruefen(prof, e); speichere(); return false; }
+    if (spielModus === "online" && (e.endlos ? !endlosOffen(wi, prof) : !levelOffen(wi, li, prof))) { neueSticker = stickerPruefen(prof); speichere(); return false; }
     if (e.endlos) {
       rekord = e.strecke > (prof.endlos[welt.id] || 0);
       prof.endlos[welt.id] = Math.max(prof.endlos[welt.id] || 0, e.strecke);
     } else {
       var k = levelSchluessel(wi, li), alt = prof.level[k] || { geschafft: false, sterne: 0, beste: 0 };
-      if (e.ziel) { alt.geschafft = true; alt.sterne = Math.max(alt.sterne, e.sterne); }
+      if (e.ziel) { alt.geschafft = true; alt.sterne = Math.max(alt.sterne, e.sterne); if (!e.hoppla) alt.ohne = true; }   // ohne: ohne Ballon-Hilfe (Sticker)
       // Rückenwind: gescheiterte Versuche hintereinander zählen (nur allein; Abbrechen zählt nicht)
       if (spielModus === "solo") alt.fehl = e.ziel ? 0 : e.grund === "leer" ? (alt.fehl || 0) + 1 : alt.fehl || 0;
       alt.beste = Math.max(alt.beste || 0, e.strecke);
       prof.level[k] = alt;
     }
-    neueSticker = stickerPruefen(prof, e);
+    neueSticker = stickerPruefen(prof);
     speichere();
     return rekord;
   }
@@ -1724,18 +1746,18 @@
     return C.regeln.rueckenwind.abFehlversuch.filter(function (n) { return fehl >= n; }).length;
   }
 
-  /* Sticker-Album (Version 65): Meilensteine je Kind (CONFIG.sticker). Sticker
-     statt Tagesaufgaben, weil sie belohnen, was ein Kind ohnehin tut, und es kein
-     „verpasst“ gibt. prof.sticker[id]: 2 = neu (noch nicht im Album angesehen),
-     1 = angesehen. Geprüft wird nach jeder Fahrt (mit Ergebnis e, für die
-     Fahrt-Sticker) und beim Öffnen des Menüs (ohne e: Garage, Siege, Spielstand-Code). */
+  /* Sticker-Album (Version 65): Meilensteine je Kind in drei Stufen (CONFIG.sticker). Sticker
+     statt Tagesaufgaben, weil sie belohnen, was ein Kind ohnehin tut, und es kein „verpasst“
+     gibt. Jeder Sticker zeigt seinen Fortschritt; erst wenn der Balken voll ist, wird er
+     eingeklebt. prof.sticker[id]: 2 = neu (noch nicht im Album angesehen), 1 = angesehen.
+     Alle Werte kommen aus dem Spielstand; geprüft wird nach jeder Fahrt und beim Menü. */
   var neueSticker = [];
-  function stickerWert(art, prof, e) {
+  function stickerWert(art, prof) {
     var lv = prof.level, ks = Object.keys(lv), n = 0;
     switch (art) {
-      case "fahrten": case "meter": case "salti": case "muenzen": return prof.statistik[art] || 0;
-      case "ziele": ks.forEach(function (k) { if (lv[k].geschafft) n++; }); return n;
-      case "sterne": return sterneSumme(prof);
+      case "fahrten": case "meter": case "salti": case "muenzen": case "maxSalti": case "maxLuft": case "perfekt":
+        return prof.statistik[art] || 0;
+      case "ohne": ks.forEach(function (k) { if (lv[k].ohne) n++; }); return n;
       case "sterne3": ks.forEach(function (k) { if (lv[k].sterne >= 3) n++; }); return n;
       case "welten": case "profi":
         C.welten.forEach(function (w) { var l = lv[w.id + "-" + (art === "welten" ? 3 : PROFI + 1)]; if (l && l.geschafft) n++; });
@@ -1743,18 +1765,23 @@
       case "endlos": Object.keys(prof.endlos).forEach(function (k) { n = Math.max(n, prof.endlos[k] || 0); }); return n;
       case "fahrzeuge": C.fahrzeuge.forEach(function (f) { if (prof.fahrzeuge[f.id] && prof.fahrzeuge[f.id].gekauft) n++; }); return n;
       case "siege": Object.keys(S.spieler).forEach(function (id) { if (S.spieler[id] === prof) n = S.duell.siege[id] || 0; }); return n;
-      case "saltiFahrt": return e ? e.salti : 0;
-      case "luft": return e ? e.luftzeit : 0;
-      case "ohneHoppla": return e && e.ziel && !e.hoppla ? 1 : 0;
     }
     return 0;
   }
-  function stickerPruefen(prof, e) {
+  /* „3,4 / 10 km“: Strecken in km, Flugzeit in s, sonst ganze Zahlen */
+  function stickerStand(s, wert) {
+    var w = Math.min(wert, s.ab);
+    if (s.art === "meter" || s.art === "endlos") return zahl1(w / 1000) + " / " + zahl(s.ab / 1000) + " km";
+    if (s.art === "maxLuft") return zahl1(w) + " / " + s.ab + " s";
+    return zahl(Math.floor(w)) + " / " + zahl(s.ab);
+  }
+  function zahl1(x) { return (Math.floor(x * 10) / 10).toFixed(1).replace(".", ","); }
+  function stickerPruefen(prof) {
     if (demo) return [];
     var neu = [];
     C.sticker.forEach(function (s) {
       if (prof.sticker[s.id]) return;
-      if (stickerWert(s.art, prof, e) >= s.ab) { prof.sticker[s.id] = 2; neu.push(s); }
+      if (stickerWert(s.art, prof) >= s.ab) { prof.sticker[s.id] = 2; neu.push(s); }
     });
     return neu;
   }
@@ -1765,37 +1792,66 @@
      Geisterrennen gewonnen, Spielstand-Code eingelesen) – für alle Kinder */
   function stickerNachtragen() {
     var neu = 0;
-    Object.keys(S.spieler).forEach(function (id) { neu += stickerPruefen(S.spieler[id], null).length; });
+    Object.keys(S.spieler).forEach(function (id) { neu += stickerPruefen(S.spieler[id]).length; });
     if (neu) speichere();
   }
-  /* Chip vorn in der Fahrzeugleiste (nicht als dritter Reiter: der passte auf
-     320 px breiten Handys mit Millionen Münzen nicht mehr in die Kopfzeile) */
-  function albumChip() {
-    var hat = Object.keys(P.sticker).length, neu = stickerNeuAnzahl(P);
-    return '<button type="button" class="fz-chip album-chip" data-album="1" aria-label="Sticker-Album: ' + hat + " von " + C.sticker.length +
-           (neu ? ", " + neu + " neu" : "") + '"><span class="fz-emoji">📒</span>' + hat + "/" + C.sticker.length +
-           (neu ? '<span class="album-punkt">' + neu + "</span>" : "") + "</button>";
+  /* Der fehlende Sticker, der am weitesten ist (für das Band im Menü) */
+  function naechsterSticker(prof) {
+    var best = null, bq = -1;
+    C.sticker.forEach(function (s) {
+      if (prof.sticker[s.id]) return;
+      var q = stickerWert(s.art, prof) / s.ab;
+      if (q > bq) { bq = q; best = s; }
+    });
+    return best;
   }
+  /* Band über den Welten (Version 65): Der Chip in der Fahrzeugleiste war zu unauffällig.
+     Das Band zeigt den Stand, den nächsten Sticker mit Balken und neue Sticker. */
+  function baueAlbumBand() {
+    var el = $("album-band"), hat = Object.keys(P.sticker).length, neu = stickerNeuAnzahl(P), nx = naechsterSticker(P);
+    var html = '<span class="band-album">📒<b>Sticker</b><span class="band-zahl">' + hat + "/" + C.sticker.length + "</span>" +
+               (neu ? '<span class="album-punkt">' + neu + " neu</span>" : "") + "</span>";
+    if (nx) {
+      var q = Math.min(1, stickerWert(nx.art, P) / nx.ab);
+      html += '<span class="band-naechster"><span class="band-emoji" aria-hidden="true">' + nx.emoji + "</span>" +
+              '<span class="band-text"><b>' + nx.name + "</b><small>" + stickerStand(nx, stickerWert(nx.art, P)) + "</small>" +
+              '<span class="sticker-balken"><i style="width:' + Math.round(q * 100) + '%"></i></span></span></span>';
+    }
+    html += '<span class="band-pfeil" aria-hidden="true">›</span>';
+    el.innerHTML = html;
+    el.setAttribute("aria-label", "Sticker-Album öffnen: " + hat + " von " + C.sticker.length + (neu ? ", " + neu + " neu" : ""));
+    el.classList.toggle("hat-neue", neu > 0);
+  }
+  $("album-band").addEventListener("click", function () { FF.Klang.spiele("klick"); oeffneAlbum(); });
   function oeffneAlbum() {
     baueAlbum();
     oeffneModal("album");
   }
   ["album-zu", "album-fertig"].forEach(function (id) {
-    $(id).addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("album"); baueFahrzeugLeiste(); });
+    $(id).addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("album"); baueAlbumBand(); });
   });
   function baueAlbum() {
     var hat = 0, html = "";
-    C.sticker.forEach(function (s) {
-      var z = P.sticker[s.id];
-      if (z) hat++;
-      html += '<li class="sticker' + (z ? " hat" : "") + (z === 2 ? " neu" : "") + '">' +
-              '<span class="sticker-bild" aria-hidden="true">' + (z ? s.emoji : "❔") + "</span>" +
-              '<b class="sticker-name">' + (z ? s.name : "???") + "</b>" +
-              '<span class="sticker-wie">' + s.wie + "</span></li>";
+    C.stickerGruppen.forEach(function (g) {
+      var liste = C.sticker.filter(function (s) { return s.gruppe === g.id; });
+      var gHat = liste.filter(function (s) { return P.sticker[s.id]; }).length;
+      html += '<li class="album-gruppe"><h3>' + g.name + " <small>" + gHat + "/" + liste.length + "</small></h3></li>";
+      liste.forEach(function (s) {
+        var z = P.sticker[s.id], wert = stickerWert(s.art, P), q = Math.min(1, wert / s.ab);
+        if (z) hat++;
+        html += '<li class="sticker' + (z ? " hat" : "") + (z === 2 ? " neu" : "") + '">' +
+                '<span class="sticker-bild" aria-hidden="true">' + s.emoji + "</span>" +
+                '<b class="sticker-name">' + s.name + "</b>" +
+                '<span class="sticker-wie">' + s.wie + "</span>" +
+                (z ? '<span class="sticker-fertig">✅ eingeklebt</span>'
+                   : '<span class="sticker-balken" role="img" aria-label="' + Math.round(q * 100) + ' Prozent"><i style="width:' + Math.round(q * 100) + '%"></i></span>' +
+                     '<span class="sticker-stand">' + stickerStand(s, wert) + "</span>") +
+                "</li>";
+      });
     });
     $("album-titel").textContent = "📒 " + kindDef(S.aktiv).name + ": " + hat + " von " + C.sticker.length;
     $("album-liste").innerHTML = html;
-    // Angesehen: das Wackeln bleibt für diesen Besuch, der rote Punkt geht weg
+    // Angesehen: das Einkleben läuft in diesem Besuch noch einmal ab, danach ist der Sticker nicht mehr neu
     Object.keys(P.sticker).forEach(function (k) { P.sticker[k] = 1; });
     speichere();
   }
@@ -1886,7 +1942,7 @@
     else if (e.endlos) tippText = "Bester Wert hier: " + zahl(P.endlos[welt.id]) + " m";
     // Neuer Sticker schlägt den Tipp: das ist die bessere Nachricht
     if (neueSticker.length) {
-      tippText = "📒 Neuer Sticker: " + neueSticker.map(function (s) { return s.emoji + " " + s.name; }).join(", ") + "! Schau ins Album.";
+      tippText = "📒 Neuer Sticker: " + neueSticker.map(function (s) { return s.emoji + " " + s.name; }).join(", ") + "! Im Menü unter 📒 Sticker.";
       setTimeout(function () { FF.Klang.spiele("kauf"); }, 1700);
     }
     $("ergebnis-tipp").textContent = tippText;
@@ -2143,6 +2199,7 @@
     });
     $("fahrzeug-leiste").hidden = duo;
     $("welten-liste").hidden = duo;
+    $("album-band").hidden = duo;                      // zu zweit gibt es kein gemeinsames Album
     $("duell-lobby").hidden = !duo;
     $("garage-kinder").hidden = !duo;
     $("konto").hidden = duo && tab === "fahren";       // in der Lobby zeigt jedes Kind seine Münzen selbst
@@ -2165,7 +2222,6 @@
     var el = $("fahrzeug-leiste");
     var html = '<button type="button" class="fiete-chip wechsel" data-wahl="1" aria-label="Wer fährt? Kind wechseln">' +
                '<img src="' + kindBild(S.aktiv, 44, 44, "normal", true) + '" alt="' + kindDef(S.aktiv).name + '"></button>' +
-               albumChip() +
                '<span class="fahrzeug-leiste-titel">' + kindDef(S.aktiv).name + " fährt:</span>";
     C.fahrzeuge.forEach(function (f) {
       if (!P.fahrzeuge[f.id].gekauft) return;
@@ -2179,7 +2235,6 @@
         FF.Klang.spiele("klick");
         if (b.dataset.wahl) { zeigeSpielerwahl(); return; }
         if (b.dataset.garage) { waehleTab("garage"); return; }
-        if (b.dataset.album) { oeffneAlbum(); return; }
         P.fahrzeug = b.dataset.fz; speichere(); baueFahrzeugLeiste();
       });
     });
@@ -2187,6 +2242,7 @@
 
   function baueWelten() {
     baueFahrzeugLeiste();
+    baueAlbumBand();
     var el = $("welten-liste"), html = "";
     var naechstes = null;
     // Sichtbar machen, wenn der Entwickler-Schalter alles geöffnet hat

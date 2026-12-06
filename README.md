@@ -463,6 +463,11 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   erreichbar), 25er-Sterne-Münzen und **💎 100er-Diamanten** hinter Schanzen
   und auf Gipfeln.
 - **Tricks**: Salto (+50), Luftsprung (Flugzeit-Bonus).
+- **Bonus-Anzeige** (Version 66, `bonusText` in `spiel.js`): Salto, Looping, Luftsprung,
+  saubere Landung, Meilenstein, Ballon-Abzug und gerettete Katze zeigen nur Symbol und
+  Zahl („🤸 +50“, „🛬 +20“, „⛽ −10%“). Der Text fährt mit dem Auto mit, ploppt kurz auf
+  und steht dann 1,6 s ruhig; mehrere stapeln sich. Vorher blieb er an der Stelle in der
+  Welt stehen und war bei 10–15 m/s aus dem Bild, bevor man ihn lesen konnte.
 - **🛬 Saubere Landung** (Version 65, `regeln.landung`, `fahrt.landungBewerten`): Nach
   mindestens 0,7 s Flug zählt die Lage zum Hang beim ersten Aufsetzen. Bis 10° schief:
   „Perfekte Landung! +20“, bis 20°: „Saubere Landung +10“. Vorher gab es für gutes Landen
@@ -618,7 +623,7 @@ verschiedenen Takten und schätzt das Datenalter.
 | 🎿 Pistenraupe | 2.500 | Version 53 (aus dem alten PR #15 auf den aktuellen Stand portiert). **Kettenfahrwerk** aus sechs Rollen (Antriebsrad hinten und Leitrad vorn etwas höher, so klettert die Kette über Kanten), alle in **einer** Kette (`rd.kette`): gleiche Umfangsgeschwindigkeit trotz verschiedener Radien. Gezeichnet wird die Kette als Hülle der Rollen (folgt der Federung, Stollen laufen mit), Schlitten und Skier auf der Pritsche, Rundumleuchte auf dem Dach. **Eigene Fahreigenschaft** (`kettenlaufwerk`, physik.js): auf Schnee, Eis und Sand gilt mindestens Boden-Grip 0,95 und höchstens Rollwiderstand 0,025 – sie rutscht kaum und sinkt nicht ein; Pfützen und Matsch bremsen nur zu 10 % (`matschFest`). Dafür gemütlich (45 km/h), schwer und träge in der Luft (Luftsteuerung 3,6), sparsamer Diesel (28 s Tank). Hinten in der Fahrzeugliste (Spielstand-Code bleibt gültig). Profi-Roboter mit Upgrades „auto“: 142 von 144 Leveln (Flitzer 143) |
 | 🤸 Pogo-Stab | 3.500 | Version 57. Das Kind steht auf den Fußrasten und **hüpft die ganze Zeit**. EIN Berührpunkt: die Spitze, ein winziges Rad am Ende einer langen, weichen Feder (`federung.weg` 0,55 m, kaum Dämpfung). Die Feder federt wirklich; damit es nie zum Stehen kommt, gibt das Kind nach dem Durchfedern (0,28 s) bzw. beim Abheben einen Schubs (`fahrt.pogoSchritt`, `werte.pogo`): senkrecht zum Hang `hop` 3,4 / 4,4 / 3,0 m/s (ohne Pedal / Gas / Bremse, bei steilem Hang bis +3,5), in Fahrtrichtung `schub` 1,9 m/s pro Hüpfer bis `vmax` 6 m/s (22 km/h), bergauf gleicht er aus, was der Hang im Flug abzieht (2·v·tan θ, höchstens 4). Bremse: `brems` 2,2 m/s je Hüpfer, im Stand rückwärts hüpfen. Ohne Pedal reibt er auf der Stelle aus. Der Stab richtet sich selbst zum Hang aus (umgekehrtes Pendel mit m·L², Gas lehnt nach vorn, Bremse zurück), also **keine Saltos**. **Eigenart:** Pfützen, Matsch und Schleim bremsen nur zu 5 % (`matschFest`). Puste statt Benzin (65 s, erholt sich auch ohne Gas). Profi-Roboter mit Upgrades „auto“: 115 von 148 Leveln (er ist nicht für Hüpfer gebaut; die schweren Profi-Level scheitern am Tank, wenn der Ballon oft helfen muss) |
 | 🤹 Einrad | 2.500 | Version 57, Fahrweise Version 58: EIN großes Rad (r 0,5 m), Kind sitzt oben und tritt. Fährt nach dem **Segway-Prinzip** (`segway` in config.js, `fahrt.setzeZusatzMoment`/`setzeAntrieb`): Gas = nach VORN lehnen (Soll-Neigung bis 0,3 rad, bei Reisetempo nur noch 40 % davon), erst die Vorlage lässt das Rad anziehen (Drehmoment · Vorlage/0,14 rad, mindestens 15 %). Bremse = nach hinten lehnen (0,22 rad). Vorher kippte es beim Anfahren nach HINTEN (die Reaktion des Antriebs). Das Kind balanciert als umgekehrtes Pendel (Trägheit m·L² um die Achse, `balance` 0,9), die Arme rudern stärker, je schiefer es steht; die Beine treten mit Zwei-Gelenk-Berechnung in Pedale, die mit dem Rad drehen. Version 59: Berge hinauf mit 230 Nm statt 125 (Grip 1,2), **in der Luft stabil** (`fahrt.setzeZusatzMoment`: Soll = Hangwinkel an der Landestelle, Gas/Bremse verstellen ihn um ±0,5 rad, keine Saltos von allein). Nicht besonders schnell (8,5 m/s), dafür steigt das große Rad über Kanten. Puste (36 s). Profi-Roboter mit Upgrades „auto“: 147 von 148 Leveln (ohne Upgrades 105) |
-| 🤖 Lauf-Mech | 15.000 | Version 57, Version 58 größer, schneller und technischer. **Läuft wirklich**: Zwei hydraulische Beine (Oberschenkel 1,25 m, Unterschenkel 1,25 m, Knie nach vorn, Kolbenstange parallel, Knie mit Zahnrad, das mit dem Laufweg dreht), zweizehige Fußplatten folgen dem Hang. Kantiger Panzerrumpf mit Warnstreifen, Lüftungsgittern, Display-Gesicht, Auspuff mit Dampf, **drehende Radarschüssel**, blinkende Antenne, **Greifarm**, der gegenläufig zu den Beinen schwingt, Glaskuppel mit Streben. Die Beine werden aus dem **zurückgelegten Weg** berechnet (`fahrt.mechSchritt`, Schrittlänge 6 m, zwei Füße um eine halbe Periode versetzt): ein Fuß setzt auf und **bleibt stehen**, während der Körper darüber hinwegschreitet, schwingt dann mit 0,65 m Hub vor. Jeder Aufsetzer meldet `schritt` (Stampfen, Staub). Physik: zwei gefederte Stützpunkte (unsichtbare Füße, r 0,4) mit 0,8 m Federweg, 900 kg, `balance` 1,6 (beim Gasgeben leicht nach vorn gebeugt). **11,5 m/s = 41 km/h** (vorher 5,5), 3200 Nm, Akku 30 s. In der Luft träge (2,2). **Version 60: bleibt am Boden** (`fahrt.mechHaftung`): am Boden wird die Aufwärtsgeschwindigkeit auf das begrenzt, was der Hang verlangt (+ `hopMax` 1,2 m/s, nur bei Steigung unter 45 %), nach Kontaktverlust ziehen die Beine 0,45 s lang mit `zug` 16 m/s² nach unten, Dämpfung 0,9. Flugzeit auf 30 s Fahrt: ca. 0,5 s statt ca. 3 s. Akku 38 s. Profi-Roboter mit Upgrades „auto“: 140 von 148 Leveln |
+| 🤖 Lauf-Mech | 15.000 | Version 57, Version 58 größer, schneller und technischer. **Läuft wirklich**: Zwei hydraulische Beine (Oberschenkel 1,25 m, Unterschenkel 1,25 m, Knie nach vorn, Kolbenstange parallel, Knie mit Zahnrad, das mit dem Laufweg dreht), zweizehige Fußplatten folgen dem Hang. Kantiger Panzerrumpf mit Warnstreifen, Lüftungsgittern, Display-Gesicht, Auspuff mit Dampf, **drehende Radarschüssel**, blinkende Antenne, **Greifarm**, der gegenläufig zu den Beinen schwingt, Glaskuppel mit Streben. Die Beine werden aus dem **zurückgelegten Weg** berechnet (`fahrt.mechSchritt`, Schrittlänge 6 m, zwei Füße um eine halbe Periode versetzt): ein Fuß setzt auf und **bleibt stehen**, während der Körper darüber hinwegschreitet, schwingt dann mit 0,65 m Hub vor. Jeder Aufsetzer meldet `schritt` (Stampfen, Staub). Physik: zwei gefederte Stützpunkte (unsichtbare Füße, r 0,4) mit 0,8 m Federweg, 900 kg, `balance` 1,6 (beim Gasgeben leicht nach vorn gebeugt). **11,5 m/s = 41 km/h** (vorher 5,5), 3200 Nm, Akku 30 s. In der Luft träge (2,2). **Version 60: bleibt am Boden** (`fahrt.mechHaftung`): am Boden wird die Aufwärtsgeschwindigkeit auf das begrenzt, was der Hang verlangt (+ `hopMax` 1,2 m/s, nur bei Steigung unter 45 %), nach Kontaktverlust ziehen die Beine 0,45 s lang mit `zug` 16 m/s² nach unten, Dämpfung 0,9. Flugzeit auf 30 s Fahrt: ca. 0,5 s statt ca. 3 s. Akku 38 s. Profi-Roboter mit Upgrades „auto“: 140 von 148 Leveln. **Version 66: Sprung mit Ladezeit**: Nach der Landung lädt der Sprung 3 s (`sprungPause`, Ladebalken in der Sprung-Anzeige über dem Tacho), der Schub nach vorn ist 1,5 statt 3,15 m/s. Mit Gas + Bremse dauernd gehalten war der Mech vorher 2–52 % schneller als nur mit Gas, jetzt −3 bis +10 % (12 Level, alle Upgrades Stufe 3). In der Röhre zieht er die Beine ein (Version 65) |
 
 **Tuning** pro Fahrzeug, je 5 Stufen: 🔧 Motor (Drehmoment und
 Höchstgeschwindigkeit), 🛞 Reifen (Reibwert µ), 🌀 Federung (Dämpfung und
@@ -682,27 +687,36 @@ anpassen: `sonnenArt` (`baustein`, `lolli`, `zahnrad`, `sonnenblume`, `glas`),
 `glas`, `wenige`, `keine`) und `stufig` (Hügel im Hintergrund in Stufen, für
 die Klemmbaustein-Welt).
 
-## 📒 Sticker-Album (Version 65)
+## 📒 Sticker-Album (Version 65, überarbeitet in Version 66)
 
-Jedes Kind sammelt **26 Sticker** für Meilensteine (`CONFIG.sticker`): erste
-Fahrt, erster Salto, 1/10/100 km, Welten und Profi-Level geschafft, Sterne,
-Münzen, Fahrzeuge, ein Sieg im Geisterrennen und drei Fahrt-Sticker („3 Saltos
-in einer Fahrt“, „3 Sekunden am Stück in der Luft“, „ins Ziel ohne
-Ballon-Hilfe“). Das Album öffnet der Chip **📒 4/26** vorn in der
-Fahrzeugleiste; ein roter Punkt zählt neue Sticker, die im Album dann kurz
-wackeln (nicht bei „Bewegung reduzieren“). Fehlende Sticker zeigen ein graues
-❔ und ihre Bedingung, damit Kinder wissen, was sie als Nächstes schaffen können.
-Neue Sticker stehen auch im Ergebnis-Fenster statt des Tipps.
+Jedes Kind sammelt **40 Sticker** in fünf Gruppen (`CONFIG.sticker`,
+`CONFIG.stickerGruppen`), fast immer in drei Stufen: 🚗 Unterwegs (Fahrten,
+Kilometer, Endlos-Strecke), 🤸 Tricks (Saltos gesamt und in einer Fahrt, Flugzeit
+am Stück, perfekte Landungen), 🏁 Level (ohne Ballon-Hilfe, 3 Sterne, Welten,
+Profi-Level), 🔧 Garage (Fahrzeuge, gesammelte Münzen) und 👫 Zu zweit (Siege).
+Die erste Fassung (26 Sticker) war zu leicht: Mit einem älteren Spielstand gab
+es 21 sofort. Die Stufen und ihre Herkunft (gemessen oder gesetzt) stehen im
+Kommentar in `config.js`.
 
-Bewusst **keine Tagesaufgaben**: Sticker belohnen, was ein Kind ohnehin tut, und
-es gibt kein „verpasst“. Geprüft wird nach jeder Fahrt und beim Öffnen des
-Menüs (`stickerPruefen` in `spiel.js`), gespeichert in `profil.sticker`
-(2 = neu, 1 = angesehen). Der Spielstand-Code nimmt die Sticker nicht mit; fast
-alle ergeben sich aber aus dem Spielstand und kommen nach dem Einlesen von selbst
-wieder, nur die drei Fahrt-Sticker nicht. Die Schwellen für die Fahrt-Sticker
-sind mit dem Roboter gemessen (siehe Kommentar in `config.js`). Zu zweit gibt
-es kein Album (dort ist die Fahrzeugleiste ausgeblendet); Siege zählen trotzdem
-für das Album des Gewinners.
+Jeder fehlende Sticker ist **grau** und zeigt unter seiner Bedingung einen
+**Fortschrittsbalken** mit dem Stand („41 / 250“, „84,0 / 100 km“). Erst wenn der
+Balken voll ist, wird er **eingeklebt**: bunt, weißer Rand, leicht schräg, beim
+ersten Ansehen fliegt er mit einer kleinen Klebe-Animation ins Album (nicht bei
+„Bewegung reduzieren“).
+
+Das Album öffnet ein **Band über den Welten** (Version 66, vorher ein kleiner Chip
+in der Fahrzeugleiste, der kaum auffiel): 📒 Stand („13/40“), Zahl der neuen
+Sticker und der fehlende Sticker, der am weitesten ist, mit Balken. Neue Sticker
+stehen auch im Ergebnis-Fenster statt des Tipps.
+
+Alle Werte kommen aus dem Spielstand (`stickerWert` in `spiel.js`): `profil.statistik`
+(seit Version 66 auch `maxSalti`, `maxLuft` und `perfekt`), `profil.level[…].ohne`
+(Level ohne Ballon-Hilfe geschafft), `profil.endlos`, Garage und Duell-Siege.
+Gespeichert wird nur, welche Sticker man hat (`profil.sticker`, 2 = neu, 1 =
+angesehen). Der Spielstand-Code nimmt die neuen Zähler nicht mit; nach dem
+Einlesen beginnen Saltos/Flugzeit in einer Fahrt, perfekte Landungen und „ohne
+Ballon“ bei null. Bewusst **keine Tagesaufgaben**: kein „verpasst“. Zu zweit gibt
+es kein Album; Siege zählen für das Album des Gewinners.
 
 ## ⚙️ Einstellungen
 

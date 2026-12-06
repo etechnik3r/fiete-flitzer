@@ -271,7 +271,7 @@ async function layout(browser) {
     await pruefe("titel");
     await weiterZu(page); await pruefe("spielerwahl");
     await page.click('.wahl-karte[data-kind="fiete"]'); await pruefe("solo-fahren");
-    await page.click(".album-chip"); await pruefe("album");          // Sticker-Album (Version 65)
+    await page.click("#album-band"); await pruefe("album");          // Sticker-Album (Version 65, Band seit 66)
     await page.click("#album-fertig");
     await page.click("#tab-knopf-garage"); await pruefe("solo-garage");
     await page.click("#knopf-einstellungen"); await pruefe("einstellungen");

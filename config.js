@@ -908,7 +908,10 @@ FF.CONFIG = {
               /* Version 61: Bremse = Füße in den Boden rammen und rutschen (rutsch m/s²), Anfahren rutscht durch (unter
                  anlaufTempo m/s greifen die Füße nur zu anlaufGrip), Gas + Bremse = Sprung (sprungV hoch, sprungVor nach vorn) */
               rutsch: 7.5, durchdreh: 1.8, anlaufGrip: 0.4, anlaufTempo: 4.5,
-              sprungV: 8.5, sprungVor: 3.15, sprungLadung: 0.2, sprungPause: 1.6, sprungKosten: 0.03 },
+              /* Version 65: sprungPause zählt erst ab der Landung (vorher ab dem Absprung), sprungVor 3,15 → 1,5.
+                 Gemessen (Gas + Bremse dauernd gehalten, 12 Level, alle Upgrades Stufe 3, m/s gegenüber nur Gas):
+                 vorher 2–52 % schneller, jetzt −3 bis +10 %. Springen hilft über Hindernisse, ist aber kein Turbo mehr. */
+              sprungV: 8.5, sprungVor: 1.5, sprungLadung: 0.2, sprungPause: 3.0, sprungKosten: 0.03 },
       upgradeNamen: {
         motor:    { name: "Servos",   icon: "🔩", text: "Stärkere Servos – schneller und kräftiger laufen" },
         reifen:   { name: "Fußplatten", icon: "🦶", text: "Griffigere Fußplatten" },
@@ -1993,46 +1996,72 @@ FF.CONFIG = {
   /* Startguthaben für neue Spieler */
   startMuenzen: 0,
 
-  /* Sticker-Album (Version 65): Meilensteine je Kind. art sagt, was gezählt wird,
-     ab ist die Schwelle. Fast alles ergibt sich aus dem Spielstand und kommt nach
-     einem Spielstand-Code von selbst wieder; nur die drei Fahrt-Sticker (saltiFahrt,
-     luft, ohneHoppla) hängen an einer einzelnen Fahrt.
-     Schwellen für luft und ohneHoppla gemessen mit werkzeuge/testfahrt.js
-     (--upgrade auto, 148 Level): 3 s am Stück in der Luft schafft der Profi-Fahrer
-     in 26 Leveln, der Kind-Fahrer in 6; ohne Ballon-Hilfe ins Ziel der Profi in
-     119, das Kind in 1. Saltos macht der Roboter nicht, darum dort eine kleine Zahl. */
-  sticker: [
-    { id: "start",      emoji: "🚗", name: "Losgefahren",    wie: "Deine erste Fahrt",                art: "fahrten", ab: 1 },
-    { id: "ziel",       emoji: "🏁", name: "Im Ziel",        wie: "Ein Level geschafft",              art: "ziele", ab: 1 },
-    { id: "salto1",     emoji: "🤸", name: "Salto!",         wie: "Dein erster Salto",                art: "salti", ab: 1 },
-    { id: "km1",        emoji: "📏", name: "Ein Kilometer",  wie: "1 km gefahren",                    art: "meter", ab: 1000 },
-    { id: "fahrten10",  emoji: "🔟", name: "Zehn Fahrten",   wie: "10 Fahrten",                       art: "fahrten", ab: 10 },
-    { id: "sterne3",    emoji: "⭐", name: "Drei Sterne",    wie: "Ein Level mit 3 Sternen",          art: "sterne3", ab: 1 },
-    { id: "welten1",    emoji: "🗺️", name: "Weltenbummler",  wie: "Eine Welt geschafft (Level 3)",    art: "welten", ab: 1 },
-    { id: "auto2",      emoji: "🚙", name: "Neues Auto",     wie: "Ein zweites Fahrzeug gekauft",     art: "fahrzeuge", ab: 2 },
-    { id: "salti3",     emoji: "🌀", name: "Wirbelwind",     wie: "3 Saltos in einer Fahrt",          art: "saltiFahrt", ab: 3 },
-    { id: "ohneHoppla", emoji: "🧈", name: "Butterweich",    wie: "Ins Ziel ohne Ballon-Hilfe",       art: "ohneHoppla", ab: 1 },
-    { id: "endlos1",    emoji: "♾️", name: "Weit, weiter",   wie: "500 m im Endlos-Modus",            art: "endlos", ab: 500 },
-    { id: "muenzen1",   emoji: "🪙", name: "Sparschwein",    wie: "10.000 Münzen gesammelt",          art: "muenzen", ab: 10000 },
-    { id: "km10",       emoji: "🛣️", name: "Langstrecke",    wie: "10 km gefahren",                   art: "meter", ab: 10000 },
-    { id: "profi1",     emoji: "🔥", name: "Profi",          wie: "Ein Profi-Level geschafft",        art: "profi", ab: 1 },
-    { id: "luft3",      emoji: "🪂", name: "Vogelflug",      wie: "3 Sekunden am Stück in der Luft",  art: "luft", ab: 3 },
-    { id: "sieg1",      emoji: "👻", name: "Geister-Sieg",   wie: "Ein Geisterrennen gewonnen",       art: "siege", ab: 1 },
-    { id: "welten5",    emoji: "🧭", name: "Entdecker",      wie: "5 Welten geschafft",               art: "welten", ab: 5 },
-    { id: "sterne50",   emoji: "🌟", name: "Sternensammler", wie: "50 Sterne",                        art: "sterne", ab: 50 },
-    { id: "fahrten100", emoji: "💯", name: "Hundert Fahrten", wie: "100 Fahrten",                     art: "fahrten", ab: 100 },
-    { id: "salti100",   emoji: "🎡", name: "Salto-König",    wie: "100 Saltos",                       art: "salti", ab: 100 },
-    { id: "endlos2",    emoji: "🚀", name: "Ausdauer",       wie: "2.000 m im Endlos-Modus",          art: "endlos", ab: 2000 },
-    { id: "autos5",     emoji: "🚜", name: "Fuhrpark",       wie: "5 Fahrzeuge in der Garage",        art: "fahrzeuge", ab: 5 },
-    { id: "muenzen2",   emoji: "💰", name: "Schatzkiste",    wie: "100.000 Münzen gesammelt",         art: "muenzen", ab: 100000 },
-    { id: "km100",      emoji: "🌍", name: "Weltreise",      wie: "100 km gefahren",                  art: "meter", ab: 100000 },
-    { id: "profi10",    emoji: "💪", name: "Superprofi",     wie: "10 Profi-Level geschafft",         art: "profi", ab: 10 },
-    { id: "welten15",   emoji: "👑", name: "Weltenkönig",    wie: "15 Welten geschafft",              art: "welten", ab: 15 }
+  /* Sticker-Album (Version 65, überarbeitet): Meilensteine je Kind in Stufen. art sagt, was
+     gezählt wird, ab ist das Ziel; das Album zeigt bei jedem Sticker einen Fortschrittsbalken.
+     Alles ergibt sich aus dem Spielstand (profil.statistik, profil.level, profil.endlos …).
+     Die erste Fassung war zu leicht (mit einem älteren Spielstand 21 von 26 sofort), darum
+     jetzt drei Stufen je Thema, die oberste für viele Wochen Spielzeit.
+     Gemessen mit werkzeuge/testfahrt.js bzw. dem Profi-Roboter:
+       Flugzeit am Stück (Upgrades „auto“, 148 Level): Profi höchstens 7,4 s, Kind 5,8 s → 4 s / 6 s
+       Ohne Ballon-Hilfe ins Ziel: Profi in 119 von 148 Leveln, Kind in 1 → 10 / 50 / 100
+       Endlos-Strecke Profi: 3,3–6,3 km je Welt, Blumenwiese mit allen Upgrades über 12 km → 2 / 5 / 10 km
+     Die übrigen Stufen (Fahrten, Kilometer, Münzen …) sind gesetzt, nicht gemessen. */
+  stickerGruppen: [
+    { id: "unterwegs", name: "🚗 Unterwegs" }, { id: "tricks", name: "🤸 Tricks" },
+    { id: "level", name: "🏁 Level" }, { id: "garage", name: "🔧 Garage" }, { id: "zuzweit", name: "👫 Zu zweit" }
   ],
+  sticker: [
+    { id: "fahrten50",   gruppe: "unterwegs", emoji: "🚗", name: "Stammgast",       wie: "50 Fahrten",                     art: "fahrten", ab: 50 },
+    { id: "fahrten250",  gruppe: "unterwegs", emoji: "🚙", name: "Dauerfahrer",     wie: "250 Fahrten",                    art: "fahrten", ab: 250 },
+    { id: "fahrten1000", gruppe: "unterwegs", emoji: "🏎️", name: "Fahrlegende",     wie: "1.000 Fahrten",                  art: "fahrten", ab: 1000 },
+    { id: "km10",        gruppe: "unterwegs", emoji: "📏", name: "Langstrecke",     wie: "10 km gefahren",                 art: "meter", ab: 10000 },
+    { id: "km100",       gruppe: "unterwegs", emoji: "🛣️", name: "Weltreise",       wie: "100 km gefahren",                art: "meter", ab: 100000 },
+    { id: "km500",       gruppe: "unterwegs", emoji: "🌍", name: "Marathon",        wie: "500 km gefahren",                art: "meter", ab: 500000 },
+    { id: "endlos2k",    gruppe: "unterwegs", emoji: "♾️", name: "Ausdauer",        wie: "2 km am Stück im Endlos-Modus",  art: "endlos", ab: 2000 },
+    { id: "endlos5k",    gruppe: "unterwegs", emoji: "🚀", name: "Weit, weiter",    wie: "5 km am Stück im Endlos-Modus",  art: "endlos", ab: 5000 },
+    { id: "endlos10k",   gruppe: "unterwegs", emoji: "🛰️", name: "Unendlich",       wie: "10 km am Stück im Endlos-Modus", art: "endlos", ab: 10000 },
+    { id: "salti100",    gruppe: "tricks", emoji: "🤸", name: "Wirbelwind",      wie: "100 Saltos",                     art: "salti", ab: 100 },
+    { id: "salti1000",   gruppe: "tricks", emoji: "🎡", name: "Salto-König",     wie: "1.000 Saltos",                   art: "salti", ab: 1000 },
+    { id: "salti3000",   gruppe: "tricks", emoji: "🌪️", name: "Salto-Legende",   wie: "3.000 Saltos",                   art: "salti", ab: 3000 },
+    { id: "kreisel5",    gruppe: "tricks", emoji: "🌀", name: "Kreisel",         wie: "5 Saltos in einer Fahrt",        art: "maxSalti", ab: 5 },
+    { id: "kreisel10",   gruppe: "tricks", emoji: "💫", name: "Tornado",         wie: "10 Saltos in einer Fahrt",       art: "maxSalti", ab: 10 },
+    { id: "luft4",       gruppe: "tricks", emoji: "🪂", name: "Vogelflug",       wie: "4 Sekunden am Stück in der Luft", art: "maxLuft", ab: 4 },
+    { id: "luft6",       gruppe: "tricks", emoji: "🦅", name: "Adler",           wie: "6 Sekunden am Stück in der Luft", art: "maxLuft", ab: 6 },
+    { id: "landung25",   gruppe: "tricks", emoji: "🛬", name: "Butterweich",     wie: "25 perfekte Landungen",          art: "perfekt", ab: 25 },
+    { id: "landung250",  gruppe: "tricks", emoji: "🪶", name: "Federleicht",     wie: "250 perfekte Landungen",         art: "perfekt", ab: 250 },
+    { id: "landung1000", gruppe: "tricks", emoji: "🎯", name: "Landeprofi",      wie: "1.000 perfekte Landungen",       art: "perfekt", ab: 1000 },
+    { id: "ohne10",      gruppe: "level", emoji: "🧈", name: "Ohne Hilfe",      wie: "10 Level ohne Ballon-Hilfe",     art: "ohne", ab: 10 },
+    { id: "ohne50",      gruppe: "level", emoji: "💪", name: "Alleskönner",     wie: "50 Level ohne Ballon-Hilfe",     art: "ohne", ab: 50 },
+    { id: "ohne100",     gruppe: "level", emoji: "🦸", name: "Unaufhaltsam",    wie: "100 Level ohne Ballon-Hilfe",    art: "ohne", ab: 100 },
+    { id: "drei10",      gruppe: "level", emoji: "⭐", name: "Sternchen",       wie: "10 Level mit 3 Sternen",         art: "sterne3", ab: 10 },
+    { id: "drei50",      gruppe: "level", emoji: "🌟", name: "Sternensammler",  wie: "50 Level mit 3 Sternen",         art: "sterne3", ab: 50 },
+    { id: "drei148",     gruppe: "level", emoji: "✨", name: "Perfektionist",   wie: "148 Level mit 3 Sternen",        art: "sterne3", ab: 148 },
+    { id: "welten5",     gruppe: "level", emoji: "🗺️", name: "Entdecker",       wie: "5 Welten geschafft (Level 3)",   art: "welten", ab: 5 },
+    { id: "welten15",    gruppe: "level", emoji: "🧭", name: "Weltenbummler",   wie: "15 Welten geschafft",            art: "welten", ab: 15 },
+    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 37 Welten geschafft",       art: "welten", ab: 37 },
+    { id: "profi3",      gruppe: "level", emoji: "🔥", name: "Profi",           wie: "3 Profi-Level geschafft",        art: "profi", ab: 3 },
+    { id: "profi15",     gruppe: "level", emoji: "☄️", name: "Superprofi",      wie: "15 Profi-Level geschafft",       art: "profi", ab: 15 },
+    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 37 Profi-Level",            art: "profi", ab: 37 },
+    { id: "autos5",      gruppe: "garage", emoji: "🚜", name: "Fuhrpark",        wie: "5 Fahrzeuge in der Garage",      art: "fahrzeuge", ab: 5 },
+    { id: "autos15",     gruppe: "garage", emoji: "🚌", name: "Autohaus",        wie: "15 Fahrzeuge in der Garage",     art: "fahrzeuge", ab: 15 },
+    { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 26 Fahrzeuge",              art: "fahrzeuge", ab: 26 },
+    { id: "geld100k",    gruppe: "garage", emoji: "🪙", name: "Sparschwein",     wie: "100.000 Münzen gesammelt",       art: "muenzen", ab: 100000 },
+    { id: "geld1m",      gruppe: "garage", emoji: "💰", name: "Schatzkiste",     wie: "1 Million Münzen gesammelt",     art: "muenzen", ab: 1000000 },
+    { id: "geld2m",      gruppe: "garage", emoji: "🏦", name: "Goldgrube",       wie: "2 Millionen Münzen gesammelt",   art: "muenzen", ab: 2000000 },
+    { id: "siege5",      gruppe: "zuzweit", emoji: "👻", name: "Geisterjäger",   wie: "5 Geisterrennen gewonnen",       art: "siege", ab: 5 },
+    { id: "siege25",     gruppe: "zuzweit", emoji: "🥇", name: "Rennsieger",     wie: "25 Geisterrennen gewonnen",      art: "siege", ab: 25 },
+    { id: "siege100",    gruppe: "zuzweit", emoji: "🏅", name: "Champion",       wie: "100 Geisterrennen gewonnen",     art: "siege", ab: 100 }
+  ],
+
 
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "66", titel: "Sticker mit Fortschritt, Mech mit Ladezeit", punkte: [
+      "📒 40 Sticker in drei Stufen, viel schwerer als vorher. Jeder zeigt einen Balken, wie weit du bist; erst wenn er voll ist, wird er eingeklebt",
+      "📒 Das Album findest du jetzt oben über den Welten, mit dem Sticker, der als Nächstes dran ist",
+      "🤸 Bonus-Anzeigen sind kurz (zum Beispiel „🤸 +50“), fahren mit dir mit und bleiben lange genug stehen zum Lesen",
+      "🤖 Der Lauf-Mech muss nach jeder Landung 3 Sekunden aufladen, bevor er wieder springen kann. Der Ladebalken steht unten in der Sprung-Anzeige" ] },
     { version: "65", titel: "Sticker, Rekord-Geist und Rückenwind", punkte: [
       "📒 Sticker-Album: 26 Sticker zum Sammeln, zum Beispiel für den ersten Salto, 10 km oder eine geschaffte Welt. Das Album öffnest du vorn in der Fahrzeugleiste",
       "👻 Rekord-Geist: Fährst du ein Level nochmal, fährt deine schnellste Fahrt als Geist mit. Bist du schneller, gibt es „Neue Bestzeit!“",
