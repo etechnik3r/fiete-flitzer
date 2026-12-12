@@ -9,29 +9,30 @@
    (gleich mit der ?v=NUMMER in index.html) – sonst liefert der Cache alt aus.
    ===========================================================================*/
 
-var VERSION = "v66";
+var VERSION = "v67";
 var CACHE_NAME = "fiete-flitzer-" + VERSION;
 
 var DATEIEN = [
   "./",
   "index.html",
-  "style.css?v=66",
-  "config.js?v=66",
-  "gelaende.js?v=66",
-  "physik.js?v=66",
-  "fahrt.js?v=66",
-  "roboter.js?v=66",
-  "startseite-szenen.js?v=66",
-  "geist.js?v=66",
-  "kinder.js?v=66",
-  "spielstand.js?v=66",
-  "requisiten.js?v=66",
-  "grafik.js?v=66",
-  "grafik-welt.js?v=66",
-  "klang.js?v=66",
-  "editor.js?v=66",
-  "netz.js?v=66",
-  "spiel.js?v=66",
+  "style.css?v=67",
+  "config.js?v=67",
+  "gelaende.js?v=67",
+  "physik.js?v=67",
+  "fahrt.js?v=67",
+  "roboter.js?v=67",
+  "startseite-szenen.js?v=67",
+  "geist.js?v=67",
+  "kinder.js?v=67",
+  "spielstand.js?v=67",
+  "requisiten.js?v=67",
+  "grafik.js?v=67",
+  "grafik-welt.js?v=67",
+  "feuerwerk.js?v=67",
+  "klang.js?v=67",
+  "editor.js?v=67",
+  "netz.js?v=67",
+  "spiel.js?v=67",
   "manifest.webmanifest",
   "icon-192.png",
   "icon-512.png",

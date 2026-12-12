@@ -1877,6 +1877,10 @@ var FF = globalThis.FF = globalThis.FF || {};
         ctx.beginPath(); ctx.arc(sx(K, t.x0 + (t.x1 - t.x0) * 0.35), sy(K, basis + t.H * 0.55), (t.x1 - t.x0) * 0.22 * K.s, 1.15 * Math.PI, 1.45 * Math.PI); ctx.stroke();
         continue;
       }
+      if (gel.welt.trampolinStil === "batterie" && FF.Feuerwerk) {   // Silvesterwelt: Feuerwerks-Batterie (feuerwerk.js)
+        FF.Feuerwerk.prototype.zeichneBatterie(ctx, K, t, basis, top, dt);
+        continue;
+      }
       if (gel.welt.trampolinStil === "matte") {                     // echtes Trampolin: Beine, Rahmen, blaue Matte
         ctx.strokeStyle = "#3a4152"; ctx.lineWidth = Math.max(2, 0.12 * K.s); ctx.lineCap = "round";
         ctx.beginPath();

@@ -3645,6 +3645,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     else {
       W.zeichneHimmel(ctx, K, welt, z, sz.himmelPerCss);
       if (welt.weihnachtsmann) W.zeichneWeihnachtshimmel(ctx, K, welt, z);       // Sterne, Weihnachtsmann mit Rentieren
+      if (sz.feuerwerk && welt.feuerwerk) sz.feuerwerk.zeichneFern(ctx, K);          // Silvesterwelt: fernes Feuerwerk über der Stadt
       W.zeichneWolken(ctx, K, welt, z);
       sz.wetter.zeichne(ctx, K, sz.dt, z, true);
       W.zeichneBerge(ctx, K, welt, z, gel);
@@ -3668,6 +3669,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (gel.objekte.length) W.zeichneObjekte(ctx, K, gel, b[2], b[3]);
     if (gel.spuk.length) W.zeichneSpuk(ctx, K, gel, f.fz.chassis.x, z);
     if (gel.katapulte.length) W.zeichneKatapulte(ctx, K, gel, f.zeit);
+    if (gel.startrampen.length && sz.feuerwerk) sz.feuerwerk.zeichneStartrampen(ctx, K, gel, f.zeit, z);
     if (gel.scheunen.length) W.zeichneScheunen(ctx, K, gel, "hinten");
     if (gel.roehren.length) W.zeichneRoehren(ctx, K, gel, welt, "hinten", z);
     if (gel.tore.length) W.zeichneTore(ctx, K, gel, z, b[2], b[3]);
@@ -3703,11 +3705,13 @@ var FF = globalThis.FF = globalThis.FF || {};
       K2.s = K.s * q; K2.x = ch.x - (ch.x - K.x) / q; K2.y = ch.y - (ch.y - K.y) / q;
       zeichneFahrzeug(ctx, K2, f.fz, f.def, sz.aussehen, z, sz.ausdruck);
     } else zeichneFahrzeug(ctx, K, f.fz, f.def, sz.aussehen, z, sz.ausdruck);
+    if (sz.feuerwerk && (f.fz.ritt > 0 || f.fz.schirm > 0)) sz.feuerwerk.zeichneAmAuto(ctx, K, f, z);   // Riesenrakete, Fallschirm
     if (gel.becken.length) W.zeichneBecken(ctx, K, gel, welt, "vorn", z);
     if (gel.roehren.length) W.zeichneRoehren(ctx, K, gel, welt, "vorn", z);
     if (gel.scheunen.length) W.zeichneScheunen(ctx, K, gel, "vorn");
     if (gel.zellen.length) W.zeichneZellen(ctx, K, gel, "vorn", b[2], b[3]);
     sz.partikel.zeichne(ctx, K);
+    if (sz.feuerwerk) sz.feuerwerk.zeichne(ctx, K);
     if (welt.nacht) W.zeichneNacht(ctx, K, f, sz);
     sz.wetter.zeichne(ctx, K, sz.dt, z, false);
     if (sz.kraefte) zeichneKraefte(ctx, K, f);

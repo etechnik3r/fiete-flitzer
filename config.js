@@ -1360,6 +1360,9 @@ FF.CONFIG = {
          eis      Glatteis (Weihnachtswelt, Version 56): Flecken auf ebenem Boden, auf denen die Reifen
                   nur noch faktor · Grip haben: { abstand [m], laenge: [min, max] [m], faktor, vonLevel }
          weihnachtsmann  true: Der Weihnachtsmann fliegt mit Rentieren im Hintergrund vorbei
+         feuerwerk       Silvesterwelt (Version 67): nach jeder Landung Raketen je Flugzeit, Münzen, Kette (fahrt.js)
+         himmelsrakete   Riesenraketen (Bau-Element gelaende.raketenstart): Ritt mit Lenken, danach Fallschirm
+         mitternacht     true: Turmuhren in der Kulisse laufen bis zum Ziel auf 0:00, im Ziel großes Feuerwerk
          tipp     [Text, vorgelesener Satz] beim Start eines Levels
        --------------------------------------------------------------------- */
     {
@@ -1977,6 +1980,56 @@ FF.CONFIG = {
                   abstandElemente: 28 },
       tankAbstand: 230, muenzAbstand: 22,
       level: [ { laenge: 800, seed: 3701 }, { laenge: 1060, seed: 3702 }, { laenge: 1320, seed: 3703 }, { laenge: 1580, seed: 3704 } ]
+    },
+    {
+      /* Silvesterwelt (Version 67): Silvesternacht im Stadtpark, die Turmuhr läuft auf Mitternacht zu.
+         Die Welt soll anders gefahren werden, nicht nur anders aussehen: Fliegen lohnt sich.
+           • Luftzeit-Feuerwerk (welt.feuerwerk, fahrt.js feuerwerkZuenden): Nach jedem Sprung steigen
+             entlang der Flugstrecke Raketen aus dem Boden, je länger der Flug, desto mehr. Jede Rakete
+             gibt Münzen. Wer kurz nach der Landung wieder abhebt, baut eine Kette auf (×2, ×3).
+             Bei Hoppla und Bruchlandung gibt es nur ein „Pfff“.
+           • Himmelsraketen (Bau-Element "raketenstart", fahrt.js rittSchritt): Eine Riesenrakete auf
+             einer Startrampe packt das Auto und trägt es schräg in den Himmel. Gas und Bremse lenken
+             (Nase hoch, Nase runter), die Rakete fliegt dorthin, wohin die Nase zeigt. Am Ende platzt
+             sie als großes Feuerwerk, ein Fallschirm bringt das Auto sanft herunter.
+           • Feuerwerks-Batterien: Trampoline im Stil "batterie", die beim Draufspringen losfeuern.
+           • Zum Ziel schlägt die Turmuhr zwölf: großes Abschlussfeuerwerk. */
+      id: "silvester", name: "Silvesterwelt", emoji: "🎆", hinweis: "Je länger du fliegst, desto größer das Feuerwerk – und Riesenraketen nehmen dich mit!",
+      schwerkraft: 9.81, grip: 0.95, rollwiderstand: 0.02, abprall: 0.06, luftdichte: 1.2,
+      farben: {
+        himmel: ["#070a24", "#2c2a5e"], berge: ["#262a58", "#191c40"],
+        boden: ["#3a3452", "#221e34"], oberflaeche: "#8fa6c6", kante: "#dfe9ff", punkte: "#4a4266",
+        fenster: "#ffd66a", wolken: "rgba(120,110,170,0.35)"
+      },
+      sonne: "mondsichel", wetter: "konfetti", wolkenStil: "wenige",
+      trampolinStil: "batterie",
+      feuerwerk: {
+        proSekunde: 2.8,         // Raketen je Sekunde Flugzeit (gemessen ab 0,5 s, höchstens max)
+        abLuftzeit: 0.5, max: 16,
+        muenzen: 2,              // je Rakete, mal Kette
+        ketteFenster: 1.6,       // so lange [s] nach der Landung zählt ein neuer Sprung zur Kette
+        ketteMax: 3,
+        saltoRaketen: 3          // Extra-Raketen je Salto (Herz, Stern, Goldregen)
+      },
+      himmelsrakete: {
+        dauer: 2.1, tempo: 12,   // so lange [s] und so schnell [m/s] trägt die Rakete
+        winkel: 30,              // Schubrichtung [°] über der Längsachse des Autos
+        anpassen: 4,             // so schnell [1/s] folgt das Tempo der Schubrichtung
+        maxHoehe: 19,            // höher über dem Boden steigt sie nicht
+        sinken: 3.6              // Fallschirm: höchstens so schnell [m/s] nach unten
+      },
+      mitternacht: true,         // Turmuhr in der Kulisse zählt bis zum Ziel auf 0:00
+      tipp: ["🎆 Spring weit! Nach jedem Sprung zündet ein Feuerwerk – je länger du fliegst, desto mehr Raketen. Fahr in die Riesenrakete, dann nimmt sie dich mit!", "Frohes neues Jahr! Spring weit, dann gibt es ein Feuerwerk!"],
+      deko: ["@tanne:3.0", "@batterie:0.7", "@schwein:0.8", "@laterne:2.4", "@rakete:1.3", "@kleeblatt:0.7", "@tanne:2.4", "@batterie:0.9", "🐞:0.45",
+             "@rakete:1.0", "@laubbaum:3.2", "@laterne:2.2", "🍀:0.5", "@schwein:0.6"],
+      beiwerk: ["@kleeblatt:0.35", "@gras:0.4"], kulisse: ["silvesterstadt", "silvesterstadt", "wald"],
+      gelaende: { amp: 7.5, welle: 40, holperAmp: 0.15, holperWelle: 7, trend: 0.02,
+                  maxAuf: 30, maxAb: 42, schanzen: 1.6, buckel: 0.5, steil: 0.6, taeler: 0.8, berg: 0.6, sprung: 1.5, wellen: 1.0, klippe: 0.4, rampe: 0.8, kuppe: 0.6, stufe: 0.4,
+                  trampolin: 0.8, raketenstart: 0.6, wildBasis: 0.35,
+                  abwechselnd: ["raketenstart", "trampolin"], abwechselndJedes: 4,   // spätestens jedes 4. Element eine Riesenrakete oder Batterie
+                  abstandElemente: 24 },
+      tankAbstand: 240, muenzAbstand: 22,
+      level: [ { laenge: 820, seed: 3801 }, { laenge: 1080, seed: 3802 }, { laenge: 1340, seed: 3803 }, { laenge: 1600, seed: 3804 } ]
     }
   ],
 
@@ -2038,10 +2091,10 @@ FF.CONFIG = {
     { id: "drei148",     gruppe: "level", emoji: "✨", name: "Perfektionist",   wie: "148 Level mit 3 Sternen",        art: "sterne3", ab: 148 },
     { id: "welten5",     gruppe: "level", emoji: "🗺️", name: "Entdecker",       wie: "5 Welten geschafft (Level 3)",   art: "welten", ab: 5 },
     { id: "welten15",    gruppe: "level", emoji: "🧭", name: "Weltenbummler",   wie: "15 Welten geschafft",            art: "welten", ab: 15 },
-    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 37 Welten geschafft",       art: "welten", ab: 37 },
+    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 38 Welten geschafft",       art: "welten", ab: 38 },
     { id: "profi3",      gruppe: "level", emoji: "🔥", name: "Profi",           wie: "3 Profi-Level geschafft",        art: "profi", ab: 3 },
     { id: "profi15",     gruppe: "level", emoji: "☄️", name: "Superprofi",      wie: "15 Profi-Level geschafft",       art: "profi", ab: 15 },
-    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 37 Profi-Level",            art: "profi", ab: 37 },
+    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 38 Profi-Level",            art: "profi", ab: 38 },
     { id: "autos5",      gruppe: "garage", emoji: "🚜", name: "Fuhrpark",        wie: "5 Fahrzeuge in der Garage",      art: "fahrzeuge", ab: 5 },
     { id: "autos15",     gruppe: "garage", emoji: "🚌", name: "Autohaus",        wie: "15 Fahrzeuge in der Garage",     art: "fahrzeuge", ab: 15 },
     { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 26 Fahrzeuge",              art: "fahrzeuge", ab: 26 },
@@ -2057,6 +2110,12 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "67", titel: "Die Silvesterwelt", punkte: [
+      "🎆 Neue Welt Silvesterwelt hinter der Weihnachtswelt: Silvesternacht im Stadtpark, über der Stadt knallt schon das Feuerwerk, und die Turmuhr läuft auf Mitternacht zu",
+      "🎇 Nach jedem Sprung zündet ein Feuerwerk aus dem Boden: Je länger du fliegst, desto mehr Raketen, und jede gibt Münzen. Saltos bringen Herzen und Sterne an den Himmel",
+      "🔗 Springst du gleich nach der Landung wieder ab, wird es eine Kette: doppelt und dreifach so viele Münzen. Nach einer Bruchlandung gibt es nur Blindgänger",
+      "🚀 Riesenraketen nehmen dich mit in den Himmel. Mit Gas und Bremse lenkst du, oben platzt die Rakete, und du schwebst am Fallschirm herunter",
+      "🎁 Feuerwerks-Batterien schießen dich hoch und feuern eine Salve ab. Im Ziel schlägt die Uhr zwölf: großes Feuerwerk" ] },
     { version: "66", titel: "Sticker mit Fortschritt, Mech mit Ladezeit", punkte: [
       "📒 40 Sticker in drei Stufen, viel schwerer als vorher. Jeder zeigt einen Balken, wie weit du bist; erst wenn er voll ist, wird er eingeklebt",
       "📒 Das Album findest du jetzt oben über den Welten, mit dem Sticker, der als Nächstes dran ist",

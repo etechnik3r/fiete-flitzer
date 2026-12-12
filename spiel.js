@@ -202,6 +202,12 @@
   var aufnahme = null, geist = null;   // Aufzeichnung (1. Fahrt) bzw. Geist (2. Fahrt)
   var kamera = { x: 0, y: 0, s: 40, b: 0, h: 0, ankerX: 0.42, ankerY: 0.56, zoom: 1 };
   var partikel = new FF.Grafik.Partikel(), texte = [], wetter = new FF.Grafik.Wetter();
+  // Silvesterwelt (Version 67): Feuerwerk mit eigenem Funken-Speicher (feuerwerk.js); Knall und Pfeifen
+  // kommen von dort, damit sie genau beim Platzen und Starten erklingen
+  var feuerwerk = new FF.Feuerwerk();
+  feuerwerk.beiKnall = function (staerke) { FF.Klang.spiele("knall", staerke); };
+  feuerwerk.beiStart = function (blind) { FF.Klang.spiele(blind ? "pfff" : "pfeifen"); };
+  feuerwerk.beiKnister = function () { FF.Klang.spiele("knistern"); };
   var zeit = 0, letzteZeit = 0;
   var ausdruck = "normal", ausdruckBis = 0;
   var spruchBis = 0;               // bis dahin läuft ein wichtiger gesprochener Hinweis (nicht überreden)
@@ -1123,6 +1129,14 @@
           break;
         case "boing":                    // Hüpfpilz
           var tStil = fahrt.welt.trampolinStil;
+          if (tStil === "batterie") {                     // Silvesterwelt: die Batterie feuert eine Salve
+            FF.Klang.spiele("boing");
+            feuerwerk.salve(e.x, e.y, kamera, 6);
+            schwebeText(e.x, e.y + 2.2, "Wumms! 🎇", "#ffd23f", true);
+            setzeAusdruck("freude", 2.5);
+            if (ersteMale("tipp-batterie", 2)) { tipp("🎇 Die Batterie schießt dich hoch – und feuert eine Salve ab! Lange fliegen gibt ein großes Feuerwerk.", 4500, "Wumms!"); spruchBis = zeit + 3; }
+            break;
+          }
           if (tStil === "taste") {                        // Datenwelt: Enter-Knopf
             FF.Klang.spiele("enter");
             schwebeText(e.x, e.y + 2.2, "Enter! ⏎", "#9ff6ff", true);
@@ -1201,6 +1215,36 @@
           FF.Klang.spiele("eis");
           schwebeText(e.x, e.y + 2, "Glatteis! 🧊", "#cdeeff", true);
           if (ersteMale("tipp-eis", 3)) { tipp("🧊 Glatteis! Hier greifen die Reifen kaum – nicht bremsen und kein wildes Gas, einfach durchrutschen!", 4500, "Glatteis! Nicht bremsen!"); spruchBis = zeit + 3; }
+          break;
+        case "feuerwerk":                // Silvesterwelt: nach der Landung steigen Raketen auf
+          feuerwerk.landung(e, fahrt.gelaende, kamera, ch.vx);
+          if (e.blind) {
+            schwebeText(ch.x, ch.y + 1.8, "Pfff … 💨", "#c9d2ff", true);
+            if (ersteMale("tipp-blindgaenger", 2)) { tipp("💨 Nach einer Bruchlandung gibt es nur Blindgänger. Lande gerade, dann knallt es richtig!", 4500); }
+            break;
+          }
+          bonusText("🎆 +" + e.bonus + (e.kette > 1 ? " ×" + e.kette : ""), e.kette > 1 ? "#ff9ad5" : "#ffd23f");
+          if (e.kette > 1) schwebeText(ch.x + 1, ch.y + 3.4, "Kette ×" + e.kette + "! 🔗", "#ff9ad5", true);
+          if (e.kette > 1 && zeit > spruchBis && ersteMale("sag-kette", 3)) { FF.Klang.sprich("Kette! Gleich nochmal springen!"); spruchBis = zeit + 2; }
+          if (e.n >= 6 && ersteMale("tipp-feuerwerk", 2)) {
+            tipp("🎆 Je länger du fliegst, desto mehr Raketen! Spring gleich nach der Landung wieder ab, dann wird es eine Kette: doppelt und dreifach!", 5200, "Toll! Je länger du fliegst, desto größer das Feuerwerk!");
+            spruchBis = zeit + 3;
+          }
+          break;
+        case "zuendung":                 // Silvesterwelt: die Riesenrakete packt das Auto
+          FF.Klang.spiele("zuendung");
+          schwebeText(e.x + 1, e.y + 3.2, "3, 2, 1 … Zündung! 🚀", "#ffe27a", true);
+          setzeAusdruck("staunen", 1.2);
+          if (ersteMale("tipp-himmelsrakete", 3)) { tipp("🚀 Die Rakete trägt dich in den Himmel! Mit GAS lenkst du nach oben, mit BREMSE nach unten – hol dir die Münzen!", 5200, "Die Rakete nimmt dich mit! Lenk mit Gas und Bremse!"); spruchBis = zeit + 3; }
+          break;
+        case "rittEnde":                 // … platzt als großes Feuerwerk, der Fallschirm geht auf
+          feuerwerk.platzen(e.x + 1, e.y + 3.5, "riese", undefined, 1.1);
+          FF.Klang.spiele("knall", 1);
+          if (e.schirm) {
+            FF.Klang.spiele("schirm");
+            schwebeText(e.x, e.y + 2.5, "Fallschirm! 🪂", "#ffffff", true);
+            setzeAusdruck("freude", 3);
+          }
           break;
         case "katapultBereit":           // im Katapult eingefangen
           FF.Klang.spiele("spannen");
@@ -1383,11 +1427,26 @@
           break;
         case "meilenstein":
           FF.Klang.spiele("meilenstein");
+          if (fahrt.welt.mitternacht) {                 // Silvesterwelt im Endlos-Modus: alle 500 m ist Mitternacht
+            feuerwerk.finale(ch.x, fahrt.gelaende, kamera, 14);
+            FF.Klang.spiele("glocken");
+            meldung("Mitternacht! " + e.meter + " m 🎆");
+            bonusText("🎆 +" + e.bonus, "#ffd23f");
+            break;
+          }
           meldung(e.meter + " m! 🎉");
           bonusText("🎉 +" + e.bonus, "#ffd23f");
           break;
         case "ziel":
           FF.Klang.spiele("ziel");
+          if (fahrt.welt.mitternacht) {                 // Silvesterwelt: die Turmuhr schlägt zwölf
+            feuerwerk.finale(ch.x, fahrt.gelaende, kamera, 24);
+            FF.Klang.spiele("glocken");
+            meldung("Frohes neues Jahr! 🎆");
+            setzeAusdruck("freude", 5);
+            FF.Klang.sprich("Frohes neues Jahr! Du bist im Ziel!");
+            break;
+          }
           meldung("Ziel! 🏁");
           setzeAusdruck("freude", 5);
           konfettiWelt(ch.x + 2, ch.y + 3, 50);
@@ -1513,7 +1572,7 @@
       geist = { obj: new FF.Geist.Geist(online.fern, fahrt.gelaende, { vorhersage: online.vorhersage }), kind: null, fremd: gi, fz: online.fern.info.fahrzeugId,
                 name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
-    partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false;
+    partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false; feuerwerk.leeren();
     aufloesungNeuMessen();                   // der Start (Gelände bauen, Bilder malen) zählt nicht mit
     tippsLeeren();
     wetter.setze(fahrt.welt.wetter, kamera);
@@ -3728,13 +3787,15 @@
     if (w.datenstrom) m.push("💾 Datenströme");
     if (g.looping) m.push("🎢 Loopings");
     if (g.luecke) m.push("🕳️ Abgründe");
-    if (g.trampolin) m.push(w.trampolinStil === "matte" ? "🤸 Trampoline" : w.trampolinStil === "schleim" ? "🟩 Wackelschleim" : w.trampolinStil === "taste" ? "⏎ Enter-Knöpfe" : "🍄 Hüpfpilze");
+    if (g.trampolin) m.push(w.trampolinStil === "matte" ? "🤸 Trampoline" : w.trampolinStil === "schleim" ? "🟩 Wackelschleim" : w.trampolinStil === "taste" ? "⏎ Enter-Knöpfe" : w.trampolinStil === "batterie" ? "🎇 Feuerwerks-Batterien" : "🍄 Hüpfpilze");
     if (g.band && !w.schleimbach && !w.datenstrom) m.push("⏩ Förderbänder");
     if (g.schwebe) m.push("✨ Schwebe-Säulen");
     if (g.katapult) m.push("🎯 Katapulte");
     if (w.objekte) m.push(w.objekte.art === "glas" ? "💎 Glas zerspringt" : w.objekte.art === "lebkuchen" ? "🍪 Lebkuchenhäuser" : "🧱 Bausteine fliegen");
     if (w.eis) m.push("🧊 Glatteis");
     if (w.weihnachtsmann) m.push("🎅 Weihnachtsmann");
+    if (w.feuerwerk) m.push("🎆 Feuerwerk nach jedem Sprung");
+    if (g.raketenstart) m.push("🚀 Riesenraketen");
     if (w.objekte && w.objekte.saeule) m.push("🏛️ Säulen");
     if (w.wasser && w.wasser.schlamm) { m.splice(m.indexOf("💧 Pfützen"), 1, w.wasser.schleim ? "🫠 klebriger Schleim" : "🐷 Matsch"); }
     if (g.scheune) m.push("🛖 Scheunen mit Stroh");
@@ -3970,7 +4031,7 @@
   function showAufbuehne(n) {
     show.aktiv = n;
     fahrt = n.fahrt;
-    partikel.liste.length = 0; texte.length = 0;
+    partikel.liste.length = 0; texte.length = 0; feuerwerk.leeren();
     kopfLage = fahrt.kopf ? 1 : 0; schleimFaelle = []; schleimTakt = 2;
     ausdruck = "normal"; ausdruckBis = 0;
     wetter.setze(fahrt.welt.wetter, kamera);
@@ -4000,7 +4061,7 @@
     if (show.aktiv && fahrt === show.aktiv.fahrt) fahrt = null;
     var hatteDpr = show.dprMax;
     show = null;
-    partikel.liste.length = 0; texte.length = 0;
+    partikel.liste.length = 0; texte.length = 0; feuerwerk.leeren();
     $("nacht-ebene").style.display = "none";
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvas.style.background = ""; himmelWelt = null;
@@ -4237,6 +4298,7 @@
      Partikel, Schwebetexte und das Umklappen der Kopfüberwelt laufen mit dt weiter. */
   function szeneZeichnen(dt, aussehen, geistInfo, kraefte, instrumente) {
     partikel.aktualisiere(dt, fahrt.welt.schwerkraft);
+    feuerwerk.aktualisiere(dt, kamera, fahrt);
     texteAktualisieren(dt);
     kopfLage += ((fahrt.kopf ? 1 : 0) - kopfLage) * Math.min(1, dt * 3.2);
     if (Math.abs(kopfLage - (fahrt.kopf ? 1 : 0)) < 0.002) kopfLage = fahrt.kopf ? 1 : 0;
@@ -4250,7 +4312,7 @@
     if (rv) { kamera.x += rv.x / kamera.s; kamera.y += rv.y / kamera.s; }   // nur fürs Bild, die Nachführung bleibt ungestört
     FF.Grafik.zeichneSzene(ctx, {
       fahrt: fahrt, kamera: kamera, zeit: zeit, dt: dt, dpr: DPR, himmelPerCss: true, kopf: kf,
-      partikel: partikel, texte: texte, wetter: wetter,
+      partikel: partikel, texte: texte, wetter: wetter, feuerwerk: feuerwerk,
       aussehen: aussehen, ausdruck: ausdruck, geist: geistInfo,
       kraefte: kraefte, instrumente: instrumente,
       nachtEbene: fahrt.welt.nacht ? $("nacht-ebene") : null

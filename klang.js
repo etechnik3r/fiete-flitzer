@@ -1066,6 +1066,34 @@ var FF = globalThis.FF = globalThis.FF || {};
         for (var ki = 0; ki < 6; ki++) ton(380 + ((ki * 137) % 500), ki * 0.045, 0.04, "square", 0.045);
         ton(120, 0, 0.18, "sine", 0.2, 60);
         break;
+      // Silvesterwelt (Version 67). Knall bewusst gedämpft (Tiefpass, kurzer Wumms statt Peitschenknall),
+      // es knallt oft und Kinder spielen mit Kopfhörern
+      case "knall":                    // Bombe platzt: dumpfer Wumms und Rauschen, wert = Größe 0 … 1
+        var wk = wert === undefined ? 0.6 : wert;
+        ton(85, 0, 0.4, "sine", 0.16 + 0.12 * wk, 40); rauschen(0, 0.45, 0.08 + 0.08 * wk, 800 + 700 * wk); rauschen(0.02, 0.22, 0.04, 4200);
+        break;
+      case "pfeifen":                  // Rakete steigt: Zischen und ein steigender Pfeifton
+        rauschen(0, 0.4, 0.035, 3200); ton(700 + Math.random() * 300, 0, 0.75, "sine", 0.03, 2200 + Math.random() * 600);
+        break;
+      case "pfff":                     // Blindgänger
+        rauschen(0, 0.45, 0.07, 1600); ton(480, 0, 0.4, "sine", 0.03, 150);
+        break;
+      case "knistern":                 // Knistersterne: viele winzige Knackser
+        for (var kn = 0; kn < 16; kn++) rauschen(kn * 0.03 + ((kn * 37) % 11) * 0.004, 0.02, 0.05, 7000);
+        break;
+      case "zuendung":                 // Riesenrakete: Lunte zischt, dann faucht der Treibsatz los
+        rauschen(0, 0.25, 0.06, 5200); rauschen(0.22, 0.5, 0.2, 800); rauschen(0.6, 0.5, 0.14, 650);
+        ton(120, 0.22, 1.0, "sawtooth", 0.05, 60); ton(500, 0.22, 1.1, "sine", 0.03, 1600);
+        break;
+      case "schirm":                   // Fallschirm geht auf: Plopp und Flattern
+        ton(320, 0, 0.09, "triangle", 0.08, 640); rauschen(0, 0.3, 0.08, 2500);
+        break;
+      case "glocken":                  // Turmuhr schlägt zwölf
+        for (var gk = 0; gk < 12; gk++) {
+          var tg = gk * 0.32;
+          ton(392, tg, 1.1, "sine", 0.1); ton(196, tg, 1.2, "sine", 0.05); ton(392 * 2.76, tg, 0.5, "sine", 0.03); ton(392 * 5.4, tg, 0.25, "sine", 0.015);
+        }
+        break;
       case "eis":                      // Glatteis: hohes, glasiges Schlittern
         rauschen(0, 0.4, 0.14, 6500); ton(2300, 0, 0.35, "sine", 0.04, 3200); ton(3100, 0.05, 0.25, "triangle", 0.025, 2400);
         break;

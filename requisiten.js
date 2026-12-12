@@ -1044,6 +1044,31 @@
       f = ["#ffd23f", "#ff7ab8", "#4fc3ff", "#8fe08a"][Math.floor(R() * 4)]; band = band === "#ffffff" ? "#e8453c" : "#ffffff";
       kasten(u * 0.14, -u * 0.26, u * 0.32, u * 0.26);
     } },
+    // Silvesterwelt (Version 67): Feuerwerks-Batterie (Kiste mit Rohren) und Rakete auf ihrem Stab
+    batterie: { breite: 0.8, sinken: 0, male: function (g, u, R) {
+      var f = ["#e8312f", "#3f6dff", "#2fa84f", "#a05cff"][Math.floor(R() * 4)], b = u * 0.36, h = u * 0.36, n = 3 + Math.floor(R() * 2);
+      var gv = g.createLinearGradient(-b, 0, b, 0); gv.addColorStop(0, hell(f, 0.15)); gv.addColorStop(1, dunkel(f, 0.3));
+      g.fillStyle = gv; g.fillRect(-b, -h, 2 * b, h);
+      g.fillStyle = "#ffd23f"; g.fillRect(-b, -h * 0.62, 2 * b, h * 0.14);                       // Banderole
+      g.fillStyle = "#ffffff"; g.font = Math.round(h * 0.38) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("★", 0, -h * 0.28);
+      g.fillStyle = "#2a1f3a";                                                                    // Rohröffnungen oben
+      for (var i = 0; i < n; i++) { g.beginPath(); g.ellipse(-b + (i + 0.5) * 2 * b / n, -h, b / n * 0.7, h * 0.07, 0, 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.02); g.strokeRect(-b, -h, 2 * b, h);
+      g.strokeStyle = "#3b2a1a"; g.beginPath(); g.moveTo(b, -h * 0.2); g.quadraticCurveTo(b * 1.4, -h * 0.1, b * 1.3, 0); g.stroke();   // Lunte
+    } },
+    rakete: { breite: 0.35, sinken: 0, male: function (g, u, R) {
+      var f = ["#e8312f", "#3f8cff", "#ffd23f", "#2fb36a", "#ff7ab8"][Math.floor(R() * 5)], r = u * 0.07, l = u * 0.34, schief = (R() - 0.5) * 0.16;
+      g.rotate(schief);
+      g.strokeStyle = "#a07a4a"; g.lineWidth = Math.max(1, u * 0.025);                           // Holzstab im Boden
+      g.beginPath(); g.moveTo(r * 0.6, 0); g.lineTo(r * 0.6, -u * 0.62); g.stroke();
+      var y0 = -u * 0.6, gv = g.createLinearGradient(-r, 0, r, 0); gv.addColorStop(0, hell(f, 0.25)); gv.addColorStop(1, dunkel(f, 0.25));
+      g.fillStyle = gv; g.fillRect(-r, y0 - l, 2 * r, l);
+      g.fillStyle = "#ffffff"; g.fillRect(-r, y0 - l * 0.55, 2 * r, l * 0.12);
+      g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(-r, y0 - l); g.lineTo(0, y0 - l - r * 2.4); g.lineTo(r, y0 - l); g.closePath(); g.fill();   // Spitze
+      g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.015); g.strokeRect(-r, y0 - l, 2 * r, l);
+      g.strokeStyle = "#3b2a1a"; g.beginPath(); g.moveTo(0, y0); g.lineTo(-r * 0.3, y0 + u * 0.06); g.stroke();   // Lunte
+    } },
     lebkuchenmann: { breite: 0.6, sinken: 0, male: function (g, u, R) {
       var f = "#b9763a", zg = "#ffffff", winkt = R() < 0.6;
       g.fillStyle = f; g.strokeStyle = dunkel(f, 0.35); g.lineWidth = Math.max(1, u * 0.025); g.lineJoin = "round";

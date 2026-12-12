@@ -197,6 +197,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.federLadung = 0; this.federZeit = 0; this.federSperre = 0;
     this.imWasser = false; this.letztesPlatsch = -9;
     this.aufEis = 0;               // Weihnachtswelt: Zeitpunkt, zu dem zuletzt ein Rad auf Glatteis war (0 = nicht auf Eis)
+    this.ritt = null;              // Silvesterwelt: Riesenrakete trägt das Auto {sr, t, geplatzt}
+    this.schirm = false;           // … danach Fallschirm bis zur Landung
+    this.kette = 0; this.letzteLandung = -9; this.raketenGezuendet = 0;   // Luftzeit-Feuerwerk
     this.imBecken = null;          // Chemiewelt: Behälter, in dessen Flüssigkeit das Auto gerade steckt
     this.windZone = 0; this.letzterWind = -99;
     this.roehre = null;            // Röhrenwelt: gerade in einer Röhre unterwegs {R, s, v, …}
@@ -577,6 +580,9 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
     fz.umhang = this.umhangZeit;                // für die Grafik: großer Umhang
+    if (this.ritt || this.schirm) this.rittSchritt(h);
+    fz.ritt = this.ritt && !this.ritt.geplatzt ? this.ritt.t / this.welt.himmelsrakete.dauer : 0;   // für die Grafik
+    fz.schirm = this.schirm ? Math.min(1, (fz.schirm || 0) + h * 2.5) : 0;
     if (this.federZeit > 0) this.federZeit = Math.max(0, this.federZeit - h);
     if (this.federSperre > 0) this.federSperre = Math.max(0, this.federSperre - h);
     fz.duese = this.boostZeit;                  // für die Grafik: Düsen und Flammen
@@ -619,6 +625,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         }
       }
     }
+    if (this.gelaende.startrampen.length && this.zustand === "fahrt" && !this.ritt) this.pruefeStartrampen();
     if (this.gelaende.scheunen.length) this.pruefeScheunen();
     if (this.gelaende.roehren.length && this.zustand === "fahrt") this.pruefeRoehren();
     if (this.gelaende.portale.length && this.zustand === "fahrt") this.pruefePortale();
@@ -633,8 +640,9 @@ var FF = globalThis.FF = globalThis.FF || {};
       this.schwebt = leicht;
     }
 
-    // Tankverbrauch: Leerlauf + Gasstellung + abgegebene Leistung
-    if (this.zustand === "fahrt" && this.tank > 0) {
+    // Tankverbrauch: Leerlauf + Gasstellung + abgegebene Leistung. Auf der Riesenrakete und am
+    // Fallschirm (Silvesterwelt) nichts: Dort trägt die Rakete, Gas und Bremse lenken nur.
+    if (this.zustand === "fahrt" && this.tank > 0 && !this.ritt && !this.schirm) {
       var gasWirk = this.gas + (this.rueckwaerts ? 0.6 * this.bremse : 0);
       var pAnteil = Math.min(1, st.leistung / this.leistungMax);
       var L = w.leerlauf !== undefined ? w.leerlauf : Rg.leerlaufAnteil;
@@ -1112,6 +1120,61 @@ var FF = globalThis.FF = globalThis.FF || {};
     fz.raeder.forEach(function (R) { R.k.vx += ax * h; R.k.vy += ay * h; });
   };
 
+  /* Silvesterwelt: Riesenrakete. Fährt das Auto über die Startrampe, packt die Rakete es und
+     zündet. Einmal je Rakete. */
+  Fahrt.prototype.pruefeStartrampen = function () {
+    var SR = this.gelaende.startrampen, C = this.fz.chassis, st = this.fz.status;
+    for (var i = 0; i < SR.length; i++) {
+      var sr = SR[i];
+      if (sr.benutzt || C.x < sr.x - 0.8 || C.x > sr.x + 2.2 || st.radKontakte === 0 || st.vorwaerts < -0.5) continue;
+      sr.benutzt = true; sr.start = this.zeit;
+      this.ritt = { sr: sr, t: 0, geplatzt: false };
+      this.schirm = false;
+      FF.Physik.stoss(this.fz, 0, 3);                       // abheben, sonst schleift sie erst über den Boden
+      this.melde("zuendung", { x: sr.x, y: this.gelaende.hoeheBei(sr.x) });
+      return;
+    }
+  };
+
+  /* Ritt auf der Riesenrakete: Die Rakete zieht das Auto mit festem Tempo in die Richtung, in die
+     sie zeigt (Längsachse + winkel). Weil Gas und Bremse in der Luft die Nase drehen, lenkt man
+     damit. Geregelt wird das Tempo (Anpassung mit „anpassen“ [1/s], die Schwerkraft wird
+     ausgeglichen), sonst würde sie mit jedem Fahrzeug anders fliegen. Über maxHoehe steigt sie
+     nicht weiter. Nach „dauer“ platzt sie (großes Feuerwerk) und ein Fallschirm öffnet sich: Er
+     begrenzt das Sinken, bremst auf höchstens 7 m/s nach vorn und richtet das Auto sanft gerade,
+     solange man nichts drückt. Am Boden ist der Schirm wieder weg. */
+  Fahrt.prototype.rittSchritt = function (h) {
+    var HR = this.welt.himmelsrakete, fz = this.fz, C = fz.chassis, st = fz.status, gel = this.gelaende;
+    var g = this.welt.schwerkraft, R = this.ritt;
+    if (this.zustand !== "fahrt") { this.ritt = null; this.schirm = false; return; }
+    if (R && !R.geplatzt) {
+      R.t += h;
+      var amBoden = st.radKontakte > 0 || st.huellKontakt || st.kopfKontakt;
+      if (R.t >= HR.dauer || (amBoden && R.t > 0.6)) {
+        R.geplatzt = true; this.ritt = null;
+        this.schirm = !amBoden;
+        this.melde("rittEnde", { x: C.x, y: C.y, schirm: this.schirm });
+        return;
+      }
+      var a = C.a + HR.winkel * Math.PI / 180, vx = Math.cos(a) * HR.tempo, vy = Math.sin(a) * HR.tempo;
+      var frei = C.y - gel.hoeheBei(C.x);
+      if (frei > HR.maxHoehe && vy > 0) vy *= Math.max(0, 1 - (frei - HR.maxHoehe));
+      var k = Math.min(1, HR.anpassen * h);
+      FF.Physik.stoss(fz, (vx - C.vx) * k, (vy - C.vy) * k + g * h);
+      if (this.gas < 0.05 && this.bremse < 0.05) C.w -= C.w * Math.min(1, 2 * h);   // ohne Lenken: ruhig fliegen
+      return;
+    }
+    if (!this.schirm) return;
+    if (st.radKontakte > 0 || st.huellKontakt || st.kopfKontakt) { this.schirm = false; return; }
+    var dvy = C.vy < -HR.sinken ? Math.min(-HR.sinken - C.vy, 2.2 * g * h) : 0;
+    var dvx = C.vx > 7 ? -(C.vx - 7) * Math.min(1, 1.2 * h) : 0;
+    if (dvx || dvy) FF.Physik.stoss(fz, dvx, dvy);
+    if (this.gas < 0.05 && this.bremse < 0.05) {
+      var ziel = Math.atan(gel.steigungBei(C.x + C.vx * 0.5));
+      C.w += (-3 * normWinkel(C.a - ziel) - C.w) * Math.min(1, 3 * h);
+    }
+  };
+
   /* Katapult: Das Auto liegt in der Schale (Lage fest, Nase leicht hoch). Gas drücken
      (neu drücken – wer schon Gas hält, lässt kurz los) schleudert es los; spätestens
      nach 4 s geht es von selbst, damit niemand hängen bleibt. */
@@ -1395,7 +1458,8 @@ var FF = globalThis.FF = globalThis.FF || {};
         // Bezug: der Hang unter dem hintersten Rad – das verlässt die Schanze zuletzt
         var xHinten = Infinity;
         this.fz.raeder.forEach(function (R) { xHinten = Math.min(xHinten, R.k.x); });
-        this.flug = { zeit: 0, drehung: 0, boden0: Math.atan(gel.steigungBei(xHinten - 0.3)), ruhig: 0, nach: 0 };
+        this.flug = { zeit: 0, drehung: 0, boden0: Math.atan(gel.steigungBei(xHinten - 0.3)), ruhig: 0, nach: 0, x0: C.x };
+        if (this.welt.feuerwerk) this.flug.kette = this.zeit - this.letzteLandung < this.welt.feuerwerk.ketteFenster ? Math.min(this.welt.feuerwerk.ketteMax, this.kette + 1) : 1;
       }
       this.luftZeit += h;
       this.flug.zeit += h; this.flug.drehung += C.w * h; this.flug.ruhig = 0; this.flug.nach = 0;
@@ -1408,6 +1472,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (this.luftZeit > 0.3) this.melde("landung", { staerke: Math.min(1, this.luftZeit / 1.5) });
       // Bruchlandung: viel zu schief zum Hang aufgekommen (nicht im Behälter: dort landet man weich)
       if (this.bruchAn && this.zustand === "fahrt" && this.luftZeit > 0.45 && !this.imBecken && Math.abs(schief) > ((this.schw.bruchWinkel || 90) + (this.werte.bruchExtra || 0)) * Math.PI / 180) {
+        if (this.welt.feuerwerk) this.feuerwerkZuenden(this.flug, 0, false);
         this.luftZeit = 0; this.luftDrehung = 0; this.flug = null;
         this.melde("bruch", { nase: schief > 0 ? "hoch" : "tief" });
         this.starteHilfe();
@@ -1423,7 +1488,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     F.ruhig = aufrecht ? F.ruhig + h : 0;
     if (F.ruhig < 0.1 && F.nach < 1.5) return;          // noch nicht entschieden (Abpraller, Aufsetzen)
     this.flug = null; this.luftDrehung = 0;
-    if (!aufrecht || this.zustand !== "fahrt") return;  // auf Dach oder Seite gelandet: kein Salto
+    if (!aufrecht || this.zustand !== "fahrt") {        // auf Dach oder Seite gelandet: kein Salto
+      if (this.welt.feuerwerk && this.zustand === "fahrt") this.feuerwerkZuenden(F, 0, false);
+      return;
+    }
     var relativ = F.drehung - (Math.atan(gel.steigungBei(C.x)) - F.boden0);
     var n = Math.floor((Math.abs(relativ) + 0.8) / ZWEI_PI);
     if (n >= 1) {
@@ -1439,7 +1507,30 @@ var FF = globalThis.FF = globalThis.FF || {};
       this.bonus += lb;
       this.melde("luftsprung", { zeit: F.zeit, bonus: lb });
     }
-    this.landungBewerten(F, tWirk);
+    var perfekt = this.landungBewerten(F, tWirk);
+    if (this.welt.feuerwerk) this.feuerwerkZuenden(F, n, true, tWirk, perfekt);
+  };
+
+  /* Silvesterwelt: Luftzeit-Feuerwerk. Nach der Landung steigen entlang der Flugstrecke Raketen
+     auf, je länger der Flug, desto mehr; Saltos bringen Extra-Raketen. Die Münzen werden hier
+     sofort gutgeschrieben (Geisterrennen bleibt fair), die Raketen malt spiel.js. Wer kurz nach
+     der Landung wieder abhebt, verlängert die Kette (F.kette) und bekommt ein Vielfaches.
+     Bruchlandung oder Landung auf dem Dach: Blindgänger, keine Münzen, Kette vorbei. */
+  Fahrt.prototype.feuerwerkZuenden = function (F, salti, gut, tWirk, perfekt) {
+    var FW = this.welt.feuerwerk, C = this.fz.chassis;
+    if (!F) return;
+    if (tWirk === undefined) tWirk = F.zeit * Math.sqrt(this.welt.schwerkraft / 9.81);
+    if (tWirk < FW.abLuftzeit) { if (gut) { this.letzteLandung = this.zeit; this.kette = Math.max(1, F.kette || 1); } return; }
+    var n = Math.min(FW.max, 1 + Math.floor((tWirk - FW.abLuftzeit) * FW.proSekunde));
+    if (!gut) {
+      this.kette = 0; this.letzteLandung = -9;
+      this.melde("feuerwerk", { x0: F.x0, x1: C.x, n: Math.min(4, n), salti: 0, kette: 0, bonus: 0, blind: true });
+      return;
+    }
+    var kette = F.kette || 1, extra = salti * FW.saltoRaketen, b = (n + extra) * FW.muenzen * kette;
+    this.kette = kette; this.letzteLandung = this.zeit;
+    this.bonus += b; this.raketenGezuendet += n + extra;
+    this.melde("feuerwerk", { x0: F.x0, x1: C.x, n: n, salti: extra, kette: kette, bonus: b, perfekt: !!perfekt });
   };
 
   /* Saubere Landung (seit Version 65): Lage zum Hang beim ersten Aufsetzen. Pogo-Stab und
@@ -1453,6 +1544,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.bonus += b; this.landungen++; if (perfekt) this.perfekte++;
     if (perfekt) this.landeSchub = L.schwungDauer;
     this.melde("saubereLandung", { perfekt: perfekt, bonus: b, grad: grad });
+    return perfekt;
   };
 
   /* Looping: Fährt das Auto unten in einen Looping hinein, wird die Kreisbahn aktiv
@@ -1565,6 +1657,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   Fahrt.prototype.starteHilfe = function (ueberX, zurueckX) {
     var C = this.fz.chassis, gel = this.gelaende, H = FF.CONFIG.regeln.hoppla;
     this.boostZeit = 0; this.fz.duese = 0; this.miniZeit = 0; this.fz.mini = 0; this.landeSchub = 0; this.umhangZeit = 0; this.fz.umhang = 0;
+    this.ritt = null; this.schirm = false; this.fz.ritt = 0; this.fz.schirm = 0;
     var x1 = ueberX !== undefined ? this.landeplatz(Math.max(C.x, ueberX + 3 + this.zugHinten), true) : this.landeplatz(C.x);
     if (this.imBecken) x1 = this.landeplatz(Math.max(C.x, this.imBecken.xr + 2), true);   // Chemiewelt: aus dem Behälter hinaus
     if (zurueckX !== undefined) x1 = this.landeplatz(zurueckX);                           // Datenwelt: vor die Ladebalken-Brücke zurück

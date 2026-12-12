@@ -362,7 +362,8 @@ var FF = globalThis.FF = globalThis.FF || {};
                   hochseil: (g.hochseil || 0) * (0.7 + wild), klapprampe: (g.klapprampe || 0) * (0.7 + wild),
                   wippenkette: (g.wippenkette || 0) * (0.7 + wild), podeste: (g.podeste || 0) * (0.7 + wild),
                   becken: (g.becken || 0) * (0.7 + wild),
-                  ladebalken: (g.ladebalken || 0) * (0.7 + wild), portal: (g.portal || 0) * (0.7 + wild) },
+                  ladebalken: (g.ladebalken || 0) * (0.7 + wild), portal: (g.portal || 0) * (0.7 + wild),
+                  raketenstart: (g.raketenstart || 0) * (0.7 + wild) },
       // Bauernhof: Scheunen gleichmäßig über das Level verteilt (nicht zufällig)
       scheuneAbstand: g.scheunen ? (this.endlos ? 150 : (optionen.laenge - 150) / g.scheunen) : 0,
       scheunenAnzahl: g.scheunen || 0,
@@ -417,6 +418,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.torX = welt.kopfueber ? welt.kopfueber.start : Infinity;
     this.spuk = [];                // Geister (welt.spuk), die kurz vor dem Auto auftauchen {x, gesehen}
     this.katapulte = [];           // Katapulte {x, v, winkel, …}: halten das Auto fest und schleudern es über den Graben (fahrt.js)
+    this.startrampen = [];         // Silvesterwelt: Riesenraketen auf Startrampen {x, benutzt, start}: tragen das Auto in den Himmel (fahrt.js rittSchritt)
     this.spukX = 60;
     this.scheuneEnde = -40;        // letzte Scheune (für scheuneAbstand)
     this.scheunen = [];            // Scheunen {x0, x1, …}: hinein, durch, hinten fliegt Stroh (fahrt.js pruefeScheunen)
@@ -474,7 +476,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* ---------- Bau-Elemente ---------- */
   var TYPEN = ["schanze", "buckel", "steil", "tal", "berg", "sprung", "wellen", "klippe", "rampe", "kuppe", "stufe",
                "looping", "luecke", "trampolin", "band", "schwebe", "katapult", "scheune", "seil", "wippe", "hochseil", "klapprampe", "wippenkette", "podeste", "becken",
-               "ladebalken", "portal"];
+               "ladebalken", "portal", "raketenstart"];
 
   Gelaende.prototype.neuesElement = function (xs) {
     var p = this.p, r = this.rnd, f = this.fortschritt(xs);
@@ -500,7 +502,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
     if (typ === "becken" && !this.endlos && xs + 100 > this.ziel) typ = "buckel";   // Behälter nie hinter dem Ziel
-    if ((typ === "portal" && xs + 120 > this.ziel || typ === "ladebalken" && xs + 70 > this.ziel) && !this.endlos) typ = "buckel";
+    if ((typ === "portal" && xs + 120 > this.ziel || typ === "ladebalken" && xs + 70 > this.ziel || typ === "raketenstart" && xs + 110 > this.ziel) && !this.endlos) typ = "buckel";
     if (p.scheuneAbstand && xs - this.scheuneEnde >= p.scheuneAbstand * 0.72 && (this.endlos || (xs + 60 < this.ziel && this.scheunen.length < p.scheunenAnzahl))) typ = "scheune";
     var stark = Math.min(1.5, f + 0.2) * (0.85 + 0.3 * p.wild);   // Elemente wachsen mit Strecke und Level
 
@@ -660,6 +662,19 @@ var FF = globalThis.FF = globalThis.FF || {};
       var g0 = this.welt.schwerkraft;
       this.katapulte.push({ x: xkp, winkel: wink, v: Math.sqrt(weite * g0 / Math.sin(2 * wink)), benutzt: false, schuss: -9, platziert: false });
       this.sperrzonen.push([xs + el.La - 1, xs + el.La + el.Lc + el.G + 1]);
+    } else if (typ === "raketenstart") {
+      // Silvesterwelt: Startrampe mit Riesenrakete auf ebenem Boden, dahinter eine lange, flache
+      // Landewiese. Die Rakete trägt das Auto ≈ 22 m weit und 13 m hoch, der Fallschirm bringt es
+      // nach weiteren ≈ 30 m herunter (fahrt.js rittSchritt). Wer nach oben lenkt, landet früher.
+      el.flach = true;
+      el.La = 16;
+      el.Lf = 64;
+      el.Lflach = el.La + el.Lf;
+      el.Lo = 20;
+      el.xe = xs + el.Lflach + el.Lo;
+      var xrs = xs + el.La;
+      this.startrampen.push({ x: xrs, benutzt: false, start: -9, platziert: false, v: Math.floor(r() * 1000) });
+      this.sperrzonen.push([xrs - 2, xrs + 3]);
     } else if (typ === "scheune") {
       // Scheune auf ebenem Boden: Anlauf, mitten hindurch (vorne offenes Tor), dahinter
       // flacher Auslauf – beim Hinausfahren fliegt Stroh hoch (fahrt.js pruefeScheunen)
@@ -1101,6 +1116,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         return ss < 0.6 || ss > el.G - 0.6 ? 0 : -el.D;
       case "scheune":
       case "roehre":
+      case "raketenstart":
         return 0;                                   // nur ebener Boden – Scheune und Röhre stehen in scheunen/roehren
       case "ladebalken":
         var sl2 = s - el.La;                        // Papierkorb-Grube unter der Ladebalken-Brücke
@@ -2068,6 +2084,20 @@ var FF = globalThis.FF = globalThis.FF || {};
       for (var kk = 1; kk <= 7; kk++) { var tk = tg * 2 * kk / 8; this.neueMuenze(kp.x + vxk * tk, yk + vyk * tk - 0.5 * g * tk * tk, kk === 4 ? 100 : 10); }
     }
 
+    // Riesenraketen (Silvesterwelt): Münzen auf der Bahn, die die Rakete ohne Lenken fliegt, am
+    // Ende ein Diamant. Wer lenkt, holt sie trotzdem, wenn er die Nase ruhig hält.
+    for (i = 0; i < this.startrampen.length; i++) {
+      var sr = this.startrampen[i], HR = welt.himmelsrakete;
+      if (sr.platziert || sr.x > bis - 70) continue;
+      sr.platziert = true;
+      if (!HR || sr.x > ende - 60) continue;
+      var wr = HR.winkel * Math.PI / 180, yr = this.hoeheBei(sr.x) + 1.1;
+      for (var kr2 = 1; kr2 <= 6; kr2++) {
+        var srr = HR.tempo * HR.dauer * (0.18 + 0.13 * kr2);
+        this.neueMuenze(sr.x + 1 + srr * Math.cos(wr), Math.min(yr + srr * Math.sin(wr), yr + HR.maxHoehe - 1), kr2 === 6 ? 100 : 10);
+      }
+    }
+
     // Hüpfpilze: Münzen steigen über dem Hut auf (früh im Flug liegen alle Flugbahnen
     // nah beieinander – egal wie schnell man kommt), oben ein Stern
     for (i = 0; i < this.trampoline.length; i++) {
@@ -2166,6 +2196,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     while (this.dyn.length && this.dyn[0].b < xHinten) this.dyn.shift();
     while (this.reifen.length && this.reifen[0].x < xHinten) this.reifen.shift();
     while (this.portale.length && this.portale[0].x2 < xHinten) this.portale.shift();
+    while (this.startrampen.length && this.startrampen[0].x < xHinten) this.startrampen.shift();
     while (this.roehren.length && this.roehren[0].x + this.roehren[0].span < xHinten) this.roehren.shift();
     while (this.becken.length && this.becken[0].xr < xHinten) this.becken.shift();
     var n = 0;

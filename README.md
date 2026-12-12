@@ -70,7 +70,7 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
 
 ## 🧩 Spielidee
 
-- **37 Welten × 4 Level** mit wachsender Länge, dazu je Welt ein
+- **38 Welten × 4 Level** mit wachsender Länge, dazu je Welt ein
   **Endlos-Modus ♾️** („Wie weit kommst du?“, alle 500 m ein Bonus):
   🌼 Blumenwiese · 🏜️ Sandwüste · 🚧 Baustelle · ❄️ Schneeberge ·
   🌙 Mondlandschaft · 🍭 Bonbon-Land · 🌴 Dschungel · 🦕 Urzeit · 🌋 Vulkaninsel ·
@@ -78,7 +78,7 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   🌧️ Pfützenland · 🌻 Riesengarten · 🍂 Herbststurm · 🐠 Meeresgrund · 🦉 Nachtwald ·
   🧸 Spielzeugfabrik · 🪐 Roter Planet · 🛸 Raumstation · 🔷 Glaswelt ·
   🧱 Klemmbaustein-Land · ⛰️ Gebirge · 👻 Geisterwelt · 🏰 Katapultwelt ·
-  🐷 Bauernhof · 🍎 Obstplantage · 🌀 Röhrenwelt · 🙃 Kopfüberwelt · 🦸 Superheldenwelt · 🟢 Schleimwelt · ☁️ Wolkeninseln · 🎪 Zirkus · 💾 Datenwelt · ⚗️ Chemiewelt · 🎄 Weihnachtswelt.
+  🐷 Bauernhof · 🍎 Obstplantage · 🌀 Röhrenwelt · 🙃 Kopfüberwelt · 🦸 Superheldenwelt · 🟢 Schleimwelt · ☁️ Wolkeninseln · 🎪 Zirkus · 💾 Datenwelt · ⚗️ Chemiewelt · 🎄 Weihnachtswelt · 🎆 Silvesterwelt.
   Level 4 ist ein freiwilliges **🔥 Profi-Level**: Die nächste Welt öffnet
   sich schon nach Level 3, und dort führt der große Knopf in die neue Welt.
   Das Profi-Level gibt es als zweiten Knopf.
@@ -300,6 +300,49 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
     Schlitten und drei Rentieren über den Himmel, Rudolf vorn mit leuchtender Nase, dazu eine Funkenspur;
     die Richtung wechselt. Der Flug wird nur aus der Zeit berechnet (`santaPhase`), die Glöckchen
     klingeln beim Auftauchen (`klang.js` `schellen`).
+- **🎆 Silvesterwelt** (Version 67, Welt 38, Seeds 3801–3804, hinter der Weihnachtswelt): Silvesternacht im
+  Stadtpark. Nachthimmel mit Mondsichel und Konfetti, hinten eine Stadt mit warmen Fenstern und Rathaustürmen,
+  deren Uhren bis zum Ziel von 23:55 auf 0:00 laufen (Kulisse `silvesterstadt`, `welt.mitternacht`), darüber
+  fernes Feuerwerk. Deko: Feuerwerks-Batterien (`@batterie`), Raketen auf Stäben (`@rakete`), Glücksschweine,
+  Kleeblätter, Laternen. Die Welt soll anders gefahren werden: **Fliegen lohnt sich**, darum mehr Schanzen und
+  Sprünge (`schanzen` 1,6, `sprung` 1,5). Alles Leuchtende steht in `feuerwerk.js` (eigene Datei, nur Grafik und
+  Klang); die Regeln in `fahrt.js`.
+  - **🎇 Luftzeit-Feuerwerk** (`welt.feuerwerk`, `fahrt.feuerwerkZuenden`): Nach jeder Landung steigen Raketen
+    aus dem Boden, 1 Rakete ab 0,5 s Flugzeit und 2,8 je weitere Sekunde, höchstens 16. Jede gibt 2 Münzen.
+    Saltos bringen je 3 Extra-Raketen (Herz, Stern, Goldregen), eine perfekte Landung eine große Trauerweide.
+    **Kette**: Wer innerhalb von 1,6 s nach der Landung wieder abhebt, bekommt beim nächsten Mal ×2, dann ×3
+    („Kette ×3! 🔗“). Bruchlandung oder Landung auf dem Dach: Blindgänger („Pfff … 💨“), keine Münzen, Kette
+    vorbei. Die Münzen bucht `fahrt.js` sofort (Geisterrennen bleibt fair), die Raketen malt `feuerwerk.js`.
+    Damit man das Feuerwerk sieht, steigen die Raketen dort auf, wo das Auto beim Platzen ungefähr ist (Tempo ·
+    Zeit bis zum Platzen), nicht am Absprungort, und platzen unter dem oberen Bildrand.
+  - **🚀 Riesenraketen** (Bau-Element `raketenstart`, `gelaende.startrampen`, `fahrt.rittSchritt`): Startrampe mit
+    Rakete am Gerüst und glimmender Lunte, dahinter 64 m flache Landewiese. Fährt das Auto über die Rampe, sitzt
+    die Rakete auf dem Dach und zieht es 2,1 s lang mit 12 m/s in die Richtung, in die sie zeigt (Längsachse +
+    30°). Geregelt wird das Tempo (Angleich 4/s, Schwerkraft ausgeglichen), so fliegt sie mit jedem Fahrzeug
+    gleich. **Gas und Bremse lenken** (Nase hoch, Nase runter), über 19 m steigt sie nicht. Dann platzt sie als
+    große Bombe, ein **Fallschirm** öffnet sich: höchstens 3,6 m/s Sinken, höchstens 7 m/s nach vorn, ohne
+    Pedal richtet er das Auto zum Hang aus. Während Ritt und Fallschirm wird kein Benzin verbraucht (gemessen:
+    der Profi-Roboter lenkt dabei mit Gas, die Badewanne verbrauchte so ihren Wassertank). Ohne Lenken: ≈ 21 m
+    weit, ≈ 16 m hoch, Landung ≈ 58 m hinter der Rampe, 6 s in der Luft, also 16 Raketen. Münzen liegen auf
+    der Bahn ohne Lenken, am Ende ein Diamant. Jedes 4. Bau-Element ist eine Riesenrakete oder eine Batterie
+    (`abwechselnd`).
+  - **🎁 Feuerwerks-Batterien** (`trampolinStil: "batterie"`): rote Kiste mit Rohren, deren Deckel der Kuppel
+    folgt; beim Absprung feuert sie eine Salve aus 6 Raketen („Wumms! 🎇“).
+  - **🕛 Mitternacht**: Im Ziel schlägt die Turmuhr zwölf (`glocken`), großes Abschlussfeuerwerk mit 24
+    Raketen, „Frohes neues Jahr! 🎆“. Im Endlos-Modus ist alle 500 m Mitternacht.
+  - **Bomben** (`ARTEN` in `feuerwerk.js`): Päonie, Chrysantheme (mit Funkenschweif), Trauerweide (golden,
+    hängt lange), Palme, Ring (gekippt), Doppel (innen andere Farbe), Knister, Blinker, Herz, Stern, Riese.
+    Richtung der Sterne zufällig auf einer Kugel und in die Bildebene projiziert, Luftbremse v·e^(−k·t),
+    leichte Schwerkraft (2,6 m/s²), Farbe wechselt beim Verglühen, gemalt mit `lighter`. Dazu Blitz in der Mitte,
+    Rauch und ein kurzes Aufleuchten des Himmels. Höchstens 650 Funken in der Welt und 220 in der Ferne.
+  - **Klang** (`klang.js`): `knall` (gedämpfter Wumms, kein Peitschenknall), `pfeifen`, `knistern`, `pfff`,
+    `zuendung`, `schirm`, `glocken`. Knall höchstens alle 0,11 s, Pfeifen alle 0,25 s.
+  - Robotertest (Upgrades „auto“, Normal): Profi kommt mit 25 von 26 Fahrzeugen in allen 4 Leveln ins Ziel
+    (102 von 104 Leveln). Ausfälle: Lauf-Mech in Level 3 (Bruchlandungen an einem großen Sprung) und Badewanne
+    in Level 4 (kippt nach einer Klippe in den Gegenhang). Beide scheitern auch in anderen Welten (Mech 7-mal,
+    Badewanne 10-mal). Flitzer: Profi 4/4, Loslassen 4/4, Kind 2/4, Vollgas 0/4.
+  - Bildrate (Chromium ohne Grafikkarte, 4× gedrosselt, Level 2, 18 s): Silvesterwelt 32,6 Bilder/s,
+    Weihnachtswelt zum Vergleich 31,1.
 - **⚗️ Chemiewelt** (Version 50): ein riesiges Chemielabor mit Fliesenboden (bunte
   Kleckse), Laborregalen und Glaskolben als Kulisse (`labor`, `kolben`), Deko:
   **Erlenmeyerkolben** (`@kolben`, bunte Flüssigkeit, Korken oder Dampf) und
@@ -1191,6 +1234,7 @@ Nur der große grüne Knopf (oder Enter/Leertaste) startet das Spiel.
 | `kinder.js` | So sehen Fiete und Jonte aus: Gesicht, Haare, Brille und die Looks (Cap, Dutt), nach einem Foto der beiden. Steckbrief und Bilder: [`docs/KINDER.md`](docs/KINDER.md), Vorschau: `werkzeuge/kinder-vorschau.html` |
 | `grafik.js` | Zeichnen: Fahrzeuge mit Fiete und Jonte (Körper und Outfit; den Kopf malt `kinder.js`), Münzen, Kanister, Ziel, Geist, Partikel, Kräfte-Pfeile, Tacho und der Ablauf einer Szene |
 | `grafik-welt.js` | Zeichnen der Welt: Himmel, Hintergrund-Ebenen mit Silhouetten, Höhlendecke, Boden, Pfützen, Hüpfpilze, Wetter, Nacht |
+| `feuerwerk.js` | Silvesterwelt: Raketen und Bomben, fernes Feuerwerk, Stadt mit Turmuhr, Startrampe, Rakete auf dem Auto, Fallschirm, Feuerwerks-Batterie |
 | `spielstand.js` | Profile, Laden alter Spielstände, Spielstand-Code (ohne Browser, in Node testbar) |
 | `editor.js` | Strecken-Editor (noch versteckt, Entwickler-Bereich) |
 | `klang.js` | Motorsound und Effekte per WebAudio, Vorlesen per Sprachsynthese |
