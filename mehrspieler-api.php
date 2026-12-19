@@ -272,6 +272,8 @@ if ($aktion === 'erstellen') {
         'welt'   => max(0, min(200, (int)($e['welt'] ?? 0))),
         'stufe'  => max(0, min(9, (int)($e['stufe'] ?? 0))),
         'endlos' => !empty($e['endlos']),
+        // „Zufallsstrecke“ (Version 68): der Gastgeber würfelt vor jedem Start neu, die Strecke steht dann im Startpaket
+        'zufallStrecke' => !empty($e['zufallStrecke']),
     ];
     for ($versuch = 0; $versuch < 5; $versuch++) {
         $id = zufall(6);

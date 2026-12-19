@@ -18,6 +18,7 @@ var chromium = require("playwright").chromium;
 var argv = process.argv.slice(2);
 var bi = argv.indexOf("--bilder"), BILDER = bi >= 0 ? path.resolve(argv[bi + 1]) : null;
 if (bi >= 0) argv.splice(bi, 2);
+var ZUFALL = argv.indexOf("--zufall") >= 0; if (ZUFALL) argv.splice(argv.indexOf("--zufall"), 1);
 var URL = argv[0] || "http://127.0.0.1:8765/";
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
@@ -60,6 +61,7 @@ async function seite(browser, kind, opt) {
   console.log("Rennen aufmachen und beitreten");
   await A.click("#knopf-online-neu"); await A.waitForTimeout(200);
   await A.click('[data-autos="gleich"]');
+  if (ZUFALL) await A.click('#online-welten [data-zufall]');      // --zufall: Zufallsstrecke + Zufallsauto, bei jedem Start neu
   await foto(A, "02-neues-rennen");
   await A.click("#knopf-online-aufmachen");
   pruef(await warte(A, function () { return !document.getElementById("online-raum").hidden; }, 4000), "A ist im Rennraum");
@@ -105,6 +107,28 @@ async function seite(browser, kind, opt) {
   pruef(/Du gewinnst/.test(tA) && /Fiete gewinnt/.test(tB), "Sieger stimmt überein: A „" + tA + "“, B „" + tB + "“");
   await foto(A, "09-ergebnis-a"); await foto(B, "09b-ergebnis-b");
 
+  if (ZUFALL) {
+    console.log("Zufall: zweites Rennen mit neuer Strecke");
+    var s1 = await A.evaluate(function () { return FF.spiel.fahrt.weltIndex + ":" + FF.spiel.fahrt.stufe; }).catch(function () { return "?"; });
+    var s1b = await B.evaluate(function () { return FF.spiel.fahrt.weltIndex + ":" + FF.spiel.fahrt.stufe; }).catch(function () { return "?"; });
+    pruef(s1 === s1b, "beide fuhren dieselbe Zufallsstrecke (" + s1 + ")");
+    await A.evaluate("clearInterval(window.__bot)"); await B.evaluate("clearInterval(window.__bot)");
+    await A.click("#knopf-online-nochmal"); await B.click("#knopf-online-nochmal");
+    await A.waitForTimeout(600);
+    pruef(await A.evaluate(function () { return document.getElementById("online-raum-strecke").textContent.indexOf("Zufallsstrecke") >= 0; }), "Raum zeigt „Zufallsstrecke“");
+    await A.click("#knopf-online-bereit"); await B.click("#knopf-online-bereit");
+    pruef(await warte(A, function () { return document.getElementById("online-auto-text").textContent.indexOf("Strecke") >= 0 && document.getElementById("online-auto-wuerfeln").classList.contains("offen"); }, 5000), "A: Strecken-Würfel läuft zuerst");
+    await foto(A, "11-strecken-wuerfel");
+    pruef(await warte(A, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt && FF.spiel.fahrt.zeit < 1; }, 16000), "A fährt Rennen 2");
+    pruef(await warte(B, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt && FF.spiel.fahrt.zeit < 1; }, 16000), "B fährt Rennen 2");
+    var s2 = await A.evaluate(function () { return FF.spiel.fahrt.weltIndex + ":" + FF.spiel.fahrt.stufe; }), s2b = await B.evaluate(function () { return FF.spiel.fahrt.weltIndex + ":" + FF.spiel.fahrt.stufe; });
+    pruef(s2 === s2b && s2 !== s1, "Rennen 2: beide dieselbe NEUE Strecke (" + s1 + " → " + s2 + ")");
+    await A.evaluate(function () { FF.spiel.zurueckZumMenue && FF.spiel.zurueckZumMenue(); }).catch(function () {});
+    pruef(!A.fehler.length && !B.fehler.length, "keine JS-Fehler " + JSON.stringify(A.fehler.concat(B.fehler)));
+    await browser.close();
+    console.log(fehler ? "\n" + fehler + " Fehler" : "\nAlles gut ✓");
+    process.exit(fehler ? 1 : 0);
+  }
   console.log("Nochmal und Verlassen");
   await A.evaluate("clearInterval(window.__bot)"); await B.evaluate("clearInterval(window.__bot)");
   await A.click("#knopf-online-nochmal"); await B.click("#knopf-online-nochmal");

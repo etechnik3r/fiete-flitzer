@@ -195,6 +195,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.naechsterMeilenstein = 500;
     // Zusatz-Knöpfe: 🚀 Boost (Ladungen aus Raketen-Kanistern), 🦘 Sprungfeder (lädt sich mit Saltos auf)
     this.boostLadung = 0; this.boostZeit = 0;
+    this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
     this.federLadung = 0; this.federZeit = 0; this.federSperre = 0;
     this.imWasser = false; this.letztesPlatsch = -9;
     this.aufEis = 0;               // Weihnachtswelt: Zeitpunkt, zu dem zuletzt ein Rad auf Glatteis war (0 = nicht auf Eis)
@@ -861,34 +862,45 @@ var FF = globalThis.FF = globalThis.FF || {};
          (rückwärts hüpfen, wenn man steht und bremst), ohne Pedal reibt es auf der Stelle aus
      Ohne Puste (Tank leer) bleibt nur ein kleines Hüpfen auf der Stelle. */
   Fahrt.prototype.pogoSchritt = function (h) {
-    var W = this.werte.pogo, fz = this.fz, C = fz.chassis, st = fz.status, boden = st.radKontakte > 0, w = this.werte;
+    var W = this.werte.pogo, KC = W.kette, fz = this.fz, C = fz.chassis, st = fz.status, boden = st.radKontakte > 0, w = this.werte;
     if (boden) this.pogoStand = (this.pogoStand || 0) + h; else if (this.pogoWarBoden) this.pogoStand = this.pogoStand || 0;
+    if (this.gas < 0.3) { this.pogoLuftLos = true; this.pogoGasSeit = 0; } else this.pogoGasSeit = (this.pogoGasSeit || 0) + h;   // wie lange das Gas schon gedrückt ist
     // Schubs: wenn die Feder nach der Landung durchgefedert hat (pogoStand ≥ 0,28 s) oder beim Abheben, höchstens einmal je Hüpfer
     var abgehoben = this.pogoWarBoden && !boden;
     if (this.zustand === "fahrt" && !this.pogoGeschubst && (abgehoben || (boden && this.pogoStand >= 0.28))) {
       this.pogoGeschubst = true;
       var muede = this.tank <= 0, gas = muede ? 0 : this.gas, br = this.bremse;
-      var v = W.hop[gas > 0.3 ? 1 : br > 0.3 ? 2 : 0], sl = this.gelaende.steigungBei(C.x + 1.5);
+      // Takt-Kette: Gas nach dem Loslassen wieder drücken = Treffer
+      var vorher = this.pogoKette, treffer = gas > 0.3 && (this.pogoLuftLos || this.pogoGasSeit < 0.4);   // frisch gedrückt (bei kurzen Prellern reicht das) oder zwischendurch losgelassen
+      if (muede || br > 0.3) this.pogoKette = 0;
+      else if (treffer) this.pogoKette = Math.min(KC.max, vorher + 1);
+      else this.pogoKette = Math.max(0, vorher - 1);
+      this.pogoLuftLos = false;
+      var kette = this.pogoKette, vmaxK = w.motor.vmax * (1 + KC.tempo * kette);
+      var v = W.hop[gas > 0.3 ? 1 : br > 0.3 ? 2 : 0] * (1 + KC.hoehe * kette), sl = this.gelaende.steigungBei(C.x + 1.5);
       v += W.hangZuschlag * Math.max(0, Math.min(1, sl / 0.5)) * (muede ? 0 : 1);
       var ts = Math.atan(this.gelaende.steigungBei(C.x)), tx = Math.cos(ts), ty = Math.sin(ts);
       var ux = -ty, uy = tx, vu = C.vx * ux + C.vy * uy;           // senkrecht zum Hang (die Neigung des Stabs ist nur fürs Auge)
       var dv = Math.max(0, v - vu);
       var vt = C.vx * tx + C.vy * ty, dt2 = 0;
-      var bergauf = Math.max(0, Math.min(4, 2 * v * Math.tan(ts)));                       // gleicht aus, was der Hang im Flug wieder abzieht
-      if (gas > 0.3) dt2 = Math.max(0, Math.min(W.schub + bergauf, w.motor.vmax - vt));
+      var bergauf = Math.max(0, Math.min(KC.bergMax * (1 + KC.hang * kette), 2 * v * Math.tan(ts) + 0.3 * this.welt.schwerkraft * Math.sin(ts)));   // gleicht aus, was der Hang im Flug und beim Einfedern wieder abzieht
+      if (gas > 0.3) dt2 = Math.max(0, Math.min(W.schub * (1 + KC.schub * kette) + bergauf, vmaxK - vt));
       else if (br > 0.3) {
         if (vt > 0.8) dt2 = -Math.min(W.brems, vt);
         else dt2 = -Math.max(0, Math.min(W.schub * 0.6, w.motor.vmax * 0.4 + vt));          // stehen: rückwärts hüpfen
       } else dt2 = -Math.max(-W.reibung, Math.min(W.reibung, vt));   // ausrollen
-      if (vt > w.motor.vmax * 1.15) dt2 = Math.min(dt2, w.motor.vmax * 1.15 - vt);            // bergab: mit den Beinen abfedern
+      if (vt > vmaxK * 1.15) dt2 = Math.min(dt2, vmaxK * 1.15 - vt);            // bergab: mit den Beinen abfedern
       var dvx = ux * dv + tx * dt2, dvy = uy * dv + ty * dt2;
       C.vx += dvx; C.vy += dvy;
       fz.raeder.forEach(function (R) { R.k.vx += dvx; R.k.vy += dvy; });
-      this.melde("hop", { x: C.x, y: C.y, staerke: Math.min(1, v / 6) });
+      this.melde("hop", { x: C.x, y: C.y, staerke: Math.min(1, v / 6), kette: kette });
+      if (treffer && !muede && br <= 0.3) this.melde("takt", { x: C.x, y: C.y, kette: kette, neu: kette > vorher });
+      else if (vorher >= 2 && kette < vorher) this.melde("taktWeg", { x: C.x, y: C.y, kette: kette });
     }
     if (!boden) { if (this.pogoLuft === undefined) this.pogoLuft = 0; this.pogoLuft += h; if (this.pogoLuft > 0.12) { this.pogoStand = 0; this.pogoGeschubst = false; } }
     else this.pogoLuft = 0;
     this.pogoWarBoden = boden;
+    fz.pogoKette = this.pogoKette;                               // für die Grafik
   };
 
   /* Lauf-Mech (Version 61): drei Dinge, die nur der Mech kann.

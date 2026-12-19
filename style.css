@@ -254,6 +254,35 @@ button { font: inherit; color: inherit; }
 /* Der Bremse-Pfeil sitzt rechts neben dem Pedal – darüber liegen die Zusatz-Knöpfe */
 .pedale.luft .pedal-bremse::before { top: 10px; left: calc(100% + 34px); }
 
+/* Takt-Anzeige des Pogo-Stabs (Version 68): gleiche Stelle wie die Sprung-Anzeige des Mechs. Fünf Punkte = Kette. */
+.takt-hinweis {
+  position: fixed; z-index: 11; left: 50%; transform: translateX(-50%);
+  bottom: calc(clamp(26px, 8.5vh, 44px) * 1.75 + 16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 10px; border-radius: 999px;
+  background: rgba(40, 50, 80, 0.78); border: 3px solid rgba(255, 255, 255, 0.55);
+  box-shadow: var(--sh-card); pointer-events: none;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(0.85rem, 2.6vw, 1.05rem); color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+.takt-icon { font-size: 1.4rem; line-height: 1; }
+.takt-punkte { display: flex; gap: 4px; }
+.takt-punkte i { display: block; width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); transition: background 0.12s, transform 0.12s; }
+.takt-punkte i.an { background: #ffd23f; transform: scale(1.15); }
+.takt-hinweis.voll .takt-punkte i.an { background: #5dffa8; }
+.takt-hinweis.treffer { animation: taktPuls 0.25s ease-out; }
+@keyframes taktPuls { 0% { transform: translateX(-50%) scale(1.14); } 100% { transform: translateX(-50%) scale(1); } }
+/* Landefenster: Gas-Pedal blinkt kurz mit „👆“, wenn der Stab gerade aufsetzt (Metronom für den Takt) */
+.pedale.takt .pedal-gas::before {
+  content: "👆"; position: absolute; top: -58px; left: 50%;
+  width: 50px; height: 50px; margin-left: -25px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; font-size: 1.8rem; line-height: 1;
+  background: var(--cta); box-shadow: var(--sh-card), 0 0 0 6px rgba(255, 255, 255, 0.5);
+}
+@media (prefers-reduced-motion: reduce) { .takt-hinweis.treffer { animation: none; } }
+
 /* Sprung-Anzeige des Lauf-Mechs, mittig zwischen den Pedalen: rote + grüne Taste = 🦘. --ladung (0…1) füllt den Rand. */
 .sprung-hinweis {
   --ladung: 1;
@@ -1722,3 +1751,6 @@ button { font: inherit; color: inherit; }
   .spielerwahl { padding-top: calc(64px + env(safe-area-inset-top)); }
 }
 .online-fehler-grund { display: block; margin-top: 8px; font-size: 0.8rem; opacity: 0.75; word-break: break-word; }
+
+/* Online „Zufallsstrecke“ (Version 68): Hinweis statt Level-Knöpfen */
+.online-zufall-info { margin: 4px 0 0; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); color: #e7f0fe; font-size: 0.95rem; line-height: 1.35; }

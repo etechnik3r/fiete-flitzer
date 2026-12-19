@@ -14,7 +14,7 @@ bewertet sie und schlägt einen Weg vor.
 > Spielerwahl. Statt WebSocket läuft ein kleiner **PHP-Vermittler**
 > (`mehrspieler-api.php`, Abfrage alle 150–400 ms) auf dem vorhandenen
 > Webspace – kein eigener Server nötig. Lobby mit offenen Rennen statt
-> Bildercode, Modi „Jeder sein Auto“ und „Gleiches Auto (Zufall)“,
+> Bildercode, Modi „Jeder sein Auto“ und „Zufallsauto für beide“ (seit Version 68 zusätzlich „🎲 Zufallsstrecke“: Strecke und Auto werden getrennt bei jedem Start neu gewürfelt, erst die Strecke, dann das Auto; die Strecke steht im Startpaket `start.welt/stufe`, `einst.zufallStrecke` muss in der PHP-Positivliste stehen),
 > gemeinsame Ampel per Uhrenabgleich, Live-Geist, Siegerehrung, „Nochmal“.
 > Details im README unter „🌍 Online“.
 

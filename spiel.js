@@ -213,6 +213,7 @@
   var spruchBis = 0;               // bis dahin läuft ein wichtiger gesprochener Hinweis (nicht überreden)
   var pedaleLuft = false;          // Pedale zeigen gerade die Luft-Pfeile
   var auspuffTakt = 0, staubTakt = 0, dampfPhase = 0, dampfStand = 0;
+  var pogoTippDieseFahrt = false, pedaleTakt = false;   // Pogo: Erinnerungs-Tipp schon gezeigt / Gas-Pedal zeigt gerade „jetzt tippen“
   var luftTippDieseFahrt = false;            // "Gas hebt die Nase" wurde in dieser Fahrt schon geprüft
 
   function groesseAnpassen() {
@@ -1185,6 +1186,17 @@
         case "hop":                      // Pogo-Stab: Absprung
           FF.Klang.spiele("pogoHop", e.staerke);
           break;
+        case "takt":                     // Pogo-Stab: Takt getroffen (e.kette 1…5, e.neu = Kette wurde länger)
+          FF.Klang.spiele("pogoTakt", e.kette);
+          for (var tk = 0; tk < 3 + e.kette * 2; tk++) partikel.neu({ art: "funkel", x: e.x + (Math.random() - 0.5) * 0.4, y: e.y - 1.0, vx: (Math.random() - 0.5) * 5, vy: 1 + Math.random() * 3,
+            t: 0, dauer: 0.5, r0: 0.08 + 0.02 * e.kette, farbe: e.kette >= 5 ? "#5dffa8" : "#ffd23f", reibung: 2 });
+          if (e.neu && (e.kette === 3 || e.kette === 5)) schwebeText(e.x, e.y + 2.2, e.kette === 5 ? "Voller Takt! ⚡" : "Takt ×" + e.kette, e.kette === 5 ? "#5dffa8" : "#ffd23f", true);
+          if (e.kette === 1 && S.einstellungen.tipps && ersteMale("tipp-takt-erster", 1)) { tipp("🎉 Takt getroffen! Je mehr Treffer hintereinander, desto schneller – bis 5.", 4000, "Takt! Weiter so!"); spruchBis = zeit + 3; }
+          var th2 = $("takt-hinweis"); th2.classList.remove("treffer"); void th2.offsetWidth; th2.classList.add("treffer");
+          break;
+        case "taktWeg":                  // Pogo-Stab: Takt verpasst, die Kette wird kürzer
+          FF.Klang.spiele("pogoTaktWeg");
+          break;
         case "schritt":                  // Lauf-Mech: ein Fuß setzt auf (Stampfen und Staub)
           FF.Klang.spiele("stampf", Math.min(1, e.tempo / 11.5));
           for (var sk = 0; sk < 3; sk++) partikel.neu({ art: "staub", x: e.x + (Math.random() - 0.5) * 0.5, y: e.y, vx: (Math.random() - 0.5) * 2.5, vy: 0.4 + Math.random() * 0.9,
@@ -1573,7 +1585,7 @@
       geist = { obj: new FF.Geist.Geist(online.fern, fahrt.gelaende, { vorhersage: online.vorhersage }), kind: null, fremd: gi, fz: online.fern.info.fahrzeugId,
                 name: fremdName(gi), aussehen: fremdAussehen(gi, online.fern.info.fahrzeugId), vorne: null, zielGemeldet: false };
     }
-    partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false; feuerwerk.leeren();
+    partikel.liste.length = 0; texte.length = 0; luftTippDieseFahrt = false; pogoTippDieseFahrt = false; feuerwerk.leeren();
     aufloesungNeuMessen();                   // der Start (Gelände bauen, Bilder malen) zählt nicht mit
     tippsLeeren();
     wetter.setze(fahrt.welt.wetter, kamera);
@@ -1657,6 +1669,8 @@
           $("hochkant-hinweis").hidden = true;
           if (fahrt && fahrt.werte.lauf && S.einstellungen.tipps && ersteMale("tipp-mech-sprung", 4)) {
             tippZeigen("🦘 Der Mech kann springen: Gas und Bremse gleichzeitig drücken!", 5000, "Gas und Bremse zusammen, dann springt der Mech!"); spruchBis = zeit + 3;
+          } else if (fahrt && fahrt.werte.pogo && S.einstellungen.tipps && ersteMale("tipp-pogo-takt", 4)) {
+            tippZeigen("🤸 Pogo-Takt: Tipp das Gas bei jeder Landung – dann wirst du schneller! Dazwischen kurz loslassen.", 6500, "Tipp das Gas bei jeder Landung! Dann wirst du immer schneller!"); spruchBis = zeit + 3;
           } else if (tippSchlange.length) tippZeigen.apply(null, tippSchlange.shift());
         }
       }
@@ -1684,6 +1698,17 @@
       sh.classList.toggle("druck", sd);
       var stxt = sb >= 1 ? "Sprung!" : mm.sprung ? "Hui!" : "lädt …";
       if (hudCache.sprung !== stxt) { $("sprung-text").textContent = stxt; hudCache.sprung = stxt; }
+    }
+    var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
+    if (thh.hidden === !!pk) thh.hidden = !pk;
+    if (pk) {
+      var kt = fahrt.pogoKette, tkey = kt + "|" + pk.max;
+      if (erzwingen || hudCache.takt !== tkey) {
+        hudCache.takt = tkey;
+        $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < kt); });
+        thh.classList.toggle("voll", kt >= pk.max);
+        $("takt-text").textContent = kt >= pk.max ? "Voller Takt! ⚡" : kt > 0 ? "Takt ×" + kt : "Tipp das Gas bei jeder Landung!";
+      }
     }
     var es = fahrt.extraStand();
     var schluessel = es.boost + "|" + Math.round(es.boostAn * 40) + "|" + es.federSalti + "|" + es.boostBereit + "|" + es.federBereit + "|" + Math.ceil(es.federSperre);
@@ -2077,7 +2102,7 @@
     $("pedale").hidden = name !== "fahrt";
     $("extras").hidden = name !== "fahrt";
     if (name !== "fahrt") { countdown = null; $("ampel").hidden = true; }
-    pedaleLuft = false; $("pedale").classList.remove("luft");
+    pedaleLuft = false; pedaleTakt = false; $("pedale").classList.remove("luft", "takt");
     if (name !== "fahrt") {
       $("meldung").hidden = true; tippsLeeren(); $("hochkant-hinweis").hidden = true;
       FF.Klang.motorStopp();
@@ -2732,10 +2757,11 @@
   function kopie(o) { return JSON.parse(JSON.stringify(o || {})); }
 
   function streckeText(e) {
+    if (e.zufallStrecke) return "🎲 Zufallsstrecke";
     var w = C.welten[e.welt] || C.welten[0];
     return w.emoji + " " + w.name + " · " + (e.endlos ? "♾️ Wer kommt weiter?" : e.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (e.stufe + 1));
   }
-  function autosText(e) { return e.autos === "gleich" ? "🎲 Gleiches Auto" : "🚗 Jeder sein Auto"; }
+  function autosText(e) { return e.autos === "gleich" ? "🎲 Zufallsauto" : "🚗 Jeder sein Auto"; }
 
   /* ---------- Spieler-Info: was der andere von mir sehen darf ---------- */
   function lackDaten(kindId, fzId) {
@@ -2919,7 +2945,7 @@
     $("online-autos-wahl").querySelectorAll("[data-autos]").forEach(function (b) {
       b.classList.toggle("aktiv", b.dataset.autos === N.autos);
     });
-    var html = '<button type="button" class="welt-chip' + (N.zufall ? " aktiv" : "") + '" data-zufall="1" style="--welt-farbe:#ffd79a">🎲 Überraschung</button>';
+    var html = '<button type="button" class="welt-chip' + (N.zufall ? " aktiv" : "") + '" data-zufall="1" style="--welt-farbe:#ffd79a">🎲 Zufallsstrecke</button>';
     html += C.welten.map(function (w, wi) {
       var offen = levelOffen(wi, 0);
       return '<button type="button" class="welt-chip' + (!N.zufall && N.welt === wi ? " aktiv" : "") + (offen ? "" : " gesperrt") +
@@ -2937,8 +2963,8 @@
     });
     var lv = "";
     if (N.zufall) {
-      $("online-level").innerHTML = "";
-      $("online-level").hidden = true;
+      $("online-level").innerHTML = '<p class="online-zufall-info">🎲 Vor jedem Rennen würfelt der Würfel eine neue Strecke – auch Profi-Level, aber nur aus deinen freigeschalteten Welten.</p>';
+      $("online-level").hidden = false;
       return;
     }
     $("online-level").hidden = false;
@@ -2979,13 +3005,7 @@
     if (aufmachenLaeuft) return;
     FF.Klang.init(); FF.Klang.spiele("klick");
     var N = onlineNeu, einst = { autos: N.autos, welt: N.welt, stufe: N.stufe, endlos: N.endlos };
-    if (N.zufall) {
-      var welten = C.welten.map(function (w, i) { return i; }).filter(function (i) { return levelOffen(i, 0); });
-      einst.welt = welten[Math.floor(Math.random() * welten.length)] || 0;
-      var lv = [0, 1, 2].filter(function (l) { return levelOffen(einst.welt, l); });
-      einst.stufe = lv[Math.floor(Math.random() * lv.length)] || 0;
-      einst.endlos = false;
-    }
+    if (N.zufall) { einst.zufallStrecke = true; einst.welt = 0; einst.stufe = 0; einst.endlos = false; }   // gewürfelt wird bei jedem Start neu (pruefeStart)
     aufmachenLaeuft = true;
     $("knopf-online-aufmachen").disabled = true;
     FF.Netz.erstellen(einst, meineInfo()).then(function (v) {
@@ -3032,7 +3052,7 @@
 
     var gastgeber = ich === "h" ? kindDef(S.aktiv).name : (raum && raum.spieler.h && raum.spieler.h.info ? fremdName(raum.spieler.h.info) : online.gegnerName || "");
     $("online-raum-titel").textContent = ((raum && raum.zeichen) || "🏁") + " Rennen von " + gastgeber;
-    $("online-raum-strecke").textContent = streckeText(einst) + " · " + autosText(einst);
+    $("online-raum-strecke").textContent = streckeText(einst) + (einst.zufallStrecke && online.strecke ? " (zuletzt: " + streckeText(online.strecke) + ")" : "") + " · " + autosText(einst);
     var st = online.stand;
     $("online-stand").hidden = !(st.ich + st.er);
     $("online-stand").textContent = "🏆 Du " + st.ich + " : " + st.er + " " + gegnerName();
@@ -3131,7 +3151,16 @@
     var er = gegner();
     if (!er || !er.da || !er.info || !er.info.bereit) return;
     var einst = online.raum.einst, gleich = einst.autos === "gleich";
-    var start = { nr: online.nr + 1, um: Math.round(online.v.uhr.jetzt() + (gleich ? 6500 : 3800)) };
+    var zufallS = !!einst.zufallStrecke;
+    var start = { nr: online.nr + 1, um: Math.round(online.v.uhr.jetzt() + (gleich && zufallS ? 10500 : gleich || zufallS ? 6500 : 3800)) };
+    if (zufallS) {                                           // Strecke würfeln: nur Welten und Level, die der Gastgeber hat (auch Profi), nie zweimal dieselbe
+      var alle = [];
+      C.welten.forEach(function (w, wi) { if (levelOffen(wi, 0)) for (var l = 0; l <= PROFI; l++) if (levelOffen(wi, l)) alle.push([wi, l]); });
+      var l0 = online.letzteStrecke, pool = alle.filter(function (p) { return !(l0 && l0[0] === p[0] && l0[1] === p[1]); });
+      if (!pool.length) pool = alle.length ? alle : [[0, 0]];
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      start.welt = pick[0]; start.stufe = pick[1]; start.endlos = false;
+    }
     if (gleich) {
       var f = C.fahrzeuge[Math.floor(Math.random() * C.fahrzeuge.length)], upg = {};
       Object.keys(C.upgrades).forEach(function (k) { if (C.upgrades[k].stufen > 1) upg[k] = 2; });
@@ -3145,14 +3174,44 @@
   function onlineStart(start) {
     var einst = online.raum.einst, gleich = einst.autos === "gleich";
     online.nr = start.nr; online.start = start;
+    // Strecke dieses Rennens: bei „Zufallsstrecke“ steht sie im Startpaket, sonst in den Einstellungen des Raums
+    var strOk = einst.zufallStrecke && C.welten[start.welt] && start.stufe >= 0 && start.stufe < C.welten[start.welt].level.length;
+    online.strecke = strOk ? { welt: start.welt | 0, stufe: start.stufe | 0, endlos: false } : { welt: einst.welt, stufe: einst.stufe, endlos: !!einst.endlos };
+    online.letzteStrecke = [online.strecke.welt, online.strecke.stufe];
     online.bereit = false; online.ich = null; online.er = null; online.wegGemeldet = false;
     online.fz = gleich ? fzOk(start.fz) : P.fahrzeug;
     online.upg = gleich ? upgSauber(start.upg) : upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades);
     online.phase = "start";
     online.v.setzeInfo(meineInfo());
     online.v.setzeTakt(TAKT_RENNEN);
-    if (gleich) autoWuerfeln(online.fz, onlineFahrtLos);
-    else onlineFahrtLos();
+    var weiter = function () { if (gleich) autoWuerfeln(online.fz, onlineFahrtLos); else onlineFahrtLos(); };
+    if (einst.zufallStrecke) streckeWuerfeln(online.strecke, weiter, gleich);
+    else weiter();
+  }
+
+  /* „Zufallsstrecke“: Das Glücksrad rollt durch die Welten, dann steht die Strecke fest. Danach (falls auch
+     „Zufallsauto“ an ist) rollt das Auto – erst Strecke, dann Auto. */
+  function streckeWuerfeln(str, fertig, danachAuto) {
+    var el = $("online-auto-trommel"), i = 0, t0 = performance.now(), w = C.welten[str.welt] || C.welten[0];
+    $("online-auto-text").textContent = "Der Würfel sucht eine Strecke für euch beide aus …";
+    el.classList.add("rollt");
+    oeffneModal("online-auto-wuerfeln");
+    FF.Klang.sprich("Welche Strecke wird es?");
+    var tick = setInterval(function () {
+      if (!online) { clearInterval(tick); schliesseModal("online-auto-wuerfeln"); return; }
+      el.textContent = C.welten[(i++ * 7 + 3) % C.welten.length].emoji;
+      FF.Klang.spiele("zaehlen");
+      if (performance.now() - t0 > 1800) {
+        clearInterval(tick);
+        el.classList.remove("rollt");
+        el.textContent = w.emoji;
+        var lvText = str.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (str.stufe + 1);
+        $("online-auto-text").innerHTML = "Ihr fahrt: <b>" + w.name + "</b> · " + lvText + "! 🎉";
+        FF.Klang.spiele("stern", 1);
+        FF.Klang.sprich("Ihr fahrt " + w.name + ", " + lvText + "!");
+        setTimeout(function () { if (!online) { schliesseModal("online-auto-wuerfeln"); return; } if (!danachAuto) schliesseModal("online-auto-wuerfeln"); fertig(); }, 1500);
+      }
+    }, 90);
   }
 
   /* „Gleiches Auto“: Die Autos rollen wie ein Glücksrad, dann steht das Zufallsauto fest */
@@ -3189,7 +3248,8 @@
     var gfz = einst.autos === "gleich" ? online.fz : fzOk(erInfo.fz);
     var gupg = einst.autos === "gleich" ? online.upg : upgSauber(erInfo.upg);
     online.fern = { info: { fahrzeugId: gfz, upgrades: gupg }, proben: [], letzteT: -1, raeder: 0, anhaenger: 0 };
-    starteFahrt(einst.welt, einst.stufe, einst.endlos, null,
+    var str = online.strecke || { welt: einst.welt, stufe: einst.stufe, endlos: !!einst.endlos };
+    starteFahrt(str.welt, str.stufe, str.endlos, null,
                 { fahrzeugId: online.fz, upgrades: online.upg, losUm: online.v.uhr.lokal(online.start.um), gegnerInfo: erInfo });
   }
 
@@ -4279,7 +4339,14 @@
           ausdruck = fahrt.luftZeit > 0.35 && inLuft ? "freude" : (fahrt.tank <= 0 ? "staunen" : "normal");
         }
         // In der Luft zeigen die Pedale, wohin sie die Nase drehen (⤴ Gas, ⤵ Bremse)
-        var luftPedale = inLuft && fahrt.luftZeit > 0.3;
+        var pogoFz = !!fahrt.werte.pogo;
+        var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
+        var taktPedal = pogoFz && st.radKontakte > 0 && fahrt.zustand === "fahrt" && fahrt.pogoKette < 3 && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
+        if (taktPedal !== pedaleTakt) { pedaleTakt = taktPedal; $("pedale").classList.toggle("takt", taktPedal); }
+        if (pogoFz && !pogoTippDieseFahrt && fahrt.zeit > 14 && fahrt.pogoKette === 0 && fahrt.zustand === "fahrt") {
+          pogoTippDieseFahrt = true;                     // wer nur Gas hält: einmal je Fahrt erinnern (die ersten 6 Male)
+          if (S.einstellungen.tipps && ersteMale("tipp-pogo-erinnerung", 6)) { tipp("🤸 Lass das Gas kurz los und tipp es bei jeder Landung – dann wirst du viel schneller!", 5000, "Tipp das Gas bei jeder Landung!"); spruchBis = zeit + 3; }
+        }
         if (luftPedale !== pedaleLuft) { pedaleLuft = luftPedale; $("pedale").classList.toggle("luft", luftPedale); }
         if (luftPedale && fahrt.luftZeit > 0.5 && !luftTippDieseFahrt) {
           luftTippDieseFahrt = true;                     // je Fahrt einmal prüfen, insgesamt die ersten 3 Male zeigen

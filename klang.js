@@ -1051,6 +1051,14 @@ var FF = globalThis.FF = globalThis.FF || {};
       case "pogoHop":                  // Pogo-Stab springt ab: Feder entspannt sich mit kurzem „Boing“
         ton(180, 0, 0.16, "sine", 0.12 * (0.5 + (wert || 0.5)), 520); ton(330, 0.02, 0.1, "triangle", 0.05, 760);
         break;
+      case "pogoTakt":                 // Pogo-Stab: Takt getroffen – der Ton steigt mit der Kette (wert = 1…5)
+        var kn = Math.max(1, Math.min(5, wert || 1));
+        ton(520 * Math.pow(1.122, kn * 2), 0, 0.09, "triangle", 0.1, 700 * Math.pow(1.122, kn * 2)); ton(1040 * Math.pow(1.122, kn * 2), 0.05, 0.12, "sine", 0.06);
+        if (kn >= 5) ton(1568, 0.1, 0.18, "sine", 0.07);
+        break;
+      case "pogoTaktWeg":              // Takt verpasst: weicher, tiefer „Plopp“
+        ton(260, 0, 0.14, "sine", 0.09, 140);
+        break;
       case "stampf":                   // Lauf-Mech setzt einen Fuß auf: dumpfer Tritt und Metallklang
         rauschen(0, 0.2, 0.1 + 0.08 * (wert || 0.5), 380);
         ton(75, 0, 0.14, "sine", 0.22, 45); ton(420, 0.01, 0.06, "square", 0.025, 300); ton(210, 0.03, 0.08, "triangle", 0.03);

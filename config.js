@@ -831,14 +831,18 @@ FF.CONFIG = {
          „Hoppla“ vom Kippen). Langsam (vmax 6 m/s = 22 km/h), dafür hüpft er durch Pfützen,
          Matsch und Schleim, ohne langsamer zu werden (matschFest 0,05). Kind-Kraft: Puste. */
       id: "pogo", name: "Pogo-Stab", emoji: "🤸", preis: 3500, preisBasis: 140,
-      text: "Hüpf, hüpf, hüpf! Der Pogo-Stab ist nicht besonders schnell, aber er hüpft durch Pfützen und Matsch, ohne langsamer zu werden. Dein Kind hat Puste statt Benzin.",
+      text: "Hüpf im Takt! Tipp das Gas bei jeder Landung – Treffer für Treffer wird der Pogo-Stab schneller. Wer das Gas nur festhält, hüpft gemütlich. Durch Pfützen und Matsch hüpft er, ohne langsamer zu werden. Dein Kind hat Puste statt Benzin.",
       masse: 55, groesse: { laenge: 0.7, hoehe: 1.5 },
       raeder: [ { x: 0, y: -0.45, r: 0.12, masse: 2, antrieb: true } ],
       federung: { ruhe: 0.75, weg: 0.55, frequenz: 1.35, daempfung: 0.07 },
-      motor: { drehmoment: 6, vmax: 6 }, bremse: 40, grip: 1.1,
+      motor: { drehmoment: 6, vmax: 7 }, bremse: 40, grip: 1.1,
       tankSekunden: 65, luftsteuerung: 3.0, cwA: 0.5, abtrieb: 0, matschFest: 0.05,
       leerlauf: 0, freilauf: true, puste: { erholung: 0.5 },
-      pogo: { hop: [3.4, 4.4, 3.0], schub: 1.9, brems: 2.2, reibung: 0.8, neigung: 0.28, hangZuschlag: 3.5 },
+      pogo: { hop: [3.4, 4.4, 3.0], schub: 2.2, brems: 2.2, reibung: 0.8, neigung: 0.28, hangZuschlag: 1.5,
+              // Takt-Kette (Version 68): Gas zwischen zwei Hüpfern LOSLASSEN und beim Landen wieder drücken = Treffer (+1, höchstens max).
+              // Pro Kettenglied: Schub × (1 + schub), Tempo-Obergrenze × (1 + tempo), Hüpfhöhe × (1 + hoehe), Bergauf-Ausgleich × (1 + hang).
+              // Gas durchhalten oder nur loslassen: −1; Bremse: 0.
+              kette: { max: 5, schub: 0.37, tempo: 0.28, hoehe: 0.04, hang: 0.5, bergMax: 8 } },
       upgradeNamen: {
         motor:    { name: "Sprungfeder", icon: "🌀", text: "Stärkere Feder – höher und schneller hüpfen" },
         reifen:   { name: "Gummifuß",    icon: "🦶", text: "Der Gummifuß hält besser am Hang" },
@@ -2110,6 +2114,12 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "68", titel: "Pogo-Takt, Fortschrittsbalken, Online-Zufall", punkte: [
+      "🤸 Pogo-Stab mit Takt-Kette: Lass das Gas zwischen zwei Hüpfern los und tipp es bei jeder Landung. Jeder Treffer macht dich schneller und lässt dich höher hüpfen (bis Kette 5). Wer das Gas nur festhält, hüpft gemütlich wie bisher, kommt aber jetzt auch steile Hänge besser hoch",
+      "🚀 Der Raketen-Knopf bleibt nach der Fahrt nicht mehr halb orange hängen und ist ohne Kanister sichtbar ausgegraut",
+      "📊 Der Fortschrittsbalken zeigt keinen Kopf mehr, sondern füllt sich und zeigt die Prozentzahl. Der Gegner läuft als blauer Balken darunter",
+      "🎈 Online-Rennen: Der Ballon kommt früher und fliegt schneller, damit man nach einem Unfall noch aufholen kann",
+      "🎲 Online-Rennen: Strecke und Auto lassen sich getrennt auf Zufall stellen, bei jedem Start wird neu gewürfelt" ] },
     { version: "67", titel: "Die Silvesterwelt", punkte: [
       "🎆 Neue Welt Silvesterwelt hinter der Weihnachtswelt: Silvesternacht im Stadtpark, über der Stadt knallt schon das Feuerwerk, und die Turmuhr läuft auf Mitternacht zu",
       "🎇 Nach jedem Sprung zündet ein Feuerwerk aus dem Boden: Je länger du fliegst, desto mehr Raketen, und jede gibt Münzen. Saltos bringen Herzen und Sterne an den Himmel",

@@ -1204,9 +1204,12 @@ var FF = globalThis.FF = globalThis.FF || {};
         ctx.beginPath(); ctx.moveTo(x1 * 0 + 0, yFeder0);
         for (var i = 1; i < n; i++) ctx.lineTo((i % 2 ? bw : -bw), yFeder0 - L * i / n);
         ctx.lineTo(x1, yFeder1); ctx.stroke();
-        ctx.strokeStyle = "#c92a2a"; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(0, yFeder0);
+        var kt = fz && fz.pogoKette || 0;                               // Takt-Kette: Feder wird goldgelb und glüht ab Kette 3
+        ctx.strokeStyle = kt >= 3 ? "#ffb300" : kt >= 1 ? "#ff7a1a" : "#c92a2a"; ctx.lineWidth = 0.04;
+        if (kt >= 3) { ctx.shadowColor = kt >= 5 ? "#fff3a0" : "#ffd23f"; ctx.shadowBlur = 6 + 3 * kt; }
+        ctx.beginPath(); ctx.moveTo(0, yFeder0);
         for (i = 1; i < n; i++) ctx.lineTo((i % 2 ? bw : -bw) * 0.9, yFeder0 - L * i / n);
-        ctx.lineTo(x1, yFeder1); ctx.stroke();
+        ctx.lineTo(x1, yFeder1); ctx.stroke(); ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
         // Hülse oben (lackiert) und Rohr zum Lenker
         var rohr = function () { rundRechteck(ctx, -0.06, -0.56, 0.12, 0.74, 0.04); };
         karosserie(ctx, a, z, rohr, -0.06, 0.06, -0.56, 0.18);
