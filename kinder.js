@@ -497,6 +497,31 @@ var FF = globalThis.FF = globalThis.FF || {};
     strich(ctx, [[0.72, 0.54], [1.04, 0.56], [1.3, 0.47]]);
   }
 
+  /* Hüte der Outfits (Version 68, CONFIG.outfits[].hut). Sitzen über Haar und Cap, vorne bleiben Augen und Brauen frei.
+     Rein Kulisse: die Physik kennt sie nicht, sie ragen nur ein Stück über den Kopf. */
+  function zeichneHut(ctx, hut, lw) {
+    if (hut !== "cowboy") return;
+    var braun = "#a8743f", dunkel = "#6d4521", hell = "#c9955a", band = "#4a2f17";
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    // Krempe: breite Linse, die Enden zeigen nach oben
+    ctx.beginPath();
+    ctx.moveTo(-1.5, 0.92); ctx.quadraticCurveTo(-0.7, 0.42, 0.1, 0.46); ctx.quadraticCurveTo(0.95, 0.5, 1.58, 0.95);
+    ctx.quadraticCurveTo(0.9, 0.78, 0.1, 0.8); ctx.quadraticCurveTo(-0.7, 0.8, -1.5, 0.92); ctx.closePath();
+    ctx.fillStyle = braun; ctx.fill(); ctx.strokeStyle = dunkel; ctx.lineWidth = lw; ctx.stroke();
+    // Krone: oben mit Delle (Cowboy-Form)
+    ctx.beginPath();
+    ctx.moveTo(-0.7, 0.8); ctx.lineTo(-0.58, 1.52); ctx.quadraticCurveTo(-0.34, 1.78, -0.02, 1.5);
+    ctx.quadraticCurveTo(0.3, 1.78, 0.58, 1.5); ctx.lineTo(0.72, 0.8); ctx.quadraticCurveTo(0.05, 0.9, -0.7, 0.8); ctx.closePath();
+    ctx.fillStyle = hell; ctx.fill(); ctx.stroke();
+    // dunkles Hutband mit goldener Schnalle
+    ctx.beginPath(); ctx.moveTo(-0.69, 0.82); ctx.quadraticCurveTo(0.05, 0.94, 0.71, 0.82); ctx.lineTo(0.69, 1.02);
+    ctx.quadraticCurveTo(0.05, 1.12, -0.67, 1.02); ctx.closePath(); ctx.fillStyle = band; ctx.fill();
+    ctx.fillStyle = "#ffd23f"; ctx.fillRect(0.3, 0.88, 0.2, 0.2);
+    ctx.fillStyle = band; ctx.fillRect(0.34, 0.92, 0.12, 0.12);
+    ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = lw * 0.7;
+    ctx.beginPath(); ctx.moveTo(-0.45, 1.3); ctx.quadraticCurveTo(-0.38, 1.5, -0.2, 1.55); ctx.stroke();
+  }
+
   /* =========================================================================
      5) BRILLE – runde Gläser, kräftiger schwarzer Rahmen
      ========================================================================= */
@@ -530,7 +555,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* =========================================================================
      6) DER GANZE KOPF
      ========================================================================= */
-  function zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit) {
+  function zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut) {
     var A = aussehenVon(kind);
     wind = wind || 0; zeit = zeit || 0; ausdruck = ausdruck || "normal";
     ctx.save();
@@ -568,6 +593,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Bäckchen
     ctx.fillStyle = A.wangen;
     ctx.beginPath(); ctx.arc(0.3, -0.3, 0.13, 0, Math.PI * 2); ctx.fill();
+    if (hut && !raumhelm) zeichneHut(ctx, hut, lw);        // unter einem Raum-/Taucherhelm gibt es keinen Hut
     ctx.restore();
 
     if (raumhelm) {
@@ -582,13 +608,13 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* Nur der Kopf, eingepasst in ein Rechteck b × h (Pixel, y nach unten).
      Fester Rahmen für alle Kinder, damit beide gleich groß erscheinen. */
   var RAHMEN = { links: -1.3, rechts: 1.42, oben: 1.38, unten: -1.3 };      // rechts: Schirm der Cap
-  function zeichneKopfbild(ctx, b, h, kind, ausdruck, zeit) {
-    var R = RAHMEN, bw = R.rechts - R.links, bh = R.oben - R.unten;
+  function zeichneKopfbild(ctx, b, h, kind, ausdruck, zeit, hut) {
+    var R = hut ? { links: -1.55, rechts: 1.62, oben: 1.82, unten: -1.3 } : RAHMEN, bw = R.rechts - R.links, bh = R.oben - R.unten;
     var s = Math.min(b / bw, h / bh);
     ctx.save();
     ctx.translate(b / 2 - (R.links + bw / 2) * s, h / 2 + (R.unten + bh / 2) * s);
     ctx.scale(1, -1);
-    zeichneKopf(ctx, 0, 0, s, ausdruck, false, kind, 0, zeit || 0);
+    zeichneKopf(ctx, 0, 0, s, ausdruck, false, kind, 0, zeit || 0, hut);
     ctx.restore();
   }
 

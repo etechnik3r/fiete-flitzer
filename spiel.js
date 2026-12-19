@@ -2277,7 +2277,7 @@
     box.scrollTop = Math.max(0, box.scrollTop + k.top - b.top - Math.max(8, (b.height - k.height) * 0.3));
   }
 
-  function waehleTab(tab) {
+  function waehleTab(tab, behalteAuto) {
     aktiverTab = tab;
     var duo = spielModus === "duell";
     stickerNachtragen();
@@ -2292,7 +2292,7 @@
     $("garage-kinder").hidden = !duo;
     $("konto").hidden = duo && tab === "fahren";       // in der Lobby zeigt jedes Kind seine Münzen selbst
     if (tab === "fahren") { if (duo) baueLobby(); else baueWelten(); }
-    else { garageIndex = indexVon(P.fahrzeug); baueGarage(); }
+    else { if (!behalteAuto) garageIndex = indexVon(P.fahrzeug); baueGarage(); }
     kontoAktualisieren();
     groesseAnpassen();
   }
@@ -2311,22 +2311,69 @@
     var html = '<button type="button" class="fiete-chip wechsel" data-wahl="1" aria-label="Wer fährt? Kind wechseln">' +
                '<img src="' + kindBild(S.aktiv, 44, 44, "normal", true) + '" alt="' + kindDef(S.aktiv).name + '"></button>' +
                '<span class="fahrzeug-leiste-titel">' + kindDef(S.aktiv).name + " fährt:</span>";
-    C.fahrzeuge.forEach(function (f) {
-      if (!P.fahrzeuge[f.id].gekauft) return;
-      html += '<button type="button" class="fz-chip' + (P.fahrzeug === f.id ? " aktiv" : "") + '" data-fz="' + f.id + '">' +
-              '<span class="fz-emoji">' + f.emoji + "</span>" + f.name + "</button>";
-    });
+    // Das aktuelle Auto ist ein großer Knopf: antippen öffnet die Übersicht mit allen Autos
+    var fzA = FF.fahrzeugDef(P.fahrzeug);
+    html += '<button type="button" class="fz-aktuell" data-uebersicht="1" aria-label="Auto wechseln, jetzt ' + fzA.name + '">' +
+            '<canvas width="156" height="88" id="fz-aktuell-bild"></canvas>' +
+            '<span class="fz-aktuell-text"><span class="fz-aktuell-name">' + fzA.emoji + " " + fzA.name + '</span>' +
+            '<span class="fz-aktuell-hinweis">▦ Auto wechseln</span></span></button>';
     html += '<button type="button" class="fz-chip" data-garage="1"><span class="fz-emoji">🔧</span>Garage</button>';
     el.innerHTML = html;
-    el.querySelectorAll(".fz-chip, .fiete-chip").forEach(function (b) {
+    zeichneFzMini($("fz-aktuell-bild"), fzA);
+    el.querySelectorAll(".fz-chip, .fiete-chip, .fz-aktuell").forEach(function (b) {
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");
         if (b.dataset.wahl) { zeigeSpielerwahl(); return; }
         if (b.dataset.garage) { waehleTab("garage"); return; }
-        P.fahrzeug = b.dataset.fz; speichere(); baueFahrzeugLeiste();
+        if (b.dataset.uebersicht) { zeigeFzUebersicht(); return; }
       });
     });
   }
+
+  /* ---------- Fahrzeug-Übersicht (Version 68) ----------
+     Alle Autos als Kacheln: oben „Deine Autos“, darunter „Noch zu holen“ (nach Preis). Antippen öffnet die
+     Garage bei diesem Auto – dort stehen Beschreibung, Werte und der Knopf „Damit fahren“ bzw. „Kaufen“. */
+  function zeichneFzMini(c, def) {
+    var g = c.getContext("2d");                                    // Bild ist 78 × 44 CSS-Pixel groß, Faktor 2 für scharf
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    g.save(); g.scale(2, 2);
+    FF.Grafik.zeichneVorschau(g, c.width / 2, c.height / 2, def, aussehenVon(S.aktiv, def.id), 0);
+    g.restore();
+  }
+  function zeigeFzUebersicht() {
+    var el = $("fz-uebersicht-liste"), meine = [], andere = [];
+    C.fahrzeuge.forEach(function (f, i) { (P.fahrzeuge[f.id].gekauft ? meine : andere).push(i); });
+    andere.sort(function (a, b) { return C.fahrzeuge[a].preis - C.fahrzeuge[b].preis; });
+    function kachel(i) {
+      var f = C.fahrzeuge[i], hat = P.fahrzeuge[f.id].gekauft, aktiv = P.fahrzeug === f.id;
+      return '<button type="button" class="fz-karte' + (aktiv ? " aktiv" : "") + (hat ? "" : " gesperrt") + '" data-i="' + i + '" aria-label="' + f.name + (aktiv ? ", fährt gerade" : hat ? "" : ", noch nicht gekauft") + '">' +
+             '<canvas width="300" height="156"></canvas><span class="fz-karte-name">' + f.emoji + " " + f.name + "</span>" +
+             (aktiv ? '<span class="fz-karte-marke">✓ fährt</span>' : hat ? "" : '<span class="fz-karte-preis' + (P.muenzen >= f.preis ? " reicht" : "") + '">🪙 ' + zahl(f.preis) + "</span>") + "</button>";
+    }
+    $("fz-uebersicht-titel").textContent = "🚗 " + genitiv(kindDef(S.aktiv).name) + " Autos";
+    el.innerHTML = '<h3 class="fz-gruppe">Deine Autos (' + meine.length + ")</h3>" + '<div class="fz-raster">' + meine.map(kachel).join("") + "</div>" +
+                   (andere.length ? '<h3 class="fz-gruppe">Noch zu holen (' + andere.length + ")</h3>" + '<div class="fz-raster">' + andere.map(kachel).join("") + "</div>" : "");
+    oeffneModal("fz-uebersicht");
+    el.querySelectorAll(".fz-karte").forEach(function (b) {
+      var def = C.fahrzeuge[+b.dataset.i], c = b.querySelector("canvas"), g = c.getContext("2d");
+      g.save(); g.scale(2, 2);
+      FF.Grafik.zeichneVorschau(g, c.width / 2, c.height / 2, def, aussehenVon(S.aktiv, def.id), 0);
+      g.restore();
+      b.addEventListener("click", function () {
+        FF.Klang.spiele("klick");
+        garageIndex = +b.dataset.i;
+        schliesseModal("fz-uebersicht");
+        waehleTab("garage", true);
+        window.scrollTo(0, 0); var mi = document.querySelector(".menue-inhalt"); if (mi) mi.scrollTop = 0;
+      });
+    });
+    var ak = el.querySelector(".fz-karte.aktiv");
+    el.scrollTop = 0;
+    if (ak) setTimeout(function () { if (ak.scrollIntoView) ak.scrollIntoView({ block: "nearest" }); }, 30);
+  }
+  $("fz-uebersicht-zu").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("fz-uebersicht"); });
+  $("fz-uebersicht").addEventListener("click", function (e) { if (e.target === this) schliesseModal("fz-uebersicht"); });
+  $("fz-alle").addEventListener("click", function () { FF.Klang.spiele("klick"); zeigeFzUebersicht(); });
 
   function baueWelten() {
     baueFahrzeugLeiste();
@@ -3494,7 +3541,7 @@
     if (spielModus === "duell") baueGarageKinder();
     var def = C.fahrzeuge[garageIndex], fs = P.fahrzeuge[def.id], name = kindDef(S.aktiv).name;
     $("fz-name").textContent = def.emoji + " " + def.name;
-    $("fz-nummer").textContent = (garageIndex + 1) + " / " + C.fahrzeuge.length;
+    $("fz-nummer").textContent = "▦ Alle Autos · " + (garageIndex + 1) + " / " + C.fahrzeuge.length;
     $("fz-text").textContent = def.text;
     $("fz-werte").innerHTML = werteBalken(def, fs.upgrades).map(function (b) {
       return '<span class="fz-wert-name">' + b[0] + '</span><span class="fz-wert-balken"><span style="width:' +

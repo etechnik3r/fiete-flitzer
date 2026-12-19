@@ -290,10 +290,10 @@
           <div class="garage-buehne">
             <div class="buehne-kopf">
               <button type="button" class="pfeil-knopf" id="fz-zurueck" aria-label="Vorheriges Fahrzeug">◀</button>
-              <div class="fz-titel">
+              <button type="button" class="fz-titel" id="fz-alle" aria-label="Alle Fahrzeuge anzeigen">
                 <span class="fz-name" id="fz-name">Flitzer</span>
                 <span class="fz-nummer" id="fz-nummer">1 / 7</span>
-              </div>
+              </button>
               <button type="button" class="pfeil-knopf" id="fz-vor" aria-label="Nächstes Fahrzeug">▶</button>
             </div>
             <div class="vorschau-rahmen">
@@ -348,6 +348,17 @@
       <h2 class="karte-titel">🎲 Wer fängt an?</h2>
       <div class="wuerfel-reihe" id="wuerfel-reihe"></div>
       <p class="wuerfel-text" id="wuerfel-text">Die Würfel rollen …</p>
+    </div>
+  </div>
+
+  <!-- Fahrzeug-Übersicht (Version 68): alle Autos auf einen Blick. Antippen → Garage mit Detailansicht und Auswahl-Knopf. -->
+  <div class="modal-overlay" id="fz-uebersicht" aria-hidden="true">
+    <div class="modal fz-uebersicht-modal" role="dialog" aria-modal="true" aria-label="Alle Fahrzeuge">
+      <div class="modal-kopf">
+        <h2 class="modal-titel" id="fz-uebersicht-titel">🚗 Alle Autos</h2>
+        <button type="button" class="modal-schliessen" id="fz-uebersicht-zu" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-inhalt" id="fz-uebersicht-liste"></div>
     </div>
   </div>
 

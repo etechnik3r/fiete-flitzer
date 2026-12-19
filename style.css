@@ -834,7 +834,11 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--sh-card);
   padding: 12px 14px 14px;
 }
-@media (min-width: 601px) and (orientation: landscape) { .garage-buehne { position: sticky; top: 0; } }
+@media (min-width: 601px) and (orientation: landscape) {
+  /* Auf niedrigen Querformat-Handys ist die Bühne höher als der Bildschirm: sie scrollt für sich, der Auswahl-Knopf bleibt unten stehen */
+  .garage-buehne { position: sticky; top: 0; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; }
+}
+.garage-buehne .aktion-knopf { position: sticky; bottom: 0; z-index: 2; margin-top: 8px; }
 .buehne-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pfeil-knopf {
   width: 46px; height: 46px; flex-shrink: 0;
@@ -844,7 +848,13 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .pfeil-knopf:active { transform: scale(0.9); }
-.fz-titel { display: flex; flex-direction: column; align-items: center; }
+.fz-titel {
+  display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0;
+  padding: 4px 10px; border: 2px dashed #c9d4ee; border-radius: 16px; background: #f7f9fe;
+  color: var(--ink); cursor: pointer;
+}
+.fz-titel:active { transform: scale(0.97); }
+.fz-titel .fz-nummer { color: var(--accent); font-weight: 800; }
 .fz-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 .fz-nummer { font-size: 0.8rem; color: var(--muted); }
 .vorschau {
@@ -1754,3 +1764,39 @@ button { font: inherit; color: inherit; }
 
 /* Online „Zufallsstrecke“ (Version 68): Hinweis statt Level-Knöpfen */
 .online-zufall-info { margin: 4px 0 0; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); color: #e7f0fe; font-size: 0.95rem; line-height: 1.35; }
+
+
+/* Fahrzeug-Übersicht (Version 68) ---------------------------------------------- */
+.fz-aktuell {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  padding: 3px 14px 3px 6px; border: 3px solid var(--accent); border-radius: 999px;
+  background: #fff5e6; box-shadow: var(--sh-chip); cursor: pointer; text-align: left;
+  font-family: var(--font-display); color: var(--ink);
+}
+.fz-aktuell:active { transform: scale(0.97); }
+.fz-aktuell canvas { width: 78px; height: 44px; border-radius: 12px; background: linear-gradient(180deg, #e7f0fe, #f7faff); }
+.fz-aktuell-text { display: flex; flex-direction: column; line-height: 1.1; }
+.fz-aktuell-name { font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
+.fz-aktuell-hinweis { font-size: 0.78rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.fz-uebersicht-modal { max-width: min(96vw, 940px); }
+.fz-uebersicht-modal .modal-inhalt { padding-bottom: 18px; }
+.fz-gruppe { font-family: var(--font-display); font-size: 1.1rem; margin: 6px 2px 8px; color: var(--muted); }
+.fz-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.fz-karte {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 6px 8px; border: 3px solid #f0f3fa; border-radius: 18px; background: #f7f9fe;
+  box-shadow: var(--sh-card); cursor: pointer; color: var(--ink); font-family: var(--font-display);
+}
+.fz-karte:active { transform: scale(0.96); }
+.fz-karte canvas { display: block; width: 100%; height: 78px; border-radius: 12px; background: linear-gradient(180deg, #e7f0fe, #f7faff 70%, #dfe9f8); }
+.fz-karte-name { font-size: 0.95rem; font-weight: 800; line-height: 1.15; text-align: center; }
+.fz-karte.aktiv { border-color: var(--accent); background: #fff5e6; }
+.fz-karte.gesperrt canvas { filter: grayscale(0.85) brightness(0.92); opacity: 0.8; }
+.fz-karte-marke, .fz-karte-preis {
+  position: absolute; top: 4px; right: 4px; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 800; box-shadow: var(--sh-chip);
+}
+.fz-karte-marke { background: var(--cta); color: #fff; }
+.fz-karte-preis { background: #fff; color: var(--ink); }
+.fz-karte-preis.reicht { background: #ffe9a8; }
+@media (max-width: 480px) { .fz-raster { grid-template-columns: repeat(2, 1fr); } }

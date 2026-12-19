@@ -1079,7 +1079,7 @@ FF.CONFIG = {
   ],
 
   /* -------------------------------------------------------------------------
-     6b) FIETES OUTFITS – fünf Superhelden-Looks
+     6b) FIETES OUTFITS – fünf Superhelden-Looks und drei Alltags-Looks (schlicht, Jeans, Cowboy)
      Bewusst OHNE Namen, Buchstaben oder Logos: Kinder erkennen sie allein an
      den Farben und einfachen Formen. Einmal kaufen, dann gilt das Outfit
      überall (alle Fahrzeuge, Garage, Titel, Fortschrittsleiste, Ergebnis).
@@ -1101,7 +1101,16 @@ FF.CONFIG = {
     { id: "panzer", preis: 1200, anzug: "#c8302c", anzugRand: "#7f1c1a", seiten: "#f3c44a", aermel: "#c8302c", haende: "#f3c44a",
       guertel: "#f3c44a", umhang: null, emblem: "reaktor" },
     { id: "schild", preis: 1600, anzug: "#2f5fbf", anzugRand: "#1c3c80", aermel: "#2f5fbf", haende: "#d9363e",
-      guertel: null, umhang: null, emblem: "stern", streifen: true, schild: true }
+      guertel: null, umhang: null, emblem: "stern", streifen: true, schild: true },
+    /* Version 68: drei Alltags-Looks. Neue Felder: hut ("cowboy"), karo (zweite Farbe für Karomuster), weste, schnalle
+       (Gürtelschnalle), kurzarm (Anteil 0…1 des Arms, der Stoff ist; Rest Haut), nurBeine (seiten färbt nur die Beine,
+       nicht den Oberkörper). Neue Embleme: keins, sheriff, tasche. WICHTIG: neue Outfits immer hinten anhängen (Spielstand-Code). */
+    { id: "schlicht", preis: 300, anzug: "#3f9b6b", anzugRand: "#27694a", aermel: "#3f9b6b", haende: null,
+      guertel: null, umhang: null, emblem: "keins" },
+    { id: "jeans",  preis: 700,  anzug: "#e8453c", anzugRand: "#a5302a", seiten: "#3a5fa8", nurBeine: true, aermel: "#e8453c", kurzarm: 0.4, haende: null,
+      guertel: "#6b4423", schnalle: "#ffd23f", umhang: null, emblem: "tasche" },
+    { id: "cowboy", preis: 1400, anzug: "#d7a24a", anzugRand: "#8a5a1d", seiten: "#5a6b8f", nurBeine: true, karo: "#b8332e", weste: "#7a4a22", aermel: "#b8332e", haende: null,
+      guertel: "#4a2f17", schnalle: "#ffd23f", umhang: null, emblem: "sheriff", hut: "cowboy" }
   ],
 
   /* -------------------------------------------------------------------------
@@ -2119,7 +2128,9 @@ FF.CONFIG = {
       "🚀 Der Raketen-Knopf bleibt nach der Fahrt nicht mehr halb orange hängen und ist ohne Kanister sichtbar ausgegraut",
       "📊 Der Fortschrittsbalken zeigt keinen Kopf mehr, sondern füllt sich und zeigt die Prozentzahl. Der Gegner läuft als blauer Balken darunter",
       "🎈 Online-Rennen: Der Ballon kommt früher und fliegt schneller, damit man nach einem Unfall noch aufholen kann",
-      "🎲 Online-Rennen: Strecke und Auto lassen sich getrennt auf Zufall stellen, bei jedem Start wird neu gewürfelt" ] },
+      "🎲 Online-Rennen: Strecke und Auto lassen sich getrennt auf Zufall stellen, bei jedem Start wird neu gewürfelt",
+      "👕 Drei neue Outfits: ganz schlicht in Grün (300 Münzen), Jeans mit rotem T-Shirt (700) und Cowboy mit Hut, Weste und Sheriffstern (1.400)",
+      "🚗 Neue Fahrzeug-Übersicht: Tipp auf das Auto oben (Fahren) oder auf den Namen in der Garage – alle Autos auf einen Blick, antippen öffnet das Auto in der Garage mit dem Auswahl-Knopf. Der Knopf bleibt in der Garage jetzt auch auf kleinen Handys sichtbar" ] },
     { version: "67", titel: "Die Silvesterwelt", punkte: [
       "🎆 Neue Welt Silvesterwelt hinter der Weihnachtswelt: Silvesternacht im Stadtpark, über der Stadt knallt schon das Feuerwerk, und die Turmuhr läuft auf Mitternacht zu",
       "🎇 Nach jedem Sprung zündet ein Feuerwerk aus dem Boden: Je länger du fliegst, desto mehr Raketen, und jede gibt Münzen. Saltos bringen Herzen und Sterne an den Himmel",

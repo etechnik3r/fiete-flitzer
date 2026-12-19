@@ -601,8 +601,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     return (aussehen && aussehen.kind) || FF.CONFIG.kinder[0];
   }
 
-  function zeichneKind(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit) {
-    FF.Kinder.zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind || FF.CONFIG.kinder[0], wind || 0, zeit || 0);
+  function zeichneKind(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut) {
+    FF.Kinder.zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind || FF.CONFIG.kinder[0], wind || 0, zeit || 0, hut);
   }
 
   /* Körpermaße des Kindes: schlanker = schmaler Oberkörper, größer = längerer
@@ -660,6 +660,16 @@ var FF = globalThis.FF = globalThis.FF || {};
       ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#8f98ad"; ctx.lineWidth = r * 0.14;
       ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+    } else if (o.emblem === "keins" || !o.emblem) {
+      /* schlichtes Outfit: nichts auf der Brust */
+    } else if (o.emblem === "sheriff") {   // goldener Sheriffstern mit Kügelchen an den Spitzen
+      stern(ctx, x, y, r * 1.05, 5, 0.5);
+      ctx.fillStyle = "#ffd23f"; ctx.fill(); ctx.strokeStyle = "#a8781a"; ctx.lineWidth = r * 0.14; ctx.stroke();
+      ctx.fillStyle = "#fff3a0"; ctx.beginPath(); ctx.arc(x, y, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    } else if (o.emblem === "tasche") {    // aufgesetzte Brusttasche (T-Shirt)
+      var tw = r * 1.2, th = r * 1.3;
+      ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fillRect(x - tw / 2, y - th / 2, tw, th);
+      ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = r * 0.1; ctx.strokeRect(x - tw / 2, y - th / 2, tw, th);
     } else {                               // weißer Stern
       stern(ctx, x, y, r, 5, 0.45);
       ctx.fillStyle = "#ffffff"; ctx.fill();
@@ -673,9 +683,23 @@ var FF = globalThis.FF = globalThis.FF || {};
     rundRechteck(ctx, x, y, w, h, rund);
     ctx.fillStyle = o.anzug; ctx.fill();
     ctx.clip();
-    if (o.seiten) {
+    if (o.seiten && !o.nurBeine) {
       ctx.fillStyle = o.seiten;
       ctx.fillRect(x, y, w, h * 0.34); ctx.fillRect(x, y, w * 0.18, h);
+    }
+    if (o.karo) {                         // Karohemd: helle und dunkle Streifen kreuzen sich
+      var q2 = w / 6, kk;
+      ctx.fillStyle = o.karo;
+      for (kk = 0; kk < 6; kk += 2) ctx.fillRect(x + kk * q2, y, q2, h);
+      ctx.globalAlpha = 0.55;
+      for (kk = 0; kk * q2 < h; kk += 2) ctx.fillRect(x, y + kk * q2, w, q2);
+      ctx.globalAlpha = 1;
+    }
+    if (o.weste) {                        // Weste: zwei Lappen vorne, in der Mitte schaut das Hemd heraus
+      ctx.fillStyle = o.weste;
+      ctx.fillRect(x, y, w * 0.34, h); ctx.fillRect(x + w * 0.66, y, w * 0.34, h);
+      ctx.strokeStyle = dunkel(o.weste, 0.3); ctx.lineWidth = 0.02;
+      ctx.beginPath(); ctx.moveTo(x + w * 0.34, y); ctx.lineTo(x + w * 0.34, y + h); ctx.moveTo(x + w * 0.66, y); ctx.lineTo(x + w * 0.66, y + h); ctx.stroke();
     }
     if (o.streifen) {
       for (var i = 0, q = w / 5; i < 5; i++) {
@@ -701,7 +725,10 @@ var FF = globalThis.FF = globalThis.FF || {};
         ctx.stroke();
       }
     }
-    if (o.guertel) { ctx.fillStyle = o.guertel; ctx.fillRect(x, y + h * 0.3, w, Math.max(0.045, h * 0.12)); }
+    if (o.guertel) {
+      ctx.fillStyle = o.guertel; ctx.fillRect(x, y + h * 0.3, w, Math.max(0.045, h * 0.12));
+      if (o.schnalle) { ctx.fillStyle = o.schnalle; var sb = Math.max(0.05, h * 0.14); ctx.fillRect(x + w * 0.5 - sb / 2, y + h * 0.3 - 0.005, sb, Math.max(0.055, h * 0.13)); }
+    }
     ctx.restore();
     rundRechteck(ctx, x, y, w, h, rund);
     ctx.strokeStyle = o.anzugRand; ctx.lineWidth = 0.03; ctx.stroke();
@@ -756,8 +783,17 @@ var FF = globalThis.FF = globalThis.FF || {};
     else zeichneTorso(ctx, o, kp.x - r * 0.9 * b, kp.y - g - r * 1.62, r * 1.75 * b, r * 0.66 + g);   // nur Schultern sichtbar
     if (teile.arme) {
       var ar = teile.arme;
-      ctx.strokeStyle = o.aermel; ctx.lineWidth = teile.armDicke || 0.09; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(ar[0], ar[1]); ctx.lineTo(ar[2], ar[3]); ctx.stroke();
+      ctx.lineCap = "round";
+      if (o.kurzarm) {                                    // T-Shirt: nur das obere Stück ist Stoff, der Rest Haut
+        var ak = o.kurzarm, ax = ar[0] + (ar[2] - ar[0]) * ak, ay = ar[1] + (ar[3] - ar[1]) * ak;
+        ctx.strokeStyle = teile.haut || HAUT; ctx.lineWidth = (teile.armDicke || 0.09) * 0.85;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ar[2], ar[3]); ctx.stroke();
+        ctx.strokeStyle = o.aermel; ctx.lineWidth = (teile.armDicke || 0.09) * 1.1;
+        ctx.beginPath(); ctx.moveTo(ar[0], ar[1]); ctx.lineTo(ax, ay); ctx.stroke();
+      } else {
+        ctx.strokeStyle = o.aermel; ctx.lineWidth = teile.armDicke || 0.09;
+        ctx.beginPath(); ctx.moveTo(ar[0], ar[1]); ctx.lineTo(ar[2], ar[3]); ctx.stroke();
+      }
       ctx.fillStyle = o.haende || teile.haut || HAUT; ctx.strokeStyle = o.haende ? dunkel(o.haende, 0.3) : HAUT_RAND; ctx.lineWidth = 0.015;
       ctx.beginPath(); ctx.arc(ar[2], ar[3], 0.055, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
@@ -3132,7 +3168,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var kopf = { x: kp.x, y: kp.y + kind.groesse, r: KOPF_R };
     var fahrer = function () {
       zeichneAnzug(ctx, o, tk, kopf, KOPF_R);
-      zeichneKind(ctx, kopf.x, kopf.y, KOPF_R, ausdruck, teile.raumhelm || taucherHelm, kind, Math.min(1, tempo / 12), zeit);
+      zeichneKind(ctx, kopf.x, kopf.y, KOPF_R, ausdruck, teile.raumhelm || taucherHelm, kind, Math.min(1, tempo / 12), zeit, o.hut);
     };
     // Pose (E-Scooter-Stunts): das ganze Kind dreht sich um einen Punkt (z. B. den Lenkergriff)
     var mitPose = function (f) {
@@ -3783,7 +3819,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var o = outfitVon(aussehen), kind = kindVon(aussehen), g = kind.groesse;
     // Nur-Kopf-Bild (Fortschrittsleiste, Spielerwahl, Lobby): fester Rahmen aus kinder.js,
     // beide Kinder gleich groß, Dutt und Cap passen hinein
-    if (nurKopf) { FF.Kinder.zeichneKopfbild(ctx, b, h, kind, ausdruck || "normal", zeit || 0); return; }
+    if (nurKopf) { FF.Kinder.zeichneKopfbild(ctx, b, h, kind, ausdruck || "normal", zeit || 0, o.hut); return; }
     var tk = koerperFuer(PORTRAIT_TEILE, kind), kp = { x: 0, y: g, r: KOPF_R };
     var s = Math.min(b / 1.2, h / (1.32 + g));
     ctx.save();
@@ -3791,7 +3827,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     ctx.scale(s, -s);
     zeichneRuecken(ctx, o, tk, kp, KOPF_R, zeit || 0, 6);
     zeichneAnzug(ctx, o, tk, kp, KOPF_R);
-    zeichneKind(ctx, 0, g, KOPF_R, ausdruck || "normal", false, kind, 0.5, zeit || 0);
+    zeichneKind(ctx, 0, g, KOPF_R, ausdruck || "normal", false, kind, 0.5, zeit || 0, o.hut);
     ctx.restore();
   }
 
