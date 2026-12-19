@@ -1542,6 +1542,7 @@
     fahrt = new FF.Fahrt({
       weltIndex: wi, stufe: li, endlos: !!endlos, strecke: strecke || null, rueckenwind: rueckenwind,
       fahrzeugId: fzId, upgrades: upgrades, schwierigkeit: S.einstellungen.schwierigkeit,
+      ballonTempo: spielModus === "online" ? 0.5 : 1,
       bruchlandung: S.einstellungen.bruchlandung, gasBremseAlt: !!S.entwickler.gasBremseAlt
     });
     // Geisterrennen: 1. Fahrt wird aufgezeichnet, 2. Fahrt sieht den Geist
@@ -1595,9 +1596,7 @@
     $("hud-fortschritt").hidden = !!endlos;
     $("hud-strecke").hidden = !endlos;
     $("hud-geist-strecke").hidden = !(endlos && geist);
-    $("hud-fortschritt-auto").src = kindBild(S.aktiv, 40, 40, "normal", true);
-    $("hud-fortschritt-geist").hidden = !geist || !!endlos;
-    if (geist) $("hud-fortschritt-geist").src = geist.fremd ? fremdBild(geist.fremd, 40, 40, "normal", true) : kindBild(geist.kind, 40, 40, "normal", true);
+    $("hud-fortschritt-geist").parentNode.hidden = !geist || !!endlos;
     FF.Klang.motorStart(fahrt.def.klang, fahrt.werte.motor.vmax);
     var w = fahrt.welt;
     // Kaum Schwerkraft: schon wenig Gas hebt die Nase (besonders beim Trecker) – gleich sagen
@@ -1694,6 +1693,10 @@
       kb.style.setProperty("--ladung", es.boostAn > 0 ? es.boostAn : (es.boost > 0 ? 1 : 0));
       kb.classList.toggle("bereit", es.boostBereit);
       kb.classList.toggle("an", es.boostAn > 0);
+      // Ohne Kanister und ohne laufenden Turbo: sichtbar deaktiviert (grau, gestrichelt, kein Wackeln)
+      var kbLeer = es.boost < 1 && !(es.boostAn > 0);
+      kb.classList.toggle("leer", kbLeer);
+      kb.setAttribute("aria-disabled", kbLeer ? "true" : "false");
       $("boost-zahl").hidden = es.boost < 2;
       $("boost-zahl").textContent = "×" + es.boost;
       kf.style.setProperty("--ladung", es.feder);
@@ -1714,12 +1717,13 @@
       var p = Math.round(fahrt.fortschritt() * 1000) / 10;
       if (erzwingen || hudCache.p !== p) {
         $("hud-fortschritt-balken").style.width = p + "%";
-        $("hud-fortschritt-auto").style.left = p + "%";
+        $("hud-fortschritt-balken").classList.toggle("fast", p >= 90);
+        $("hud-fortschritt-text").textContent = Math.floor(p) + " %";
         hudCache.p = p;
       }
       if (geist) {
         var gp = Math.round(klemme(geist.obj.fz.chassis.x / fahrt.gelaende.ziel, 0, 1) * 1000) / 10;
-        if (erzwingen || hudCache.gp !== gp) { $("hud-fortschritt-geist").style.left = gp + "%"; hudCache.gp = gp; }
+        if (erzwingen || hudCache.gp !== gp) { $("hud-fortschritt-geist").style.width = gp + "%"; hudCache.gp = gp; }
       }
     }
   }

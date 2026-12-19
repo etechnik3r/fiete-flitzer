@@ -141,6 +141,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   function Fahrt(o) {
     var C = FF.CONFIG;
     this.weltIndex = o.weltIndex;
+    this.ballonTempo = o.ballonTempo > 0 ? o.ballonTempo : 1;   // Online-Rennen < 1: Ballon kommt früher und fliegt schneller
     this.gasBremseAlt = !!o.gasBremseAlt;     // Entwickler: alte Wirkung von Gas + Bremse zugleich
     this.welt = C.welten[o.weltIndex];
     this.endlos = !!o.endlos;
@@ -478,7 +479,8 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* 0…1 für die Knopf-Anzeige */
   Fahrt.prototype.extraStand = function () {
     var X = FF.CONFIG.regeln.extras;
-    return { boost: this.boostLadung, boostAn: this.boostZeit > 0 ? this.boostZeit / X.boostDauer : 0,
+    var laeuft = this.zustand !== "ende";
+    return { boost: this.boostLadung, boostAn: this.boostZeit > 0 && laeuft ? this.boostZeit / X.boostDauer : 0,
              feder: Math.min(1, this.federLadung / X.federSalti), federSalti: this.federLadung, federNoetig: X.federSalti,
              boostBereit: this.extraMoeglich("boost"), federBereit: this.extraMoeglich("feder"), federSperre: this.federSperre };
   };
@@ -498,7 +500,11 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   /* Haupt-Update: dt [s], eingabe = {gas: bool, bremse: bool} */
   Fahrt.prototype.aktualisiere = function (dt, eingabe) {
-    if (this.zustand === "ende") return;
+    if (this.zustand === "ende") {
+      // Fahrt vorbei: ein noch laufender Turbo ist aus (sonst bliebe der Raketen-Knopf halb orange und wackelnd stehen)
+      if (this.boostZeit > 0 || this.miniZeit > 0) { this.boostZeit = 0; this.miniZeit = 0; this.fz.duese = 0; this.fz.mini = 0; }
+      return;
+    }
     var h = FF.CONFIG.physik.schrittweite;
     this.akku += Math.min(dt, 0.05);
     while (this.akku >= h) {
@@ -1181,6 +1187,10 @@ var FF = globalThis.FF = globalThis.FF || {};
   Fahrt.prototype.katapultSchritt = function (h, eingabe) {
     var K = this.katapult, k = K.k, fz = this.fz, gel = this.gelaende;
     K.zeit += h;
+    // Raketen-/Obst-Timer laufen auch im Katapult weiter (sonst bleibt der Raketen-Knopf mitten im Turbo hängen)
+    if (this.boostZeit > 0) this.boostZeit = Math.max(0, this.boostZeit - h);
+    if (this.miniZeit > 0) this.miniZeit = Math.max(0, this.miniZeit - h);
+    fz.duese = this.boostZeit; fz.mini = this.miniZeit;
     var a = 0.18;
     FF.Physik.setzePose(fz, k.x, gel.hoeheBei(k.x) + 1.2 + this.werte.groesse.hoehe * 0.3, a);
     fz.status.tempo = 0; fz.status.vorwaerts = 0; fz.status.drehzahl = 0;
@@ -1612,7 +1622,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Der Ballon kommt erst, wenn das Auto wirklich festliegt (Dach, Kopf, hochkant) –
     // nach 2 s ohne Pedal, oder nach 4 s, wenn man noch versucht, selbst freizukommen
     var pedal = this.gas > 0.5 || this.bremse > 0.5;
-    var warte = pedal ? H.liegezeitMitPedal : H.liegezeit;
+    var warte = (pedal ? H.liegezeitMitPedal : H.liegezeit) * this.ballonTempo;
     if ((kopfOderDach && this.liegeZeit > warte) || this.seitenZeit > warte) this.starteHilfe();
 
     // Hängt das Auto fest oder rutscht es immer wieder den Steilhang hinunter? Gemessen
@@ -1628,7 +1638,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       this.letzterTipp = this.zeit; this.klemmZeit = 0;
       this.melde("tipp", { text: "Nimm Anlauf! Fahr ein Stück zurück 🔙" });
     }
-    if (this.festZeit > Math.min(this.welt.wolken ? this.welt.wolken.festHilfe : this.welt.festHilfe || 99, this.werte.stabilisator ? F.hilfeLeicht : F.hilfe)) { this.starteHilfe(this.weitesterX); }   // Wolken: hängt man an der nächsten Wolke fest, hilft der Ballon schnell
+    if (this.festZeit > Math.min(this.welt.wolken ? this.welt.wolken.festHilfe : this.welt.festHilfe || 99, this.werte.stabilisator ? F.hilfeLeicht : F.hilfe) * this.ballonTempo) { this.starteHilfe(this.weitesterX); }   // Wolken: hängt man an der nächsten Wolke fest, hilft der Ballon schnell
   };
 
   /* Wo setzt der Ballon ab? Nicht mitten in einen Steilhang (von dort kommt
@@ -1666,7 +1676,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // auf kürzestem Weg aufrichten
     var a0 = C.a, d = normWinkel(zielA - a0);
     this.hilfe = {
-      t: 0, dauer: H.dauer,
+      t: 0, dauer: H.dauer * Math.max(0.5, this.ballonTempo),
       x: C.x, x0: C.x, x1: x1, y0: C.y, a0: a0, a1: a0 + d,
       yHoch: Math.max(C.y, gel.hoeheBei(C.x), gel.hoeheBei(x1)) + 2.6
     };

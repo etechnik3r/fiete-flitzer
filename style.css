@@ -162,26 +162,31 @@ button { font: inherit; color: inherit; }
 
 .fortschritt {
   position: relative;
-  width: min(46vw, 420px); height: 16px;
-  margin: 0 18px 0 14px;
+  width: min(46vw, 420px); height: 26px;
+  margin: 0 22px 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.7);
   box-shadow: var(--sh-chip);
+  overflow: visible;
 }
+/* Der Balken füllt sich von links (orange → grün kurz vor dem Ziel); die Prozentzahl steht mittendrin. */
 .fortschritt-balken {
-  height: 100%; width: 0%;
+  height: 100%; width: 0%; min-width: 26px;
   border-radius: 999px;
   background: linear-gradient(90deg, #ffd23f, #ff9e2c);
+  transition: width 0.12s linear, background 0.4s;
 }
-.fortschritt-auto {               /* Fietes Kopf wandert Richtung Ziel */
-  position: absolute; top: 50%; left: 0%;
-  width: 34px; height: 34px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: linear-gradient(180deg, #e7f0fe, #ffffff);
-  border: 2px solid #ffffff;
-  box-shadow: var(--sh-chip);
+.fortschritt-balken.fast { background: linear-gradient(90deg, #b7e04a, #3fc56b); }
+.fortschritt-teiler { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; background: rgba(60, 70, 100, 0.22); border-radius: 1px; }
+.fortschritt-teiler.t25 { left: 25%; } .fortschritt-teiler.t50 { left: 50%; } .fortschritt-teiler.t75 { left: 75%; }
+.fortschritt-text {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; line-height: 1; color: #fff;
+  text-shadow: 0 0 3px #3b4566, 0 1px 2px #3b4566, 0 0 6px rgba(59, 69, 102, 0.8);
 }
+/* Gegner (Geist / Online): schmaler blauer Balken unter dem eigenen */
+.fortschritt-gegner { position: absolute; left: 6px; right: 6px; bottom: -9px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.55); box-shadow: var(--sh-chip); }
+.fortschritt-gegner-balken { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #6fb4ff, #2f6fd6); }
 .fortschritt-ziel {
   position: absolute; top: 50%; right: -16px;
   transform: translateY(-55%);
@@ -327,6 +332,10 @@ button { font: inherit; color: inherit; }
 .extra-knopf.an .extra-icon { filter: none; opacity: 1; background: radial-gradient(circle, #fffbe0, #ff5a1f); }
 @keyframes extraWackeln { 0%, 100% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
 .extra-knopf:active { transform: scale(0.92); }
+/* leer: kein Kanister gesammelt → deutlich ausgegraut, nichts wackelt oder leuchtet */
+.extra-knopf.leer { animation: none; box-shadow: none; background: rgba(255, 255, 255, 0.28); outline: 2px dashed rgba(255, 255, 255, 0.55); outline-offset: -3px; cursor: default; }
+.extra-knopf.leer .extra-icon { filter: grayscale(1); opacity: 0.4; background: rgba(60, 70, 100, 0.4); }
+.extra-knopf.leer:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { .extra-knopf.bereit, .extra-knopf.an { animation: none; } }
 
 
@@ -1358,7 +1367,6 @@ button { font: inherit; color: inherit; }
   .podest-krone { top: -14px; font-size: 1.6rem; }
 }
 
-.fortschritt-geist { opacity: 0.6; z-index: 0; filter: grayscale(0.2); }
 .geist-chip { margin-left: 8px; opacity: 0.85; }
 
 
