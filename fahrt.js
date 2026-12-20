@@ -195,6 +195,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.naechsterMeilenstein = 500;
     // Zusatz-Knöpfe: 🚀 Boost (Ladungen aus Raketen-Kanistern), 🦘 Sprungfeder (lädt sich mit Saltos auf)
     this.boostLadung = 0; this.boostZeit = 0;
+    this.tritt = 0; this.gasA = 0; this.trittWar = false; this.trittZeit = 0;   // Einrad: Trittfrequenz (0…1), Antriebs-Gas, Gas war im letzten Schritt gedrückt, Zeit seit dem letzten Tipp
     this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
     this.federLadung = 0; this.federZeit = 0; this.federSperre = 0;
     this.imWasser = false; this.letztesPlatsch = -9;
@@ -542,6 +543,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.gas = naehern(this.gas, zielGas, (zielGas > this.gas ? S.gasAnstieg : S.gasAbfall) * h);
     this.bremse = naehern(this.bremse, zielBremse, (zielBremse > this.bremse ? S.gasAnstieg : S.gasAbfall) * h);
 
+    if (w.tritt) this.trittSchritt(h, eingabe); else this.gasA = this.gas;
     if (this.zustand === "hilfe") { this.hilfeSchritt(h); return; }
     if (this.katapult) { this.katapultSchritt(h, eingabe); return; }
     if (this.roehre) { this.imBecken = null; this.roehrenSchritt(h, eingabe); return; }
@@ -650,7 +652,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Tankverbrauch: Leerlauf + Gasstellung + abgegebene Leistung. Auf der Riesenrakete und am
     // Fallschirm (Silvesterwelt) nichts: Dort trägt die Rakete, Gas und Bremse lenken nur.
     if (this.zustand === "fahrt" && this.tank > 0 && !this.ritt && !this.schirm) {
-      var gasWirk = this.gas + (this.rueckwaerts ? 0.6 * this.bremse : 0);
+      var gasWirk = this.gasA + (this.rueckwaerts ? 0.6 * this.bremse : 0);
       var pAnteil = Math.min(1, st.leistung / this.leistungMax);
       var L = w.leerlauf !== undefined ? w.leerlauf : Rg.leerlaufAnteil;
       var last = w.turbine ? 0.25 + 0.75 * (this.turbinenLauf || 0) : 0.55 * Math.min(1, gasWirk) + 0.45 * pAnteil;   // Turbine: Verbrauch nach Drehzahl
@@ -718,12 +720,12 @@ var FF = globalThis.FF = globalThis.FF || {};
     var nA = this.nAntrieb, nAlle = fz.raeder.length, Tmax = w.motor.drehmoment * (0.4 + 0.6 * gRel);
     this.rueckwaerts = false;
     var bremsen = this.bremse > 0.01 && (halten || !motorAn || fz.status.vorwaerts > S.rueckwaertsSchwelle || !!w.lauf);   // Mech: nie rückwärts, Bremse hält ihn im Stand
-    if (!bremsen && this.bremse > 0.01 && this.gas <= 0.01) this.rueckwaerts = true;
+    if (!bremsen && this.bremse > 0.01 && this.gasA <= 0.01) this.rueckwaerts = true;
 
     // Weltanfang: hinter dem Start ist nach gut einem Bildschirm Schluss. Kein Rückwärtsgang
     // mehr, und wer rückwärts rollt, wird kräftig abgebremst (sonst fällt das Auto von der Welt)
     var bremsKraft = this.bremse;
-    if (C.x < S.rueckGrenzeBremse && this.gas <= 0.01) {
+    if (C.x < S.rueckGrenzeBremse && this.gasA <= 0.01) {
       this.rueckwaerts = false;
       if (C.vx < 0.05) { bremsen = true; bremsKraft = 1; }
       else bremsen = this.bremse > 0.01;                     // Bremspedal bremst hier nur noch
@@ -736,9 +738,9 @@ var FF = globalThis.FF = globalThis.FF || {};
       var wEck = this.eck * R.wMax;
       var Tkurve = rel <= wEck ? Tmax : Tmax * wEck / rel;   // konstantes Moment, dann konstante Leistung
       if (w.lauf) Tkurve *= w.lauf.anlaufGrip + (1 - w.lauf.anlaufGrip) * Math.max(0, Math.min(1, fz.status.vorwaerts / w.lauf.anlaufTempo));   // Mech: die schweren Füße rutschen beim Anfahren durch
-      if (this.gas > 0.01 && motorAn) {
-        R.motorZiel = -R.wMax;                               // vorwärts = Rad dreht im Uhrzeigersinn
-        R.motorMax = R.antrieb ? Tkurve * this.gas / nA : 0;
+      if (this.gasA > 0.01 && motorAn) {
+        R.motorZiel = -R.wMax * (w.tritt ? this.gasA : 1);   // vorwärts = Rad dreht im Uhrzeigersinn (Einrad: Wunschtempo = Trittfrequenz)
+        R.motorMax = R.antrieb ? Tkurve * this.gasA / nA : 0;
         if (w.segway && R.antrieb) {                         // Einrad (Segway-Prinzip): das Rad zieht nur, wenn das Kind vorn liegt
           var vorlage = -normWinkel(C.a - Math.atan(this.gelaende.steigungBei(C.x)));
           R.motorMax *= Math.max(w.segway.anlauf, Math.min(1, vorlage / w.segway.voll));
@@ -797,7 +799,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       // Segway-Prinzip: Wer Gas gibt, LEHNT sich nach vorn (Soll-Winkel), erst dadurch zieht das Rad los
       // (setzeAntrieb: das Drehmoment wächst mit der Vorlage). Bremse = nach hinten lehnen.
       var SG = w.segway, hang0 = Math.atan(this.gelaende.steigungBei(C.x));
-      var lehne = SG ? (-SG.vor * this.gas * (this.tank > 0 ? 1 : 0) * (1 - 0.6 * Math.max(0, Math.min(1, st.vorwaerts / w.motor.vmax))) + SG.zurueck * this.bremse) : 0;   // bei Reisetempo reicht eine leichte Vorlage
+      var lehne = SG ? (-SG.vor * this.gasA * (this.tank > 0 ? 1 : 0) * (1 - 0.6 * Math.max(0, Math.min(1, st.vorwaerts / w.motor.vmax))) + SG.zurueck * this.bremse) : 0;   // bei Reisetempo reicht eine leichte Vorlage
       var dE = normWinkel(C.a - (hang0 + lehne));
       M = Math.max(-Je * 20, Math.min(Je * 20, (-dE * 40 * w.balance - C.w * 7) * Je));
       fz.zusatzMoment = this.zustand === "fahrt" ? M : 0;
@@ -853,6 +855,27 @@ var FF = globalThis.FF = globalThis.FF || {};
       fz.zusatzAlpha = M / J; M = 0;
     }
     fz.zusatzMoment = M;
+  };
+
+  /* Einrad-Treten (Version 69): Das Einrad fährt nur, wenn man das Gas ANTIPPT – jedes Antippen ist ein Pedaltritt.
+     `tritt` (0…1) ist die Trittfrequenz: jeder Tipp erhöht sie um T.schlag, sie fällt von allein mit T.abfall [1/s]
+     (Bremse bremst sie zusätzlich). Im Gleichgewicht ist tritt ≈ Tipps/s · schlag / abfall, voll bei etwa 4 Tipps pro Sekunde.
+     Das Wunschtempo des Rads ist tritt · vmax, das Drehmoment wächst mit tritt. Das Gas einfach nur festzuhalten ergibt
+     nur ein Kriechtempo (T.halten). Ohne Puste (Tank leer) wird nicht mehr getreten. */
+  Fahrt.prototype.trittSchritt = function (h, eingabe) {
+    var T = this.werte.tritt, an = !!eingabe.gas && this.zustand === "fahrt", muede = this.tank <= 0;
+    this.trittZeit += h;
+    if (an && !this.trittWar && !muede) {                         // Flanke: Gas frisch gedrückt = ein Tritt
+      this.tritt = Math.min(1, this.tritt + T.schlag);
+      this.trittZeit = 0;
+      this.melde("tritt", { x: this.fz.chassis.x, y: this.fz.chassis.y, tritt: this.tritt });
+    }
+    this.trittWar = an;
+    this.tritt = Math.max(0, this.tritt - (T.abfall * (this.fz.status.radKontakte > 0 ? 1 : 0.25) + 3 * this.bremse) * h);   // in der Luft schwungvoll: die Frequenz sinkt nur langsam
+    if (muede || this.zustand !== "fahrt") this.tritt = Math.max(0, this.tritt - 2 * h);
+    var halten = muede || this.zustand !== "fahrt" ? 0 : T.halten * this.gas;   // Gas nur festhalten: langsames Kriechen
+    this.gasA = Math.max(this.tritt, halten);
+    this.fz.tritt = this.tritt;                                   // für die Grafik
   };
 
   /* Pogo-Stab (Version 57): Der Stab federt von selbst (weiche Feder mit langem Federweg, physik.js).
@@ -1633,7 +1656,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.seitenZeit = aufDerSeite ? this.seitenZeit + h : 0;
     // Der Ballon kommt erst, wenn das Auto wirklich festliegt (Dach, Kopf, hochkant) –
     // nach 2 s ohne Pedal, oder nach 4 s, wenn man noch versucht, selbst freizukommen
-    var pedal = this.gas > 0.5 || this.bremse > 0.5;
+    var pedal = this.gas > 0.5 || this.bremse > 0.5 || this.tritt > 0.3;
     var warte = (pedal ? H.liegezeitMitPedal : H.liegezeit) * this.ballonTempo;
     if ((kopfOderDach && this.liegeZeit > warte) || this.seitenZeit > warte) this.starteHilfe();
 
@@ -1643,8 +1666,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     // wie ein Hoppla, aber kein Kind bleibt für immer stecken)
     var F = FF.CONFIG.regeln.fest;
     if (C.x > this.weitesterX + F.schritt) { this.weitesterX = C.x; this.festZeit = 0; }
-    else if ((this.gas > 0.5 || this.bremse > 0.5) && this.tank > 0) this.festZeit += h;   // auch Anlauf-Versuche zählen
-    var klemmt = this.gas > 0.9 && st.tempo < 0.6 && this.tank > 0 && st.radKontakte > 0;
+    else if ((this.gas > 0.5 || this.bremse > 0.5 || this.tritt > 0.3) && this.tank > 0) this.festZeit += h;   // auch Anlauf-Versuche zählen
+    var klemmt = (this.werte.tritt ? this.tritt > 0.8 : this.gas > 0.9) && st.tempo < 0.6 && this.tank > 0 && st.radKontakte > 0;
     this.klemmZeit = klemmt ? this.klemmZeit + h : 0;
     if ((this.klemmZeit > 3 || this.festZeit > F.tipp) && this.zeit - this.letzterTipp > 12) {
       this.letzterTipp = this.zeit; this.klemmZeit = 0;

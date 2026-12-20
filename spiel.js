@@ -1669,6 +1669,8 @@
           $("hochkant-hinweis").hidden = true;
           if (fahrt && fahrt.werte.lauf && S.einstellungen.tipps && ersteMale("tipp-mech-sprung", 4)) {
             tippZeigen("🦘 Der Mech kann springen: Gas und Bremse gleichzeitig drücken!", 5000, "Gas und Bremse zusammen, dann springt der Mech!"); spruchBis = zeit + 3;
+          } else if (fahrt && fahrt.werte.tritt && S.einstellungen.tipps && ersteMale("tipp-einrad-treten", 4)) {
+            tippZeigen("🤹 Einrad: Tipp das Gas so schnell du kannst – das ist das Treten! Je schneller du tippst, desto schneller fährst du.", 6500, "Tipp das Gas ganz schnell! Das ist das Treten!"); spruchBis = zeit + 3;
           } else if (fahrt && fahrt.werte.pogo && S.einstellungen.tipps && ersteMale("tipp-pogo-takt", 4)) {
             tippZeigen("🤸 Pogo-Takt: Tipp das Gas bei jeder Landung – dann wirst du schneller! Dazwischen kurz loslassen.", 6500, "Tipp das Gas bei jeder Landung! Dann wirst du immer schneller!"); spruchBis = zeit + 3;
           } else if (tippSchlange.length) tippZeigen.apply(null, tippSchlange.shift());
@@ -1700,11 +1702,22 @@
       if (hudCache.sprung !== stxt) { $("sprung-text").textContent = stxt; hudCache.sprung = stxt; }
     }
     var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
-    if (thh.hidden === !!pk) thh.hidden = !pk;
-    if (pk) {
+    var trit = !!fahrt.werte.tritt;                                                    // Einrad: Trittfrequenz-Anzeige (fünf Punkte)
+    if (thh.hidden === (!!pk || trit)) thh.hidden = !(pk || trit);
+    if (trit) {
+      var tn = Math.round(fahrt.tritt * 5), tkey2 = "t" + tn;
+      if (erzwingen || hudCache.takt !== tkey2) {
+        hudCache.takt = tkey2;
+        $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < tn); });
+        thh.classList.toggle("voll", tn >= 5);
+        $("takt-icon").textContent = "🤹";
+        $("takt-text").textContent = tn >= 5 ? "Voll in die Pedale! ⚡" : tn > 0 ? "Treten ×" + tn : "Tipp das Gas ganz schnell!";
+      }
+    } else if (pk) {
       var kt = fahrt.pogoKette, tkey = kt + "|" + pk.max;
       if (erzwingen || hudCache.takt !== tkey) {
         hudCache.takt = tkey;
+        $("takt-icon").textContent = "🤸";
         $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < kt); });
         thh.classList.toggle("voll", kt >= pk.max);
         $("takt-text").textContent = kt >= pk.max ? "Voller Takt! ⚡" : kt > 0 ? "Takt ×" + kt : "Tipp das Gas bei jeder Landung!";
@@ -1783,7 +1796,7 @@
     duell = null;
     if (spielModus === "online") zeigeOnline(); else
     zeigeMenue("fahren");
-    if (g > 0) popover("🪙 +" + zahl(g) + " Münzen gespeichert!");
+    if (g > 0) popover("💰 +" + zahl(g) + " Münzen gespeichert!");
   });
 
   /* Bei Abbruch dürfen die Münzen behalten werden */
@@ -2007,7 +2020,7 @@
       }
     }
 
-    var zeilen = [["🪙 Münzen gesammelt", zahl(e.muenzen)]];
+    var zeilen = [["💰 Münzen gesammelt", zahl(e.muenzen)]];
     if (e.bonus > 0) zeilen.push(["🤸 Trick-Bonus", "+" + zahl(e.bonus)]);
     if (e.zielBonus > 0) zeilen.push(["🏁 Ziel-Bonus", "+" + zahl(e.zielBonus)]);
     zeilen.push(["📏 Strecke", zahl(e.strecke) + " m"]);
@@ -2123,7 +2136,7 @@
       html += '<button type="button" class="wahl-karte" data-kind="' + k.id + '">' +
               '<img class="wahl-bild" src="' + kindBild(k.id, 130, 140, "freude") + '" alt="">' +
               '<span class="wahl-name">' + k.name + "</span>" +
-              '<span class="wahl-info">🪙 ' + zahl(prof.muenzen) + " · ⭐ " + sterneSumme(prof) + "</span></button>";
+              '<span class="wahl-info">💰 ' + zahl(prof.muenzen) + " · ⭐ " + sterneSumme(prof) + "</span></button>";
     });
     html += '<button type="button" class="wahl-karte zu-zweit" data-zuzweit="1">' +
             '<span class="wahl-paar">' + paar().map(function (k) {
@@ -2142,7 +2155,7 @@
       html += '<div role="button" tabindex="0" class="wahl-karte eigen" data-kind="' + k.id + '">' +
               '<img class="wahl-bild" src="' + kindBild(k.id, 130, 140, "freude") + '" alt="">' +
               '<span class="wahl-name">' + k.name + "</span>" +
-              '<span class="wahl-info">🪙 ' + zahl(pe.muenzen) + " · ⭐ " + sterneSumme(pe) + "</span>" +
+              '<span class="wahl-info">💰 ' + zahl(pe.muenzen) + " · ⭐ " + sterneSumme(pe) + "</span>" +
               '<button type="button" class="wahl-zahnrad" data-eigen-einstellen="' + k.id + '" aria-label="' + k.name + ' einstellen">⚙️</button></div>';
     });
     if (frei) {
@@ -2302,7 +2315,7 @@
 
   function kontoAktualisieren() { $("konto-wert").textContent = zahl(P.muenzen); }
   $("konto").addEventListener("click", function () {
-    popover("🪙 " + zahl(P.muenzen) + " Münzen von " + kindDef(S.aktiv).name +
+    popover("💰 " + zahl(P.muenzen) + " Münzen von " + kindDef(S.aktiv).name +
             "<small>Damit kaufst du in der Garage neue Teile, Farben, Outfits und Fahrzeuge.</small>");
   });
 
@@ -2348,7 +2361,7 @@
       var f = C.fahrzeuge[i], hat = P.fahrzeuge[f.id].gekauft, aktiv = P.fahrzeug === f.id;
       return '<button type="button" class="fz-karte' + (aktiv ? " aktiv" : "") + (hat ? "" : " gesperrt") + '" data-i="' + i + '" aria-label="' + f.name + (aktiv ? ", fährt gerade" : hat ? "" : ", noch nicht gekauft") + '">' +
              '<canvas width="300" height="156"></canvas><span class="fz-karte-name">' + f.emoji + " " + f.name + "</span>" +
-             (aktiv ? '<span class="fz-karte-marke">✓ fährt</span>' : hat ? "" : '<span class="fz-karte-preis' + (P.muenzen >= f.preis ? " reicht" : "") + '">🪙 ' + zahl(f.preis) + "</span>") + "</button>";
+             (aktiv ? '<span class="fz-karte-marke">✓ fährt</span>' : hat ? "" : '<span class="fz-karte-preis' + (P.muenzen >= f.preis ? " reicht" : "") + '">💰 ' + zahl(f.preis) + "</span>") + "</button>";
     }
     $("fz-uebersicht-titel").textContent = "🚗 " + genitiv(kindDef(S.aktiv).name) + " Autos";
     el.innerHTML = '<h3 class="fz-gruppe">Deine Autos (' + meine.length + ")</h3>" + '<div class="fz-raster">' + meine.map(kachel).join("") + "</div>" +
@@ -2516,7 +2529,7 @@
       }).join("");
       return '<div class="duell-kind">' +
              '<img class="duell-kind-bild" src="' + kindBild(k.id, 80, 88, "normal") + '" alt="">' +
-             '<div class="duell-kind-info"><b>' + k.name + '</b><span>🪙 ' + zahl(prof.muenzen) + "</span>" +
+             '<div class="duell-kind-info"><b>' + k.name + '</b><span>💰 ' + zahl(prof.muenzen) + "</span>" +
              '<button type="button" class="klein-knopf" data-garage-kind="' + k.id + '">🔧 ' + genitiv(k.name) + " Garage</button></div>" +
              '<div class="duell-autos">' + autos + "</div></div>";
     }).join("");
@@ -2675,7 +2688,7 @@
     var vorher = $("uebergabe-vorher");
     if (duell.runde === 1) {
       var e0 = duell.ergebnisse[0];
-      vorher.innerHTML = "<b>" + erster + "</b> ist fertig: " + ergebnisText(e0) + " · 🪙 +" + zahl(e0.gesamt);
+      vorher.innerHTML = "<b>" + erster + "</b> ist fertig: " + ergebnisText(e0) + " · 💰 +" + zahl(e0.gesamt);
       vorher.hidden = false;
     } else vorher.hidden = true;
     $("uebergabe-bild").src = kindBild(kid, 140, 150, "freude");
@@ -2740,7 +2753,7 @@
              '<img src="' + kindBild(k.id, 110, 120, gewonnen ? "freude" : "normal") + '" alt="">' +
              '<b class="podest-name">' + k.name + "</b>" +
              '<span class="podest-wert">' + ergebnisText(e[i]) + "</span>" +
-             '<span class="podest-muenzen">🪙 +' + zahl(plus[i]) + "</span>" +
+             '<span class="podest-muenzen">💰 +' + zahl(plus[i]) + "</span>" +
              '<span class="podest-lob">' + (sieger === i ? "Sieger! 🎉" : (sieger < 0 ? "Gleich gut! 🤝" : "Super gekämpft! 💪")) + "</span></div>";
     }).join("");
     $("duell-ergebnis-stand").textContent = siegStand();
@@ -3405,7 +3418,7 @@
              '<img src="' + p.bild + '" alt="">' +
              '<b class="podest-name">' + p.name + "</b>" +
              '<span class="podest-wert">' + ergebnisText(p.e) + "</span>" +
-             (p.plus !== null ? '<span class="podest-muenzen">🪙 +' + zahl(p.plus) + "</span>" : "") +
+             (p.plus !== null ? '<span class="podest-muenzen">💰 +' + zahl(p.plus) + "</span>" : "") +
              '<span class="podest-lob">' + (p.sieg ? "Sieger! 🎉" : (sieger < 0 ? "Gleich gut! 🤝" : "Super gekämpft! 💪")) + "</span></div>";
     }).join("");
     $("online-ergebnis-stand").textContent = "🏆 Du " + online.stand.ich + " : " + online.stand.er + " " + name;
@@ -3476,7 +3489,7 @@
     }
     FF.Klang.spiele("fehler");
     wackeln(el);
-    popover("Dir fehlen noch 🪙 " + zahl(preis - P.muenzen) + "<small>Fahr los und sammle Münzen! 🏁</small>");
+    popover("Dir fehlen noch 💰 " + zahl(preis - P.muenzen) + "<small>Fahr los und sammle Münzen! 🏁</small>");
     FF.Klang.sprich("Dir fehlen noch " + Math.ceil(preis - P.muenzen) + " Münzen.");
     return false;
   }
@@ -3554,7 +3567,7 @@
       if (P.fahrzeug === def.id) { aktion.textContent = "✅ Ausgewählt"; aktion.classList.add("ausgewaehlt"); }
       else aktion.textContent = "👉 Damit fahren";
     } else {
-      aktion.textContent = "🪙 " + zahl(def.preis) + " – Kaufen";
+      aktion.textContent = "💰 " + zahl(def.preis) + " – Kaufen";
       aktion.classList.add(P.muenzen >= def.preis ? "kaufen" : "zu-teuer");
     }
 
@@ -3575,7 +3588,7 @@
       var punkte = "";
       for (var i = 0; i < U.stufen; i++) punkte += '<span class="' + (i < stufe ? "an" : "") + '"></span>';
       var knopfKlasse = "upgrade-kaufen" + (voll ? " voll" : (P.muenzen < preis ? " zu-teuer" : ""));
-      var knopfText = !fs.gekauft ? "🔒" : (voll ? "MAX ✓" : "🪙 " + zahl(preis));
+      var knopfText = !fs.gekauft ? "🔒" : (voll ? "MAX ✓" : "💰 " + zahl(preis));
       html += '<div class="upgrade-karte' + (fs.gekauft ? "" : " gesperrt") + '">' +
               '<span class="upgrade-icon">' + U.icon + '</span><span class="upgrade-name">' + U.name + "</span>" +
               '<span class="upgrade-text">' + U.text + '</span><span class="upgrade-punkte">' + punkte + "</span>" +
@@ -3606,7 +3619,7 @@
         bg = "linear-gradient(" + (V.r === "ou" ? "180deg" : "270deg") + "," + V.a + "," + V.b + ")";
       }
       return '<button type="button" class="farb-knopf' + (inhalt ? " eigen-knopf" : "") + (fs.farbe === f.id ? " aktiv" : "") + (hat ? "" : " gesperrt") +
-             '" data-farbe="' + f.id + '" data-preis="🪙' + zahl(f.preis) + '" style="background:' + bg + '" aria-label="' + f.name + '">' + inhalt + '</button>';
+             '" data-farbe="' + f.id + '" data-preis="💰' + zahl(f.preis) + '" style="background:' + bg + '" aria-label="' + f.name + '">' + inhalt + '</button>';
     }).join("");
     farbEditor(def, fs, ae);
     fl.querySelectorAll(".farb-knopf").forEach(function (b) {
@@ -3645,7 +3658,7 @@
       return '<button type="button" class="outfit-knopf' + (P.outfit === o.id ? " aktiv" : "") + (hat ? "" : " gesperrt") +
              '" data-outfit="' + o.id + '" aria-label="Outfit ' + (i + 1) + '">' +
              '<img src="' + kindBild(S.aktiv, 76, 84, "normal", false, o.id) + '" alt="">' +
-             (hat ? "" : '<span class="preis">🪙' + zahl(o.preis) + "</span>") + "</button>";
+             (hat ? "" : '<span class="preis">💰' + zahl(o.preis) + "</span>") + "</button>";
     }).join("");
     ol.querySelectorAll(".outfit-knopf").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -3715,7 +3728,7 @@
       var hat = besitz.indexOf(e.id) >= 0;
       return '<button type="button" class="kachel' + (aktuell() === e.id ? " aktiv" : "") + (hat ? "" : " zu") + '" data-id="' + e.id + '" aria-label="' + e.name + '">' +
              '<span class="kachel-icon">' + e.icon + '</span><span class="kachel-name">' + e.name + "</span>" +
-             (hat ? "" : '<span class="kachel-preis">🪙' + zahl(e.preis) + "</span>") + "</button>";
+             (hat ? "" : '<span class="kachel-preis">💰' + zahl(e.preis) + "</span>") + "</button>";
     }).join("");
     el.querySelectorAll(".kachel").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -3853,7 +3866,7 @@
     var r = SP.codeLesen($("code-feld").value, S);
     if (!r.ok) { FF.Klang.spiele("fehler"); $("code-fehler").textContent = r.fehler; wackeln($("code-feld")); return; }
     $("code-fehler").textContent = "";
-    var info = C.kinder.map(function (k) { return k.name + " " + zahl(r.stand.spieler[k.id].muenzen) + " 🪙"; }).join(", ");
+    var info = C.kinder.map(function (k) { return k.name + " " + zahl(r.stand.spieler[k.id].muenzen) + " 💰"; }).join(", ");
     elternFrage("Spielstand aus dem Code laden (" + info + ")? Der jetzige wird ersetzt.", function () {
       S = r.stand; eigenAnwenden(); P = S.spieler[S.aktiv]; speichere();
       bildCache = {};
@@ -4062,7 +4075,7 @@
     C.kinder.forEach(function (k) { S.spieler[k.id].muenzen += 10000; });
     speichere(); kontoAktualisieren();
     FF.Klang.spiele("kauf");
-    popover("🪙 +10.000 für alle (" + C.kinder.map(function (k) { return k.name; }).join(", ") + ")", 1600);
+    popover("💰 +10.000 für alle (" + C.kinder.map(function (k) { return k.name; }).join(", ") + ")", 1600);
   });
   $("dev-alle-offen").addEventListener("click", function () {
     S.entwickler.alleOffen = !S.entwickler.alleOffen;
@@ -4078,11 +4091,11 @@
     FF.Klang.spiele("klick");
     var st = P.statistik;
     popover('<img class="popover-fiete" src="' + kindBild(S.aktiv, 110, 120, "freude") + '" alt="">' +
-            "<b>Fiete Flitzer</b><br>ein Spiel von JONFIE STUDIOS<small>Rechts Gas ➡️, links Bremse ⬅️. Sammle Münzen 🪙 und Benzin ⛽ – " +
+            "<b>Fiete Flitzer</b><br>ein Spiel von JONFIE STUDIOS<small>Rechts Gas ➡️, links Bremse ⬅️. Sammle Münzen 💰 und Benzin ⛽ – " +
             "und mach dein Auto in der Garage 🔧 immer besser!<br>" + kindDef(S.aktiv).name + ": " + zahl(st.meter) +
             " m gefahren · " + st.salti + " Saltos</small>", 5000);
   });
-  $("hud-muenzen").addEventListener("click", function () { popover("🪙 Münzen in dieser Fahrt<small>Die darfst du immer behalten!</small>", 2000); });
+  $("hud-muenzen").addEventListener("click", function () { popover("💰 Münzen in dieser Fahrt<small>Die darfst du immer behalten!</small>", 2000); });
   $("hud-tank").addEventListener("click", function () { if (fahrt) popover(energie(fahrt.def).info, 2400); });
 
   /* =========================================================================
@@ -4388,7 +4401,7 @@
         // In der Luft zeigen die Pedale, wohin sie die Nase drehen (⤴ Gas, ⤵ Bremse)
         var pogoFz = !!fahrt.werte.pogo;
         var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
-        var taktPedal = pogoFz && st.radKontakte > 0 && fahrt.zustand === "fahrt" && fahrt.pogoKette < 3 && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
+        var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2) && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
         if (taktPedal !== pedaleTakt) { pedaleTakt = taktPedal; $("pedale").classList.toggle("takt", taktPedal); }
         if (pogoFz && !pogoTippDieseFahrt && fahrt.zeit > 14 && fahrt.pogoKette === 0 && fahrt.zustand === "fahrt") {
           pogoTippDieseFahrt = true;                     // wer nur Gas hält: einmal je Fahrt erinnern (die ersten 6 Male)

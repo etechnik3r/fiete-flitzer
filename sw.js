@@ -9,7 +9,7 @@
    (gleich mit der ?v=NUMMER in index.html) – sonst liefert der Cache alt aus.
    ===========================================================================*/
 
-var VERSION = "v68";
+var VERSION = "v69";
 var CACHE_NAME = "fiete-flitzer-" + VERSION;
 
 var DATEIEN = [

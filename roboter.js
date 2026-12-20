@@ -36,9 +36,21 @@ var FF = globalThis.FF = globalThis.FF || {};
     return { x: x, t: t };
   }
 
+  /* Einrad (Version 69): Das Gas muss angetippt werden. Der Roboter tippt am Boden mit einer festen Frequenz
+     (5,5 Tipps/s: Gas an/aus im Wechsel), wo er sonst Gas hielte. In der Luft bleibt das Gas ein Dauer-Signal. */
+  var TIPP_PERIODE = 1 / 5.5;
+
   function profi() {
-    var rueck = 0, rueckBis = 0, klemm = 0, statistik = { boden: 0, gasWeg: 0, bremse: 0, luft: 0 };
+    var rueck = 0, rueckBis = 0, klemm = 0, statistik = { boden: 0, gasWeg: 0, bremse: 0, luft: 0 }, tippUhr = 0;
     function eingabe(f, dt) {
+      var e = eingabeRoh(f, dt);
+      if (f.werte.tritt && e.gas && !e.bremse && !inDerLuft(f.fz.status)) {
+        tippUhr = (tippUhr + dt) % TIPP_PERIODE;
+        return { gas: tippUhr < TIPP_PERIODE * 0.5, bremse: false };
+      }
+      return e;
+    }
+    function eingabeRoh(f, dt) {
       var fz = f.fz, C = fz.chassis, st = fz.status, gel = f.gelaende;
       var a = FF.normWinkel(C.a);
       if (f.imLooping) return { gas: true, bremse: false };   // im Looping: Vollgas durch
@@ -60,7 +72,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         if (C.x < rueckBis) rueck = 0;
         return { gas: false, bremse: true };
       }
-      klemm = (st.tempo < 0.5 && f.gas > 0.9) ? klemm + dt : 0;
+      klemm = (st.tempo < 0.5 && (f.werte.tritt ? f.tritt > 0.8 : f.gas > 0.9)) ? klemm + dt : 0;
       if (klemm > 1.5 && !gel.wolken.length) { klemm = 0; rueck = 5; rueckBis = C.x - 12; }   // Wolken: hinter einem ist eine Lücke
       var rel = FF.normWinkel(a - Math.atan(gel.steigungBei(C.x)));   // + = Nase höher als der Boden
       if (rel > 0.5 || (rel > 0.3 && C.w > 0.6)) {                 // Überschlag nach hinten droht

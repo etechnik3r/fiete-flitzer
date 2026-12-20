@@ -41,7 +41,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=68">
+  <link rel="stylesheet" href="style.css?v=69">
 </head>
 
 <body>
@@ -58,7 +58,7 @@
   <div class="hud" id="hud" hidden>
     <div class="hud-links">
       <button type="button" class="chip" id="hud-muenzen" aria-label="Gesammelte Münzen">
-        <span class="chip-icon" aria-hidden="true">🪙</span><span class="chip-wert" id="hud-muenzen-wert">0</span>
+        <span class="chip-icon" aria-hidden="true">💰</span><span class="chip-wert" id="hud-muenzen-wert">0</span>
       </button>
       <button type="button" class="chip tank-chip" id="hud-tank" aria-label="Tank">
         <span class="chip-icon" id="hud-tank-icon" aria-hidden="true">⛽</span>
@@ -106,7 +106,7 @@
 
   <!-- TAKT-ANZEIGE (nur Pogo-Stab): fünf Punkte = Takt-Kette. Gas zwischen den Hüpfern loslassen und bei jeder Landung antippen. -->
   <div class="takt-hinweis" id="takt-hinweis" hidden aria-hidden="true">
-    <span class="takt-icon">🤸</span>
+    <span class="takt-icon" id="takt-icon">🤸</span>
     <span class="takt-punkte" id="takt-punkte"><i></i><i></i><i></i><i></i><i></i></span>
     <span class="takt-text" id="takt-text">Tipp das Gas bei jeder Landung!</span>
   </div>
@@ -253,7 +253,7 @@
       </nav>
       <div class="top-rechts">
         <button type="button" class="chip konto-chip" id="konto" aria-label="Deine Münzen">
-          <span class="chip-icon" aria-hidden="true">🪙</span><span class="chip-wert" id="konto-wert">0</span>
+          <span class="chip-icon" aria-hidden="true">💰</span><span class="chip-wert" id="konto-wert">0</span>
         </button>
         <button type="button" class="rund-knopf klein" id="knopf-anleitung" aria-label="Anleitung: So geht's">❓</button>
         <button type="button" class="rund-knopf klein" id="knopf-einstellungen" aria-label="Einstellungen">⚙️</button>
@@ -436,7 +436,7 @@
       </div>
       <ul class="ergebnis-liste" id="ergebnis-liste"></ul>
       <div class="ergebnis-summe">
-        <span class="chip-icon" aria-hidden="true">🪙</span> +<b id="ergebnis-summe">0</b>
+        <span class="chip-icon" aria-hidden="true">💰</span> +<b id="ergebnis-summe">0</b>
       </div>
       <p class="karte-hinweis" id="ergebnis-tipp"></p>
       <div class="ergebnis-knoepfe">
@@ -577,7 +577,7 @@
           <h3 class="opt-titel">🛠️ Entwickler</h3>
           <div class="opt-reihe">
             <button type="button" class="opt-karte" id="dev-muenzen">
-              <span class="opt-icon">🪙</span><span class="opt-name">+10.000</span><span class="opt-text">für Fiete und Jonte</span>
+              <span class="opt-icon">💰</span><span class="opt-name">+10.000</span><span class="opt-text">für Fiete und Jonte</span>
             </button>
             <button type="button" class="opt-karte opt-schalter" id="dev-alle-offen">
               <span class="opt-icon">🔓</span><span class="opt-name">Alle Level</span><span class="opt-schalter-status"></span>
@@ -665,7 +665,7 @@
               <div><span>🟢</span><b>Rechts Gas, links Bremse.</b> Steht das Auto, fährt die Bremse rückwärts.</div>
               <div><span>✈️</span><b>In der Luft:</b> Gas hebt die Nase, Bremse senkt sie. So landest du gerade und machst Saltos.</div>
               <div><span>⛽</span><b>Benzin sammeln!</b> Rote Kanister füllen den Tank. Ist er leer, ist die Fahrt vorbei.</div>
-              <div><span>🪙</span><b>Münzen</b> darfst du immer behalten. Viele Münzen im Ziel = bis zu 3 Sterne ⭐.</div>
+              <div><span>💰</span><b>Münzen</b> darfst du immer behalten. Viele Münzen im Ziel = bis zu 3 Sterne ⭐.</div>
               <div><span>🔧</span><b>Garage:</b> Mit Münzen neue Fahrzeuge, Tuning, Farben und Spuren kaufen.</div>
               <div><span>🎈</span><b>Umgekippt?</b> Kein Problem – ein Ballon stellt dich wieder hin.</div>
             </div>
@@ -743,22 +743,22 @@
   <div class="popover" id="popover" role="status" hidden></div>
 
   <!-- Skripte in der richtigen Reihenfolge -->
-  <script src="config.js?v=68"></script>
-  <script src="gelaende.js?v=68"></script>
-  <script src="physik.js?v=68"></script>
-  <script src="fahrt.js?v=68"></script>
-  <script src="roboter.js?v=68"></script>
-  <script src="startseite-szenen.js?v=68"></script>
-  <script src="geist.js?v=68"></script>
-  <script src="kinder.js?v=68"></script>
-  <script src="spielstand.js?v=68"></script>
-  <script src="requisiten.js?v=68"></script>
-  <script src="grafik.js?v=68"></script>
-  <script src="grafik-welt.js?v=68"></script>
-  <script src="feuerwerk.js?v=68"></script>
-  <script src="klang.js?v=68"></script>
-  <script src="editor.js?v=68"></script>
-  <script src="netz.js?v=68"></script>
-  <script src="spiel.js?v=68"></script>
+  <script src="config.js?v=69"></script>
+  <script src="gelaende.js?v=69"></script>
+  <script src="physik.js?v=69"></script>
+  <script src="fahrt.js?v=69"></script>
+  <script src="roboter.js?v=69"></script>
+  <script src="startseite-szenen.js?v=69"></script>
+  <script src="geist.js?v=69"></script>
+  <script src="kinder.js?v=69"></script>
+  <script src="spielstand.js?v=69"></script>
+  <script src="requisiten.js?v=69"></script>
+  <script src="grafik.js?v=69"></script>
+  <script src="grafik-welt.js?v=69"></script>
+  <script src="feuerwerk.js?v=69"></script>
+  <script src="klang.js?v=69"></script>
+  <script src="editor.js?v=69"></script>
+  <script src="netz.js?v=69"></script>
+  <script src="spiel.js?v=69"></script>
 </body>
 </html>

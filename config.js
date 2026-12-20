@@ -862,7 +862,7 @@ FF.CONFIG = {
          (30 km/h) und nicht besonders kräftig (steile Hänge sind Arbeit), dafür steigt das große
          Rad über Stufen und Kanten und das Einrad ist in der Luft sehr wendig. Kind-Kraft: Puste. */
       id: "einrad", name: "Einrad", emoji: "🤹", preis: 2500, preisBasis: 130,
-      text: "Ein Einrad! Du sitzt oben und trittst selbst in die Pedale. Nicht besonders schnell und nicht besonders kräftig, aber das große Rad steigt über Kanten. Dein Kind hat Puste statt Benzin.",
+      text: "Ein Einrad! Zum Treten tippst du das Gas so schnell du kannst – je schneller du tippst, desto schneller fährt es. Wer das Gas nur festhält, kriecht nur. Das große Rad steigt über Kanten. Dein Kind hat Puste statt Benzin.",
       masse: 62, groesse: { laenge: 0.8, hoehe: 1.6 },
       raeder: [ { x: 0, y: -0.78, r: 0.5, masse: 5, antrieb: true } ],
       federung: { ruhe: 0.1, weg: 0.09, frequenz: 3.0, daempfung: 0.6 },
@@ -872,6 +872,9 @@ FF.CONFIG = {
       // Segway-Prinzip (fahrt.js): Gas = nach vorn lehnen (vor [rad] bei Vollgas), erst die Vorlage lässt das Rad
       // anziehen (Drehmoment · Vorlage/voll, mindestens anlauf); Bremse = nach hinten lehnen (zurueck [rad])
       segway: { vor: 0.3, zurueck: 0.22, voll: 0.14, anlauf: 0.15 },
+      // Treten (Version 69): Gas ANTIPPEN = ein Pedaltritt. schlag = Zuwachs der Trittfrequenz je Tipp, abfall = Verlust je Sekunde
+      // (voll bei ≈ abfall/schlag = 4 Tipps/s), halten = Kriechtempo, wenn man das Gas nur festhält
+      tritt: { schlag: 0.3, abfall: 1.2, halten: 0.14 },
       upgradeNamen: {
         motor:    { name: "Waden",    icon: "🦵", text: "Kräftigere Waden – mehr Kraft in den Pedalen" },
         reifen:   { name: "Profil",   icon: "🛞", text: "Mehr Profil – hält besser am Hang" },
@@ -2111,7 +2114,7 @@ FF.CONFIG = {
     { id: "autos5",      gruppe: "garage", emoji: "🚜", name: "Fuhrpark",        wie: "5 Fahrzeuge in der Garage",      art: "fahrzeuge", ab: 5 },
     { id: "autos15",     gruppe: "garage", emoji: "🚌", name: "Autohaus",        wie: "15 Fahrzeuge in der Garage",     art: "fahrzeuge", ab: 15 },
     { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 26 Fahrzeuge",              art: "fahrzeuge", ab: 26 },
-    { id: "geld100k",    gruppe: "garage", emoji: "🪙", name: "Sparschwein",     wie: "100.000 Münzen gesammelt",       art: "muenzen", ab: 100000 },
+    { id: "geld100k",    gruppe: "garage", emoji: "💰", name: "Sparschwein",     wie: "100.000 Münzen gesammelt",       art: "muenzen", ab: 100000 },
     { id: "geld1m",      gruppe: "garage", emoji: "💰", name: "Schatzkiste",     wie: "1 Million Münzen gesammelt",     art: "muenzen", ab: 1000000 },
     { id: "geld2m",      gruppe: "garage", emoji: "🏦", name: "Goldgrube",       wie: "2 Millionen Münzen gesammelt",   art: "muenzen", ab: 2000000 },
     { id: "siege5",      gruppe: "zuzweit", emoji: "👻", name: "Geisterjäger",   wie: "5 Geisterrennen gewonnen",       art: "siege", ab: 5 },
@@ -2123,6 +2126,8 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "69", titel: "Einrad: schnell tippen zum Treten", punkte: [
+      "🤹 Beim Einrad ist das Gas jetzt das Pedal-Treten: Tipp es so schnell du kannst – je schneller du tippst, desto schneller fährt das Einrad (volles Tempo bei etwa 4–5 Tipps pro Sekunde). Wer das Gas nur festhält, kriecht bloß dahin. Eine Anzeige mit fünf Punkten zeigt deine Trittfrequenz" ] },
     { version: "68", titel: "Pogo-Takt, Fortschrittsbalken, Online-Zufall", punkte: [
       "🤸 Pogo-Stab mit Takt-Kette: Lass das Gas zwischen zwei Hüpfern los und tipp es bei jeder Landung. Jeder Treffer macht dich schneller und lässt dich höher hüpfen (bis Kette 5). Wer das Gas nur festhält, hüpft gemütlich wie bisher, kommt aber jetzt auch steile Hänge besser hoch",
       "🚀 Der Raketen-Knopf bleibt nach der Fahrt nicht mehr halb orange hängen und ist ohne Kanister sichtbar ausgegraut",
