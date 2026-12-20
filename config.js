@@ -2126,6 +2126,10 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "70", titel: "Charakter-Designer: Hautfarben und Brillen", punkte: [
+      "🧑 Zwölf Hautfarben von Porzellan bis Ebenholz",
+      "👓 Brille an oder aus, in vier Formen: rund (wie Jonte), eckig, Katzenauge und Herz",
+      "🎨 Die Brillenfarbe ist frei wählbar (zwölf Schnellfarben und eine Farbwahl für jede Farbe), dazu getönte Gläser bis zur Sonnenbrille" ] },
     { version: "69", titel: "Einrad: schnell tippen zum Treten", punkte: [
       "🤹 Beim Einrad ist das Gas jetzt das Pedal-Treten: Tipp es so schnell du kannst – je schneller du tippst, desto schneller fährt das Einrad (volles Tempo bei etwa 4–5 Tipps pro Sekunde). Wer das Gas nur festhält, kriecht bloß dahin. Eine Anzeige mit fünf Punkten zeigt deine Trittfrequenz" ] },
     { version: "68", titel: "Pogo-Takt, Fortschrittsbalken, Online-Zufall", punkte: [

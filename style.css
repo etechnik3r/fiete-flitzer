@@ -1596,6 +1596,9 @@ button { font: inherit; color: inherit; }
 .eigen-knopf.aktiv { border-color: var(--accent); background: #fff5e6; }
 .eigen-farbe { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #d5dbe8; cursor: pointer; }
 .eigen-farbe.aktiv { box-shadow: 0 0 0 4px var(--accent); }
+.eigen-farbwahl { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-size: 1.4rem; cursor: pointer;
+  background: conic-gradient(#ff5a5a, #ffd23f, #5adf7a, #4fb4ff, #b06bff, #ff5a5a); border: 3px solid #fff; box-shadow: 0 0 0 2px #d5dbe8; }
+.eigen-farbwahl input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .eigen-fuss { display: flex; justify-content: space-between; gap: 10px; padding: 10px 18px 14px; border-top: 2px solid #eef1f8; }
 .eigen-fuss .gruen-knopf, .eigen-fuss .zweit-knopf { margin: 0; flex: 1 1 0; }
 @media (max-width: 560px) { .eigen-inhalt { flex-direction: column; align-items: center; } }

@@ -2197,7 +2197,10 @@
     { k: "haare", titel: "Haare", werte: { kurz: "✂️ Kurz", mittel: "💇 Mittel", lang: "🦁 Lang" } },
     { k: "haarfarbe", titel: "Haarfarbe", farben: "haar" },
     { k: "augen", titel: "Augenfarbe", farben: "augen" },
-    { k: "haut", titel: "Hautfarbe", farben: "haut" }
+    { k: "haut", titel: "Hautfarbe", farben: "haut" },
+    { k: "brille", titel: "Brille", werte: { aus: "🚫 Keine", rund: "⚫ Rund", eckig: "⬛ Eckig", katze: "😼 Katze", herz: "💖 Herz" } },
+    { k: "brilleFarbe", titel: "Brillenfarbe", frei: true, mitBrille: true },
+    { k: "brilleGlas", titel: "Gläser", farben: "glas", mitBrille: true }
   ];
   function eigenVorschau() {
     FF.Kinder.setzeEigenes(eigenId, eigenEntwurf);
@@ -2210,10 +2213,19 @@
   function baueEigenWahl() {
     var EF = FF.Kinder.EIGEN_FARBEN, html = "";
     EIGEN_ZEILEN.forEach(function (z) {
+      if (z.mitBrille && (!eigenEntwurf.brille || eigenEntwurf.brille === "aus")) return;     // ohne Brille keine Brillen-Farben
       html += '<div class="eigen-zeile"><span class="eigen-zeile-titel">' + z.titel + '</span><div class="eigen-knoepfe">';
       if (z.werte) Object.keys(z.werte).forEach(function (w) {
         html += '<button type="button" class="eigen-knopf' + (eigenEntwurf[z.k] === w ? " aktiv" : "") + '" data-k="' + z.k + '" data-w="' + w + '">' + z.werte[w] + "</button>";
       });
+      else if (z.frei) {                                    // Brillenfarbe: Schnellwahl + jede beliebige Farbe
+        var aktuell = (eigenEntwurf.brilleFarbe || "#1d1918").toLowerCase();
+        EF.rahmen.forEach(function (c) {
+          html += '<button type="button" class="eigen-farbe' + (aktuell === c ? " aktiv" : "") + '" data-k="' + z.k + '" data-w="' + c +
+                  '" style="background:' + c + '" aria-label="' + c + '"></button>';
+        });
+        html += '<label class="eigen-farbwahl" title="Eigene Farbe wählen">🎨<input type="color" id="eigen-brillenfarbe" value="' + aktuell + '"></label>';
+      }
       else Object.keys(EF[z.farben]).forEach(function (w) {
         var f = EF[z.farben][w], farbe = Array.isArray(f.farbe) ? f.farbe[0] : f.farbe;
         html += '<button type="button" class="eigen-farbe' + (eigenEntwurf[z.k] === w ? " aktiv" : "") + '" data-k="' + z.k + '" data-w="' + w +
@@ -2222,6 +2234,11 @@
       html += "</div></div>";
     });
     $("eigen-wahl").innerHTML = html;
+    var bf = $("eigen-brillenfarbe");
+    if (bf) bf.addEventListener("input", function () {          // jede Farbe: Vorschau läuft mit, ohne die Knöpfe neu zu bauen
+      eigenEntwurf.brilleFarbe = bf.value.toLowerCase(); eigenVorschau();
+      $("eigen-wahl").querySelectorAll('[data-k="brilleFarbe"]').forEach(function (b) { b.classList.remove("aktiv"); });
+    });
     $("eigen-wahl").querySelectorAll("[data-k]").forEach(function (b) {
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");

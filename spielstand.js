@@ -78,14 +78,19 @@ var FF = globalThis.FF = globalThis.FF || {};
   var EIGEN_WAHL = {
     geschlecht: ["m", "w"], haare: ["kurz", "mittel", "lang"],
     haarfarbe: ["blond", "rotblond", "rot", "hellbraun", "braun", "schwarz", "blau", "pink"],
-    augen: ["braun", "blau", "gruen", "grau", "hasel"], haut: ["hell", "mittel", "oliv", "dunkel"]
+    augen: ["braun", "blau", "gruen", "grau", "hasel"],
+    // Reihenfolge = Wert im Spielstand-Code: die ersten vier wie früher, neue Töne hinten anhängen (ab Code-Version 7: 4 Bit)
+    haut: ["hell", "mittel", "oliv", "dunkel", "porzellan", "pfirsich", "gelbbeige", "bronze", "karamell", "kakao", "schokolade", "ebenholz"],
+    // Brille (Version 69): aus oder eine von vier Formen, Glastönung
+    brille: ["aus", "rund", "eckig", "katze", "herz"], brilleGlas: ["klar", "blau", "rosa", "gruen", "gelb", "dunkel"]
   };
-  function neuesEigen() { return { aktiv: false, name: "", geschlecht: "m", haare: "kurz", haarfarbe: "braun", augen: "braun", haut: "hell" }; }
+  function neuesEigen() { return { aktiv: false, name: "", geschlecht: "m", haare: "kurz", haarfarbe: "braun", augen: "braun", haut: "hell", brille: "aus", brilleGlas: "klar", brilleFarbe: "#1d1918" }; }
   function uebernimmEigen(ziel, d) {
     if (!d || typeof d !== "object") return;
     ziel.aktiv = d.aktiv === true;
     if (typeof d.name === "string") ziel.name = d.name.replace(/[<>&"]/g, "").trim().slice(0, 14);
     Object.keys(EIGEN_WAHL).forEach(function (k) { if (EIGEN_WAHL[k].indexOf(d[k]) >= 0) ziel[k] = d[k]; });
+    if (hexOk(d.brilleFarbe)) ziel.brilleFarbe = d.brilleFarbe.toLowerCase();
   }
 
   /* Gespeicherte Daten vorsichtig in ein frisches Profil übernehmen */
@@ -185,7 +190,7 @@ var FF = globalThis.FF = globalThis.FF || {};
      Spielstand-Code
      ------------------------------------------------------------------------- */
   var ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  var CODE_VERSION = 6;               // 2: Felgen/Beifahrer, 3: vier Upgrades, 4: eigener Charakter, 5: bis zu fünf eigene,
+  var CODE_VERSION = 7;               // 2: Felgen/Beifahrer, 3: vier Upgrades, 4: eigener Charakter, 5: bis zu fünf eigene,
                                       // 6: bis 63 Beifahrer, eigene Farbe und Farbverlauf (ältere Codes werden weiter gelesen)
   /* Eigene Farben (Version 44): "#rrggbb" ↔ 24 Bit */
   function hexOk(t) { return typeof t === "string" && /^#[0-9a-f]{6}$/i.test(t); }
@@ -296,7 +301,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (!kind.eigen || !genutzt(S, kind.id)) return;
       var E = S.eigene[kind.id] || neuesEigen();
       w.bit(E.aktiv); w.text(E.name || "");
-      Object.keys(EIGEN_WAHL).forEach(function (k) { w.feld(Math.max(0, EIGEN_WAHL[k].indexOf(E[k])), 3); });
+      Object.keys(EIGEN_WAHL).forEach(function (k) { w.feld(Math.max(0, EIGEN_WAHL[k].indexOf(E[k])), k === "haut" ? 4 : 3); });
+      w.feld(hexZahl(hexOk(E.brilleFarbe) ? E.brilleFarbe : "#1d1918"), 24);
     });
     var bytes = zuBytes(w.bits), ps = pruefsumme(bytes);
     bytes.push(ps >> 8, ps & 255);
@@ -389,7 +395,11 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
       var liesEigen = function () {
         var ed = { aktiv: !!r.bit(), name: r.text() };
-        Object.keys(EIGEN_WAHL).forEach(function (k) { ed[k] = EIGEN_WAHL[k][r.feld(3)]; });
+        Object.keys(EIGEN_WAHL).forEach(function (k) {
+          if (version < 7 && (k === "brille" || k === "brilleGlas")) return;        // gab es noch nicht
+          ed[k] = EIGEN_WAHL[k][r.feld(k === "haut" && version >= 7 ? 4 : 3)];
+        });
+        if (version >= 7) ed.brilleFarbe = zahlHex(r.feld(24));
         return ed;
       };
       if (version >= 5) {

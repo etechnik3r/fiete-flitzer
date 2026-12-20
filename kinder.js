@@ -112,10 +112,34 @@ var FF = globalThis.FF = globalThis.FF || {};
       gruen: { name: "Grün", farbe: "#3f8f4a" }, grau: { name: "Grau", farbe: "#6f7f8f" },
       hasel: { name: "Haselnuss", farbe: "#8a6a2f" }
     },
+    // Hautfarben von sehr hell bis sehr dunkel (Version 69: zwölf Töne; die Reihenfolge im Spielstand-Code steht in spielstand.js)
     haut: {
-      hell:   { name: "Hell",   farbe: ["#ffdcc6", "#d99a7c"] }, mittel: { name: "Mittel", farbe: ["#f0c19c", "#c48a64"] },
-      oliv:   { name: "Oliv",   farbe: ["#d9a578", "#a87148"] }, dunkel: { name: "Dunkel", farbe: ["#9c6a45", "#6d4529"] }
-    }
+      porzellan:  { name: "Porzellan",   farbe: ["#fde7dc", "#dea58e"] },
+      hell:       { name: "Hell",        farbe: ["#ffdcc6", "#d99a7c"] },
+      pfirsich:   { name: "Pfirsich",    farbe: ["#f8cfae", "#d0916b"] },
+      mittel:     { name: "Mittel",      farbe: ["#f0c19c", "#c48a64"] },
+      gelbbeige:  { name: "Gelbbeige",   farbe: ["#f2d0a0", "#c99d62"] },
+      oliv:       { name: "Oliv",        farbe: ["#d9a578", "#a87148"] },
+      bronze:     { name: "Bronze",      farbe: ["#c98d5f", "#96603a"] },
+      karamell:   { name: "Karamell",    farbe: ["#b57a4e", "#865229"] },
+      dunkel:     { name: "Dunkel",      farbe: ["#9c6a45", "#6d4529"] },
+      kakao:      { name: "Kakao",       farbe: ["#7e5233", "#563620"] },
+      schokolade: { name: "Schokolade",  farbe: ["#5f3b25", "#412618"] },
+      ebenholz:   { name: "Ebenholz",    farbe: ["#43281a", "#2c1810"] }
+    },
+    // Brillengläser (Version 69): Tönung als rgba, anzeige = Farbe für den Auswahlknopf
+    glas: {
+      klar:  { name: "Klar",        farbe: "#d6ecff", glas: "rgba(214,236,255,0.22)" },
+      blau:  { name: "Blau",        farbe: "#6eaaff", glas: "rgba(110,170,255,0.45)" },
+      rosa:  { name: "Rosa",        farbe: "#ff8cc8", glas: "rgba(255,140,200,0.45)" },
+      gruen: { name: "Grün",        farbe: "#6edc96", glas: "rgba(110,220,150,0.45)" },
+      gelb:  { name: "Gelb",        farbe: "#ffd23f", glas: "rgba(255,210,63,0.42)" },
+      dunkel:{ name: "Sonnenbrille", farbe: "#1e1e28", glas: "rgba(25,25,35,0.78)" }
+    },
+    // Brillenformen: rund (wie Jontes Brille), eckig, Katzenauge, Herz
+    brille: ["rund", "eckig", "katze", "herz"],
+    // Rahmenfarben zur Schnellwahl (frei wählbar ist jede Farbe)
+    rahmen: ["#1d1918", "#6b4630", "#e03a3a", "#ff7ab8", "#ff9f1c", "#ffd23f", "#3fbf5a", "#3f7fe0", "#8a4fd8", "#ffffff", "#b8c0cc", "#d9a441"]
   };
   function setzeEigenes(id, e) {
     if (typeof id === "object") { e = id; id = "eigen"; }
@@ -124,6 +148,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     var Au = (EIGEN_FARBEN.augen[e.augen] || EIGEN_FARBEN.augen.braun).farbe;
     var Ht = (EIGEN_FARBEN.haut[e.haut] || EIGEN_FARBEN.haut.hell).farbe;
     var maedchen = e.geschlecht === "w";
+    var hatBrille = EIGEN_FARBEN.brille.indexOf(e.brille) >= 0;
+    var BG = (EIGEN_FARBEN.glas[e.brilleGlas] || EIGEN_FARBEN.glas.klar).glas;
     AUSSEHEN[id] = {
       haut: Ht[0], hautRand: Ht[1], wangen: maedchen ? "rgba(255,112,110,0.36)" : "rgba(255,120,110,0.16)",
       haar: H[0], haarHell: H[1], haarDunkel: H[2],
@@ -131,7 +157,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       brauenDicke: maedchen ? 0.9 : 1.4, brauenBogen: maedchen ? 1 : 0.4, wimpern: maedchen ? 1.3 : 0.5,
       frisur: e.haare === "lang" ? "lang" : e.haare === "mittel" ? "mittel" : "pony",
       gesicht: maedchen ? { breite: 0.97, hoehe: 1.0, kinn: 0.1 } : { breite: 0.98, hoehe: 1.02, kinn: -0.03 },
-      ohr: 1, brille: null, mund: maedchen ? "verschmitzt" : "schief"
+      ohr: 1, mund: maedchen ? "verschmitzt" : "schief",
+      brille: hatBrille ? { form: e.brille, rahmen: /^#[0-9a-f]{6}$/i.test(e.brilleFarbe) ? e.brilleFarbe : "#1d1918", glas: BG } : null
     };
     mitVariante = {};
   }
@@ -525,20 +552,43 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* =========================================================================
      5) BRILLE – runde Gläser, kräftiger schwarzer Rahmen
      ========================================================================= */
+  /* Pfad eines Brillenglases. u = +1: Außenseite (Ohr) rechts, −1: links */
+  function linsenPfad(ctx, form, cx, cy, rx, ry, u) {
+    ctx.beginPath();
+    if (form === "eckig") {
+      var w = rx * 1.02, hh = ry * 0.84, k = Math.min(w, hh) * 0.3;
+      ctx.moveTo(cx - w + k, cy - hh); ctx.lineTo(cx + w - k, cy - hh); ctx.quadraticCurveTo(cx + w, cy - hh, cx + w, cy - hh + k);
+      ctx.lineTo(cx + w, cy + hh - k); ctx.quadraticCurveTo(cx + w, cy + hh, cx + w - k, cy + hh);
+      ctx.lineTo(cx - w + k, cy + hh); ctx.quadraticCurveTo(cx - w, cy + hh, cx - w, cy + hh - k);
+      ctx.lineTo(cx - w, cy - hh + k); ctx.quadraticCurveTo(cx - w, cy - hh, cx - w + k, cy - hh);
+    } else if (form === "katze") {                       // Katzenauge: Außenecke oben spitz nach oben gezogen
+      ctx.moveTo(cx - u * rx, cy + ry * 0.2);
+      ctx.quadraticCurveTo(cx - u * rx, cy - ry * 0.7, cx - u * rx * 0.1, cy - ry * 0.75);
+      ctx.quadraticCurveTo(cx + u * rx * 0.8, cy - ry * 0.85, cx + u * rx * 1.15, cy - ry * 1.15);
+      ctx.quadraticCurveTo(cx + u * rx * 1.15, cy + ry * 0.3, cx + u * rx * 0.2, cy + ry * 0.8);
+      ctx.quadraticCurveTo(cx - u * rx * 0.9, cy + ry * 1.0, cx - u * rx, cy + ry * 0.2);
+    } else if (form === "herz") {
+      ctx.moveTo(cx, cy + ry * 0.92);
+      ctx.bezierCurveTo(cx - rx * 1.55, cy + ry * 0.1, cx - rx * 1.05, cy - ry * 1.1, cx, cy - ry * 0.35);
+      ctx.bezierCurveTo(cx + rx * 1.05, cy - ry * 1.1, cx + rx * 1.55, cy + ry * 0.1, cx, cy + ry * 0.92);
+    } else ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);   // rund
+    ctx.closePath();
+  }
+
   function zeichneBrille(ctx, B, augen, lw, detail) {
-    var v = augen[0], h = augen[1];
+    var v = augen[0], h = augen[1], form = B.form || "rund";
     var rv = 0.25, rhx = 0.17, rhy = 0.25;
     // Bügel zum Ohr
     ctx.strokeStyle = B.rahmen; ctx.lineWidth = lw * 0.8;
     ctx.beginPath(); ctx.moveTo(v[0] - rv + 0.02, v[1] + 0.06); ctx.lineTo(-0.1, v[1] + 0.09); ctx.stroke();
     // Gläser
     ctx.fillStyle = B.glas;
-    ctx.beginPath(); ctx.arc(v[0], v[1], rv, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(h[0], h[1], rhx, rhy, 0, 0, Math.PI * 2); ctx.fill();
+    linsenPfad(ctx, form, v[0], v[1], rv, rv, -1); ctx.fill();
+    linsenPfad(ctx, form, h[0], h[1], rhx, rhy, 1); ctx.fill();
     // Rahmen
     ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.arc(v[0], v[1], rv, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(h[0], h[1], rhx, rhy, 0, 0, Math.PI * 2); ctx.stroke();
+    linsenPfad(ctx, form, v[0], v[1], rv, rv, -1); ctx.stroke();
+    linsenPfad(ctx, form, h[0], h[1], rhx, rhy, 1); ctx.stroke();
     // Steg über der Nase
     ctx.beginPath(); ctx.moveTo(v[0] + rv * 0.96, v[1] + 0.07);
     ctx.quadraticCurveTo((v[0] + rv + h[0] - rhx) / 2, v[1] + 0.13, h[0] - rhx * 0.97, h[1] + 0.07); ctx.stroke();

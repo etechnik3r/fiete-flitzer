@@ -538,7 +538,7 @@ noch Jonte ist, baut sich rechts in der Spielerwahl einen eigenen Charakter
 (Kärtchen „＋ Neu“, danach ⚙️ am Kärtchen; solange ein Platz frei ist, bleibt
 das ＋ stehen): Name (bis 14 Zeichen), Junge/Mädchen (Augenbrauen, Wimpern,
 Bäckchen, Kinn), Haare kurz (Pony wie Fiete), mittel (bis zum Kinn) oder lang
-(offen wie Jonte), acht Haarfarben, fünf Augen- und vier Hautfarben, mit
+(offen wie Jonte), acht Haarfarben, fünf Augenfarben, zwölf Hautfarben (Version 70) und optional eine Brille (rund, eckig, Katzenauge, Herz; Rahmenfarbe frei, sechs Glastönungen), mit
 Live-Vorschau. Jeder Charakter ist ein eigenes Profil (`CONFIG.kinder`, ids
 `eigen`, `eigen2` … `eigen5`) mit eigenen Münzen, eigener Garage und eigenem
 Fortschritt; das Aussehen steht in `spielstand.eigene[id]` und wird in
