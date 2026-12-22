@@ -308,6 +308,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (this.zustand === "fahrt" && this.tank > 0 && ueber > 0 && gs > 3) {
       var rate = Math.min(W.auslaufMax, W.auslauf * ueber * ueber * 4 + (Math.abs(B.phi) > 1.6 ? W.auslaufMax : 0));
       if (this.imLooping) rate = Math.min(rate, W.loopAuslauf);          // Looping: es schwappt, aber nur ein paar Prozent je Runde
+      if (st.dachKontakt || st.kopfKontakt || Math.cos(C.a) < 0 && st.huellKontakt) rate = Math.min(rate, W.auslaufDach);   // liegt sie umgekippt da, bleibt genug übrig, bis der Ballon hilft (Version 74)
       var weg = Math.min(this.tank, rate * h);
       this.tank -= weg; B.verlust += weg;
       // die Seite, über die es läuft: phi > 0 → hinten, phi < 0 → vorne
@@ -1960,13 +1961,15 @@ var FF = globalThis.FF = globalThis.FF || {};
     for (i = 0; i < T.length; i++) {
       var t = T[i];
       if (t.weg || Math.abs(t.x - C.x) > reichweite) continue;
+      // Überflogen zählt auch (Version 74): Mit starkem Motor sprangen Autos über den Kanister und blieben danach leer liegen
+      var drueber = this.zustand === "fahrt" && Math.abs(t.x - C.x) < 1.2 && C.y > t.y && C.y - t.y < FF.CONFIG.regeln.kanisterHoehe;
       for (j = 0; j < pkt.length; j += 3) {
         d = Math.hypot(t.x - pkt[j], t.y + 0.45 - pkt[j + 1]);
-        if (d < Rad + 0.8 + pkt[j + 2] * 0.6) {         // großzügig: knapp drüber fliegen zählt auch
+        if (drueber || d < Rad + 0.8 + pkt[j + 2] * 0.6) {         // großzügig: knapp drüber fliegen zählt auch
           t.weg = true;
           this.tank = 1;
           this.tankGewarnt = false; this.leerGemeldet = false;
-          this.melde("tank", { x: t.x, y: t.y });
+          this.melde("tank", { x: t.x, y: t.y, hoch: d > 3 ? C.y - t.y : 0 });
           break;
         }
       }

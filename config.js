@@ -119,6 +119,7 @@ FF.CONFIG = {
     },
     luftZeitMin: 1.2,          // ab so viel Flugzeit [s] gibt es einen Luftsprung-Bonus
     luftBonusProSekunde: 15,   // Münzen pro Sekunde Flugzeit
+    kanisterHoehe: 15,         // Benzinkanister: bis zu dieser Flughöhe [m] nimmt man ihn beim Überfliegen mit
     sammelRadius: 0.75,        // Münze/Kanister wird eingesammelt, wenn so nah [m] an Rad, Kopf oder Karosserie
     sterne2: 0.6,              // ab 60 % der Münzen (Wert) gibt es 2 Sterne
     sterne3: 0.85,             // ab 85 % 3 Sterne (bis Version 15: 90 % – selbst der Roboter-Profi schaffte meist nur 2)
@@ -602,7 +603,7 @@ FF.CONFIG = {
       motor: { drehmoment: 1, vmax: 10 }, bremse: 700, grip: 0.9,
       tankSekunden: 75, leerlauf: 0, luftsteuerung: 3.6, bruchExtra: 8, cwA: 0.7, abtrieb: 0, freilauf: true,
       schneeTank: false, wannenTank: true,
-      wanne: { schub: 4.0, anlauf: 0.6, vmax: 10, schwapp: 5.5, randWinkel: 0.6, auslauf: 0.06, auslaufMax: 0.15,
+      wanne: { schub: 4.0, anlauf: 0.6, vmax: 10, schwapp: 5.5, randWinkel: 0.6, auslauf: 0.06, auslaufMax: 0.15, auslaufDach: 0.04,
                loopSchwapp: 8, loopAuslauf: 0.03, hinten: -1.12, vorne: 1.12, randHoehe: 0.42 },
       huelle: [[-1.2, -0.3], [1.2, -0.3], [1.3, 0.42], [-1.3, 0.42]],
       dach: [[-0.6, 1.1], [0.1, 1.05]],
@@ -2205,6 +2206,9 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "74", titel: "Kein Kanister geht mehr verloren", punkte: [
+      "⛽ Wer im Sprung über einen Kanister fliegt, bekommt ihn trotzdem – so bleibt auch ein Auto mit starkem Motor nicht mehr mit leerem Tank liegen",
+      "🛁 Kippt die Badewanne um, läuft nicht mehr das ganze Wasser aus" ] },
     { version: "73", titel: "Alle Autos, alle Welten geprüft", punkte: [
       "☁️ Wolkeninseln: Auf sinkenden Wolken haben die Räder wieder richtig Halt",
       "🎪 Klemmt ein Auto zwischen zwei Hockern oder an einer Kante fest, hilft der Ballon jetzt von allein",

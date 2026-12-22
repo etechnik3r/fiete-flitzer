@@ -1182,6 +1182,11 @@ Der Rest scheitert fast immer am leeren Tank, vor allem in Gebirge, Katapult und
 sinkenden Wolken (`gelaende.flaechenTempo`), Temposprünge bis 231 m/s an senkrechten Kanten (`physik.schubMax`, Tempo-Deckel in
 `fahrt.js`) und verkeilte Autos ohne Pedal, denen kein Ballon half (`pruefeHoppla`, festZeit).
 
+**Version 74, „nur Motor“ entschärft:** Mehr Motor verbraucht je 100 m weniger, aber die Autos sprangen über die Kanister hinweg
+und blieben danach leer liegen. Jetzt zählt ein Kanister auch, wenn man bis 15 m hoch darüber fliegt (`regeln.kanisterHoehe`,
+`fahrt.sammle`). Nur Motor auf Stufe 5: direkt 3.639 → 3.832, schaffbar 4.078 → 4.142 von 4.212 (98,3 %), Level 1 vollständig. Die
+Badewanne verliert auf dem Dach liegend höchstens 4 % Wasser je Sekunde (`wanne.auslaufDach`, vorher 15 %).
+
 ## 🧪 Im Browser prüfen
 
 `werkzeuge/browsertest.js` startet einen eigenen kleinen Webserver und prüft

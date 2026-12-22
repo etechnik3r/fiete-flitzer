@@ -947,7 +947,8 @@
         case "tank":
           FF.Klang.spiele(fahrt.def.akku ? "laden" : "tank");
           funkeln(e.x, e.y + 0.6, "#ffd23f", 8);
-          schwebeText(e.x, e.y + 1.4, en.voll, "#7dffb8", true);
+          for (var kh = 1; kh < (e.hoch || 0); kh += 1) funkeln(e.x + (ch.x - e.x) * kh / e.hoch, e.y + kh, "#ffd23f", 2);   // überflogen: Funkenspur hinauf zum Auto
+          schwebeText(e.x, e.y + 1.4 + (e.hoch || 0), en.voll, "#7dffb8", true);
           $("hud-tank").classList.remove("knapp");
           break;
         case "tankWarnung":
