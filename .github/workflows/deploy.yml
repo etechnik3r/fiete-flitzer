@@ -37,7 +37,7 @@ jobs:
           # Ziel: Hauptverzeichnis des FTP-Zugangs (Wurzel der Subdomain).
           ZIEL="ftp://$FTP_SERVER"
 
-          # Alle Dateien des Spiels, ohne Entwicklungsdateien.
+          # Alle Dateien des Spiels, ohne Entwicklungsdateien und ohne den alten Test-Vermittler (test-…).
           # index.html und sw.js zuletzt, damit nie eine neue Startseite
           # mit noch fehlenden Dateien online ist.
           mapfile -t DATEIEN < <(git ls-files \
