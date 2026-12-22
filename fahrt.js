@@ -614,7 +614,12 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (w.pogo) this.pogoSchritt(h);
     if (w.lauf) { this.mechRutschSprung(h); this.mechHaftung(h); }
     if (this.gelaende.dyn.length) { var self = this; this.gelaende.dynSchritt(h, fz, function (t, d) { self.melde(t, d); }); }
+    var vVor = Math.hypot(fz.chassis.vx, fz.chassis.vy);
     FF.Physik.schritt(fz, this.gelaende, this.welt, h);
+    var vNach = Math.hypot(fz.chassis.vx, fz.chassis.vy);
+    // Ein Stoß kann kein Tempo erzeugen: Klemmt das Auto zwischen zwei bewegten Kanten (Wolken), rechnete der Löser
+    // sonst bis 231 m/s aus. Mehr als 10 m/s Zuwachs in einem Physikschritt (1/240 s) wird gekappt (Version 73)
+    if (vNach > vVor + 10) FF.Physik.bremseAlle(fz, (vVor + 10) / vNach);
     if (w.lauf) this.mechSchritt();
     if (this.welt.wolken) this.wolkenPruefen(h);
     if (C.x < S.rueckGrenzeWand && C.vx < 0) {               // unsichtbare Wand am Weltanfang (auch im Flug)
@@ -1790,7 +1795,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     // wie ein Hoppla, aber kein Kind bleibt für immer stecken)
     var F = FF.CONFIG.regeln.fest;
     if (C.x > this.weitesterX + F.schritt) { this.weitesterX = C.x; this.festZeit = 0; }
-    else if ((this.gas > 0.5 || this.bremse > 0.5 || this.tritt > 0.3) && this.tank > 0) this.festZeit += h;   // auch Anlauf-Versuche zählen
+    else if ((this.gas > 0.5 || this.bremse > 0.5 || this.tritt > 0.3 || this.federZieht) && this.tank > 0) this.festZeit += h;   // auch Anlauf-Versuche zählen
+    else if (this.tank > 0 && Math.abs(C.vx) < 0.3 && (st.radKontakte > 0 || st.huellKontakt) &&
+             (st.radKontakte === 0 || Math.abs(normWinkel(C.a - Math.atan(this.gelaende.steigungBei(C.x)))) > 0.35)) this.festZeit += h;   // verkeilt (z. B. zwischen Zirkus-Hockern): der Ballon hilft auch ohne Pedal (Version 73)
     var klemmt = (this.werte.tritt ? this.tritt > 0.8 : this.werte.aufzieh ? this.kriecht || this.federZieht : this.gas > 0.9) && st.tempo < 0.6 && this.tank > 0 && st.radKontakte > 0;
     this.klemmZeit = klemmt ? this.klemmZeit + h : 0;
     if ((this.klemmZeit > 3 || this.festZeit > F.tipp) && this.zeit - this.letzterTipp > 12) {

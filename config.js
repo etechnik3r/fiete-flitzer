@@ -23,6 +23,7 @@ FF.CONFIG = {
     schrittweite: 1 / 240,     // feste Zeitschrittweite h [s] (240 Hz)
     iterationen: 8,            // Geschwindigkeits-Iterationen pro Schritt (Sequential Impulses)
     baumgarte: 0.2,            // Anteil des Lagefehlers, der pro Schritt korrigiert wird
+    schubMax: 8,             // so schnell [m/s] schiebt der Boden ein eingedrungenes Rad höchstens heraus (Version 73)
     eindringToleranz: 0.005,   // erlaubte Eindringtiefe [m], verhindert Zittern
     kontaktRand: 0.03,         // spekulativer Kontakt-Abstand [m]
     maxWinkelGeschw: 14,       // Sicherheitsgrenze Karosserie-Drehrate [rad/s]
@@ -2204,6 +2205,10 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "73", titel: "Alle Autos, alle Welten geprüft", punkte: [
+      "☁️ Wolkeninseln: Auf sinkenden Wolken haben die Räder wieder richtig Halt",
+      "🎪 Klemmt ein Auto zwischen zwei Hockern oder an einer Kante fest, hilft der Ballon jetzt von allein",
+      "🚀 An steilen Kanten wird kein Auto mehr plötzlich in den Himmel geschossen" ] },
     { version: "72", titel: "Surfen ist jetzt ganz leicht", punkte: [
       "🏄 Surf-Bucht: Auf dem Wasser einfach das Gas LOSLASSEN – die nächste Welle nimmt dich mit und hält dich fest. Das klappt mit jedem Auto. Unten zeigen fünf Punkte, wann die Welle da ist, und die goldene Linie zeigt, wo man surft",
       "🗝️ Aufzieh-Flitzer: Er schießt jetzt auf allen Rädern los und bäumt sich nicht mehr auf" ] },

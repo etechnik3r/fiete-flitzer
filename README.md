@@ -1166,6 +1166,22 @@ sind je Level gemittelt.
   „Kind“ mit Flitzer und Trecker in allen 40 Leveln ins Ziel, mit den anderen
   Fahrzeugen in 36–39.
 
+### Alle Fahrzeuge, alle Welten, vier Tuning-Stände (Version 73)
+
+27 Fahrzeuge × 39 Welten × 4 Level, Normal, je Stand 4.212 Fahrten. „Direkt“ = Profi-Roboter im ersten Versuch, „schaffbar“ =
+einer von vier Fahrern, notfalls mit Rückenwind Stufe 2:
+
+| Tuning | direkt | schaffbar |
+|---|---|---|
+| alles auf Stufe 5 | 4.176 | 4.205 (99,8 %) |
+| zufällig gemischt | 3.901 | 4.137 (98,2 %) |
+| nur Motor auf Stufe 5 | 3.639 | 4.078 (96,8 %) |
+| ohne Tuning | 3.032 | 3.843 (91,2 %) |
+
+Der Rest scheitert fast immer am leeren Tank, vor allem in Gebirge, Katapult und Helden. Behoben wurden dabei: Räder ohne Halt auf
+sinkenden Wolken (`gelaende.flaechenTempo`), Temposprünge bis 231 m/s an senkrechten Kanten (`physik.schubMax`, Tempo-Deckel in
+`fahrt.js`) und verkeilte Autos ohne Pedal, denen kein Ballon half (`pruefeHoppla`, festZeit).
+
 ## 🧪 Im Browser prüfen
 
 `werkzeuge/browsertest.js` startet einen eigenen kleinen Webserver und prüft

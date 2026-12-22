@@ -1309,8 +1309,13 @@ var FF = globalThis.FF = globalThis.FF || {};
     var B = this.welt.brandung, s = Math.sin(Math.PI * (x - B.tempo * t) / B.laenge);
     return B.hoehe * m * s * s;
   };
-  /* So schnell [m/s] hebt sich die Wasseroberfläche bei x gerade (∂y/∂t) */
+  /* So schnell [m/s] hebt sich der Boden bei x gerade (∂y/∂t): Wellen der Surf-Bucht, sinkende Wolken.
+     Ohne das schwebte das Auto auf einer sinkenden Wolke 2 cm über ihr und galt als „in der Luft“. */
   Gelaende.prototype.flaechenTempo = function (x) {
+    if (this.wolken.length) {
+      var w = this.wolkeBei(x);
+      return !w ? 0 : w.last ? -w.rate : w.sink > 0 ? this.welt.wolken.heben : 0;
+    }
     var m = this.meerBei(x), B = this.welt.brandung;
     return m ? -B.hoehe * m * Math.PI * B.tempo / B.laenge * Math.sin(2 * Math.PI * (x - B.tempo * this.wellenZeit) / B.laenge) : 0;
   };
