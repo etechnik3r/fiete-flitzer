@@ -40,10 +40,23 @@ var FF = globalThis.FF = globalThis.FF || {};
      (5,5 Tipps/s: Gas an/aus im Wechsel), wo er sonst Gas hielte. In der Luft bleibt das Gas ein Dauer-Signal. */
   var TIPP_PERIODE = 1 / 5.5;
 
+  /* Aufzieh-Flitzer (Version 71): Feder aufziehen, solange sie nicht voll ist, dann loslassen, bis sie leer ist.
+     Vor einem Anstieg früher loslassen (Kraft jetzt), vor einem Abhang noch aufziehen (dort rollt es von selbst).
+     laedt: Zustand { an }, den sich der Fahrer merkt. */
+  function federFahrt(f, laedt) {
+    var g = f.gelaende, x = f.fz.chassis.x, s = (g.hoeheBei(x + 9) - g.hoeheBei(x)) / 9, sp = f.spann;
+    if (inDerLuft(f.fz.status)) { laedt.an = true; return { gas: sp < 1, bremse: false }; }
+    if (sp >= 1 || (s > 0.12 && sp > 0.55)) laedt.an = false;
+    if (sp <= 0.02 || (s < -0.08 && sp < 0.8)) laedt.an = true;
+    return { gas: laedt.an, bremse: false };
+  }
+
   function profi() {
+    var laedt = { an: true };
     var rueck = 0, rueckBis = 0, klemm = 0, statistik = { boden: 0, gasWeg: 0, bremse: 0, luft: 0 }, tippUhr = 0;
     function eingabe(f, dt) {
       var e = eingabeRoh(f, dt);
+      if (f.werte.aufzieh && !(e.bremse && !inDerLuft(f.fz.status))) return e.gas || inDerLuft(f.fz.status) ? federFahrt(f, laedt) : e;
       if (f.werte.tritt && e.gas && !e.bremse && !inDerLuft(f.fz.status)) {
         tippUhr = (tippUhr + dt) % TIPP_PERIODE;
         return { gas: tippUhr < TIPP_PERIODE * 0.5, bremse: false };
@@ -72,7 +85,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         if (C.x < rueckBis) rueck = 0;
         return { gas: false, bremse: true };
       }
-      klemm = (st.tempo < 0.5 && (f.werte.tritt ? f.tritt > 0.8 : f.gas > 0.9)) ? klemm + dt : 0;
+      klemm = (st.tempo < 0.5 && (f.werte.tritt ? f.tritt > 0.8 : f.werte.aufzieh ? f.kriecht || f.federZieht : f.gas > 0.9)) ? klemm + dt : 0;
       if (klemm > 1.5 && !gel.wolken.length) { klemm = 0; rueck = 5; rueckBis = C.x - 12; }   // Wolken: hinter einem ist eine Lücke
       var rel = FF.normWinkel(a - Math.atan(gel.steigungBei(C.x)));   // + = Nase höher als der Boden
       if (rel > 0.5 || (rel > 0.3 && C.w > 0.6)) {                 // Überschlag nach hinten droht

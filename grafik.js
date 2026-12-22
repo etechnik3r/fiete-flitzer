@@ -1308,6 +1308,88 @@ var FF = globalThis.FF = globalThis.FF || {};
                arme: [0.0, 0.34, 0.3 + w, 0.18 + 0.14 * Math.cos(z * 6.5) * sch], ohneFedern: true, ohneRaeder: true };
     },
 
+    /* Aufzieh-Flitzer (Version 71): bedrucktes Blechspielzeug. Der Schlüssel hinten dreht sich mit der
+       Spannung (fz.spann, fahrt.js federAntrieb): beim Aufziehen im Uhrzeigersinn, beim Loslaufen
+       zurück. Durch das runde Fenster in der Tür sieht man die Spiralfeder enger und weiter werden. */
+    aufzieh: function (ctx, a, z, fz) {
+      var c = basisFarbe(a), dk = dunkel(c, 0.32), R0 = fz && fz.raeder && fz.raeder[0];
+      var sp = fz && fz.spann !== undefined ? fz.spann : 0.5;
+      var dreh = fz && fz.spann !== undefined ? -fz.spann * 3 * 2 * Math.PI : (R0 ? R0.k.a * 0.15 : 0);   // Geist und Garage: dreht mit den Rädern
+      var hinten = function () {
+        ctx.fillStyle = "#7a2f2a"; rundRechteck(ctx, -0.82, 0.12, 0.3, 0.66, 0.12); ctx.fill();                       // Sitz
+        ctx.fillStyle = "#96403a"; rundRechteck(ctx, -0.76, 0.2, 0.1, 0.5, 0.05); ctx.fill();
+      };
+      var koerper = function () {
+        ctx.beginPath();
+        ctx.moveTo(-1.46, -0.26); ctx.lineTo(1.46, -0.26);
+        ctx.quadraticCurveTo(1.66, -0.2, 1.62, 0.06);
+        ctx.quadraticCurveTo(1.54, 0.3, 1.1, 0.35);
+        ctx.quadraticCurveTo(0.6, 0.4, 0.34, 0.5);
+        ctx.lineTo(0.2, 0.26); ctx.lineTo(-0.66, 0.26);
+        ctx.quadraticCurveTo(-0.72, 0.5, -0.86, 0.5);
+        ctx.quadraticCurveTo(-1.36, 0.46, -1.52, 0.18);
+        ctx.quadraticCurveTo(-1.64, -0.14, -1.46, -0.26); ctx.closePath();
+      };
+      var schluessel = function () {
+        var X = -1.06, Y = 0.62;
+        ctx.save(); ctx.translate(X, Y);
+        ctx.fillStyle = "#8d6a1c"; ctx.beginPath(); ctx.arc(0, 0, 0.13, 0, Math.PI * 2); ctx.fill();                    // Rosette am Blech
+        ctx.rotate(dreh);
+        [-1, 1].forEach(function (s) {                                                                                  // zwei Flügel mit Loch
+          ctx.beginPath(); ctx.ellipse(s * 0.27, 0, 0.21, 0.17, 0, 0, Math.PI * 2);
+          ctx.moveTo(s * 0.29 + 0.09, 0); ctx.ellipse(s * 0.29, 0, 0.09, 0.075, 0, 0, Math.PI * 2);
+          var g = ctx.createLinearGradient(0, 0.17, 0, -0.17);
+          g.addColorStop(0, "#fff0b0"); g.addColorStop(0.45, "#f0bf3e"); g.addColorStop(1, "#b07c17");
+          ctx.fillStyle = g; ctx.fill("evenodd"); ctx.strokeStyle = TINTE; ctx.lineWidth = 0.032; ctx.stroke();
+        });
+        ctx.fillStyle = "#f4cb55"; ctx.beginPath(); ctx.arc(0, 0, 0.085, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#6b4c0d"; ctx.fillRect(-0.035, -0.035, 0.07, 0.07);                                            // Vierkant
+        ctx.restore();
+      };
+      var vorne = function () {
+        rohr(ctx, [[-1.06, 0.3], [-1.06, 0.62]], 0.09, "#c9962a");                                                       // Welle zum Schlüssel
+        karosserie(ctx, a, z, koerper, -1.6, 1.64, -0.26, 0.5);
+        ctx.save(); koerper(); ctx.clip();
+        ctx.fillStyle = "rgba(255,250,235,0.92)";                                                                        // aufgedruckter Zierstreifen mit Pfeilspitze
+        ctx.beginPath(); ctx.moveTo(-1.7, 0.1); ctx.lineTo(0.95, 0.1); ctx.lineTo(1.24, 0.02); ctx.lineTo(0.95, -0.05); ctx.lineTo(-1.7, -0.05); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#e0a92e"; ctx.lineWidth = 0.022; ctx.stroke();
+        ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(-1.7, -0.3, 3.4, 0.1);                                           // Schatten an der Falzkante
+        ctx.restore();
+        // Blechlaschen, mit denen Ober- und Unterteil zusammengesteckt sind, und Nieten
+        for (var i = 0; i < 4; i++) {
+          ctx.fillStyle = "#c3c9d6"; ctx.strokeStyle = TINTE; ctx.lineWidth = 0.018;
+          rundRechteck(ctx, -0.42 + i * 0.27, -0.3, 0.11, 0.07, 0.015); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        [[-1.38, 0.24], [-0.94, 0.4], [0.42, 0.4], [1.0, 0.27], [1.44, 0.12]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 0.024, 0, Math.PI * 2); ctx.fill(); });
+        fuge(ctx, [[0.34, 0.46], [0.42, -0.24]], dk);
+        fuge(ctx, [[-0.62, 0.24], [-0.62, -0.24]], dk);
+        // Kotflügel
+        [-0.95, 0.95].forEach(function (x) {
+          ctx.beginPath(); ctx.arc(x, -0.5, 0.56, Math.PI * 0.1, Math.PI * 0.9); ctx.strokeStyle = TINTE; ctx.lineWidth = 0.13; ctx.lineCap = "round"; ctx.stroke();
+          ctx.strokeStyle = dk; ctx.lineWidth = 0.085; ctx.stroke();
+        });
+        // rundes Fenster in der Tür: Spiralfeder, eng = gespannt
+        ctx.fillStyle = "#1f2740"; ctx.beginPath(); ctx.arc(-0.1, 0.02, 0.185, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = sp > 0.97 ? "#7dffb8" : "#ffd23f"; ctx.lineWidth = 0.022; ctx.beginPath();
+        var n = 2.2 + 2.6 * sp, rA = 0.155 - 0.035 * sp;
+        for (i = 0; i <= 60; i++) { var u = i / 60, w = u * n * 2 * Math.PI + dreh * 0.3, r = 0.02 + (rA - 0.02) * u; if (i) ctx.lineTo(-0.1 + Math.cos(w) * r, 0.02 + Math.sin(w) * r); else ctx.moveTo(-0.1 + Math.cos(w) * r, 0.02 + Math.sin(w) * r); }
+        ctx.stroke();
+        ctx.strokeStyle = "#c9962a"; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.arc(-0.1, 0.02, 0.185, 0, Math.PI * 2); ctx.stroke();
+        glanz(ctx, 0.62, 0.36, 1.2, 0.29, 0.045);
+        glanz(ctx, -1.34, 0.3, -0.98, 0.43, 0.035);
+        startnummer(ctx, a, 0.72, 0.1, kindVon(a).name.charAt(0));
+        scheinwerfer(ctx, 1.52, 0.1, 0.085);
+        ruecklicht(ctx, -1.58, 0.0, 0.07, 0.14);
+        rohr(ctx, [[1.62, -0.24], [1.62, -0.06]], 0.06, "#d5dae5"); rohr(ctx, [[-1.6, -0.24], [-1.6, -0.1]], 0.06, "#d5dae5");   // Stoßstangen
+        glas(ctx, [[0.32, 0.5], [0.24, 0.8], [0.14, 0.8], [0.18, 0.46]]);
+        rohr(ctx, [[0.2, 0.34], [0.04, 0.54]], 0.045, "#4a5578");                                                       // Lenkrad
+        ctx.strokeStyle = "#2c3550"; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0.02, 0.56, 0.05, 0.13, 0.5, 0, Math.PI * 2); ctx.stroke();
+        schluessel();
+      };
+      return { hinten: hinten, vorne: vorne, fahrerKoerper: [-0.62, 0.2, 0.4, 0.42], arme: [-0.34, 0.5, 0.05, 0.52], beifahrer: { x: 0.75, y: 0.62 }, ohneFedern: true };
+    },
+
     /* Lauf-Mech (Version 58, technischer und größer): kantiger Panzerrumpf mit Warnstreifen, Lüftungsgittern und
        Auspuffrohren, Glaskuppel mit Rahmen, drehende Radarschüssel, schwingender Greifarm. Die Beine sind
        hydraulisch: Panzerplatte außen, Kolbenstange (Chrom) daneben, Knie mit Zahnrad. Die Fußpunkte kommen aus

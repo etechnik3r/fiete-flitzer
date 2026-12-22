@@ -930,6 +930,44 @@ FF.CONFIG = {
       farbe: "blau", form: "mech",
       klang: { art: "elektro", surren: 900, avasTon: 294, max: 12000, lautstaerke: 0.95, abrollen: 0.3 },
       upgrades: ["motor", "reifen", "federung", "tank", "kreisel", "bremse", "leichtbau"]
+    },
+    {
+      /* Aufzieh-Flitzer (Version 71): ein Blechspielzeug mit großem Schlüssel auf dem Heck. Das Pedal
+         arbeitet umgekehrt: Gas HALTEN zieht die Feder auf (das Auto rollt dabei frei weiter, eine
+         Sperrklinke hält es am Hang), LOSLASSEN lässt sie los – dann schießt es davon. Alles steht
+         in aufzieh (fahrt.js federAntrieb):
+           laden   so lange [s] dauert volles Aufziehen; treiben: so lange [s] treibt eine volle Feder
+           totzeit kürzere Tipps [s] ziehen noch nicht auf und lösen die Feder auch nicht aus
+           rutsch  so lange [s] nach „voll“ beginnt die Rutschkupplung zu greifen: das Auto kriecht mit
+                   kriech · vmax. Wer das Gas nur festhält oder nur darauf hämmert, kommt also
+                   langsam voran, statt stehen zu bleiben
+           min     kleinster Anteil des Drehmoments (Rest wächst mit der Spannung beim Loslassen)
+         In der Luft richtet es sich selbst zum Hang aus (Kreisel des Schwungrads) und behält die
+         Spannung: Aufziehen im Flug, loslassen beim Landen ist der schnellste Weg. Nur die Bremse
+         dreht es in der Luft (Salto vorwärts). Kind-Kraft: Puste, nur das Aufziehen kostet sie. */
+      id: "aufzieh", name: "Aufzieh-Flitzer", emoji: "🗝️", preis: 35000, preisBasis: 480,
+      text: "Ein Blechauto mit Schlüssel! Gas HALTEN zieht die Feder auf, LOSLASSEN – und es schießt los. Je weiter aufgezogen, desto kräftiger. Profi-Trick: im Flug aufziehen und beim Landen loslassen!",
+      masse: 210, groesse: { laenge: 3.0, hoehe: 1.5 },
+      raeder: [
+        { x: -0.95, y: -0.28, r: 0.42, masse: 14, antrieb: true },
+        { x:  0.95, y: -0.28, r: 0.42, masse: 14, antrieb: true }
+      ],
+      federung: { ruhe: 0.25, weg: 0.18, frequenz: 2.0, daempfung: 0.5 },
+      motor: { drehmoment: 1500, vmax: 20, eck: 0.6 }, bremse: 900, grip: 1.05,
+      tankSekunden: 9, luftsteuerung: 4.0, cwA: 0.9, abtrieb: 0,
+      leerlauf: 0.02, freilauf: true, puste: { erholung: 0.1 },
+      aufzieh: { laden: 0.9, treiben: 1.6, totzeit: 0.15, rutsch: 0.4, kriech: 0.3, min: 0.05 },
+      upgradeNamen: {
+        motor:    { name: "Zugfeder",   icon: "🌀", text: "Stärkere Feder – schießt kräftiger los" },
+        kreisel:  { name: "Schwungrad", icon: "🎡", text: "Schwereres Schwungrad – dreht schneller in der Luft" },
+        leichtbau:{ name: "Dünnblech",  icon: "🥫", text: "Dünneres Blech – leichter und flinker" }
+      },
+      huelle: [[-1.45, -0.28], [1.5, -0.28], [1.58, 0.1], [1.2, 0.34], [-1.3, 0.42], [-1.5, 0.1]],
+      dach: [[-0.7, 1.05], [0.05, 1.05]],
+      kopf: { x: -0.32, y: 0.82, r: 0.28 },
+      farbe: "rot", form: "aufzieh",
+      klang: { art: "elektro", surren: 1100, avasTon: 659, max: 9000, lautstaerke: 1.0, abrollen: 1.0 },
+      upgrades: ["motor", "reifen", "federung", "tank", "kreisel", "bremse", "leichtbau"]
     }
   ],
 

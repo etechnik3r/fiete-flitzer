@@ -854,6 +854,9 @@
 
   /* Benzin oder Akku? Texte passend zum Fahrzeug */
   function energie(def) {
+    if (def.aufzieh) return { icon: "💨", name: "Puste", voll: "🍎 Mampf – neue Puste!", knapp: "💨 Die Puste wird knapp – rollen lassen oder einen Apfel sammeln!",
+      knappSag: "Die Puste wird knapp!", leer: "Keine Puste mehr! 💨", ergebnis: "Keine Puste mehr – gut geflitzt!", garage: "die Puste 💨",
+      info: "💨 Deine Puste<small>Aufziehen macht müde. Rollst du ohne Gas, kommt die Puste langsam zurück – und Äpfel 🍎 geben neue!</small>" };
     if (def.puste) return { icon: "💨", name: "Puste", voll: "🍎 Mampf – neue Puste!", knapp: "💨 Die Puste wird knapp – rollen lassen oder einen Apfel sammeln!",
       knappSag: "Die Puste wird knapp!", leer: "Keine Puste mehr! 💨", ergebnis: "Keine Puste mehr – gut gelaufen!", garage: "die Puste 💨",
       info: "💨 Deine Puste<small>Laufen kostet Puste. Rollst du ohne Gas, kommt sie langsam zurück – und Äpfel 🍎 geben neue!</small>" };
@@ -1186,6 +1189,16 @@
           break;
         case "hop":                      // Pogo-Stab: Absprung
           FF.Klang.spiele("pogoHop", e.staerke);
+          break;
+        case "ratsche":                  // Aufzieh-Flitzer: die Feder wird gespannt, der Ton steigt (e.stand 0 … 1)
+          FF.Klang.spiele("ratsche", Math.round(e.stand * 8));
+          if (e.stand >= 1) { schwebeText(e.x - 1, e.y + 1.9, "Voll! 🗝️", "#5dffa8"); funkeln(e.x - 1, e.y + 0.7, "#ffd23f", 6); }
+          break;
+        case "federLos":                 // Aufzieh-Flitzer: losgelassen
+          FF.Klang.spiele("federLos", Math.round(e.schuss * 4));
+          if (e.schuss > 0.8) { comic(e.x - 1.2, e.y + 2.6, "SURRR!"); setzeAusdruck("freude", 1); }
+          for (var fl = 0; fl < 4 + e.schuss * 8; fl++) partikel.neu({ art: "staub", x: e.x - 1 - Math.random() * 0.6, y: e.y - 0.6 + Math.random() * 0.2, vx: ch.vx * 0.3 - 1 - Math.random() * 3, vy: 0.4 + Math.random() * 1.2,
+            t: 0, dauer: 0.6, r0: 0.12, r1: 0.5, farbe: fahrt.welt.farben.punkte, alpha: 0.65, reibung: 2 });
           break;
         case "takt":                     // Pogo-Stab: Takt getroffen (e.kette 1…5, e.neu = Kette wurde länger)
           FF.Klang.spiele("pogoTakt", e.kette);
@@ -1672,6 +1685,8 @@
             tippZeigen("🦘 Der Mech kann springen: Gas und Bremse gleichzeitig drücken!", 5000, "Gas und Bremse zusammen, dann springt der Mech!"); spruchBis = zeit + 3;
           } else if (fahrt && fahrt.werte.tritt && S.einstellungen.tipps && ersteMale("tipp-einrad-treten", 4)) {
             tippZeigen("🤹 Einrad: Tipp das Gas so schnell du kannst – das ist das Treten! Je schneller du tippst, desto schneller fährst du.", 6500, "Tipp das Gas ganz schnell! Das ist das Treten!"); spruchBis = zeit + 3;
+          } else if (fahrt && fahrt.werte.aufzieh && S.einstellungen.tipps && ersteMale("tipp-aufzieh", 4)) {
+            tippZeigen("🗝️ Aufzieh-Flitzer: Gas HALTEN zieht die Feder auf. Gas LOSLASSEN – und er schießt los!", 6500, "Halte das Gas gedrückt. Dann loslassen, und er schießt los!"); spruchBis = zeit + 3;
           } else if (fahrt && fahrt.werte.pogo && S.einstellungen.tipps && ersteMale("tipp-pogo-takt", 4)) {
             tippZeigen("🤸 Pogo-Takt: Tipp das Gas bei jeder Landung – dann wirst du schneller! Dazwischen kurz loslassen.", 6500, "Tipp das Gas bei jeder Landung! Dann wirst du immer schneller!"); spruchBis = zeit + 3;
           } else if (tippSchlange.length) tippZeigen.apply(null, tippSchlange.shift());
@@ -1704,7 +1719,18 @@
     }
     var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
     var trit = !!fahrt.werte.tritt;                                                    // Einrad: Trittfrequenz-Anzeige (fünf Punkte)
-    if (thh.hidden === (!!pk || trit)) thh.hidden = !(pk || trit);
+    var feder = !!fahrt.werte.aufzieh;                                                 // Aufzieh-Flitzer: Spannung der Feder (fünf Punkte)
+    if (thh.hidden === (!!pk || trit || feder)) thh.hidden = !(pk || trit || feder);
+    if (feder) {
+      var fn = Math.ceil(fahrt.spann * 5 - 0.01), fText = fahrt.federZieht ? "Huiii!" : fahrt.spann >= 1 ? "Loslassen! 🚀" : fahrt.kurbelt ? "Weiter halten …" : fahrt.spann > 0.05 ? "Loslassen!" : "Gas halten = aufziehen";
+      if (erzwingen || hudCache.takt !== fn + fText) {
+        hudCache.takt = fn + fText;
+        $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < fn); });
+        thh.classList.toggle("voll", fahrt.spann >= 1);
+        $("takt-icon").textContent = "🗝️";
+        $("takt-text").textContent = fText;
+      }
+    }
     if (trit) {
       var tn = Math.round(fahrt.tritt * 5), tkey2 = "t" + tn;
       if (erzwingen || hudCache.takt !== tkey2) {
@@ -4417,7 +4443,7 @@
                                 vmax: fahrt.werte.motor.vmax, boden: true, luft: fahrt.welt.luftdichte > 0 && !fahrt.welt.unterwasser, probe: true, dt: dt });
         } else FF.Klang.motorSetze({
           drehzahl: hilfe ? 0 : st.drehzahl, bremse: fahrt.bremse, rueckwaerts: fahrt.rueckwaerts,
-          gas: fahrt.gas + (fahrt.rueckwaerts ? 0.6 * fahrt.bremse : 0),       // rückwärts treibt der Motor auch
+          gas: (fahrt.werte.aufzieh ? (fahrt.federZieht ? 0.3 + 0.7 * fahrt.schuss : 0) : fahrt.gas) + (fahrt.rueckwaerts ? 0.6 * fahrt.bremse : 0),       // rückwärts treibt der Motor auch
           laeuft: fahrt.tank > 0 && fahrt.zustand !== "ende", tempo: hilfe ? 0 : st.tempo, vmax: fahrt.werte.motor.vmax,
           boden: !hilfe && st.radKontakte > 0, luft: fahrt.welt.luftdichte > 0 && !fahrt.welt.unterwasser && !fahrt.imBecken, getriebe: fahrt.getriebe, dt: dt
         });
@@ -4427,13 +4453,18 @@
           ausdruck = fahrt.luftZeit > 0.35 && inLuft ? "freude" : (fahrt.tank <= 0 ? "staunen" : "normal");
         }
         // In der Luft zeigen die Pedale, wohin sie die Nase drehen (⤴ Gas, ⤵ Bremse)
-        var pogoFz = !!fahrt.werte.pogo;
-        var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
-        var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2) && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
+        var pogoFz = !!fahrt.werte.pogo, aufziehFz = !!fahrt.werte.aufzieh;
+        var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz && !aufziehFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
+        var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2 || aufziehFz && fahrt.spann <= 0.02) && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
         if (taktPedal !== pedaleTakt) { pedaleTakt = taktPedal; $("pedale").classList.toggle("takt", taktPedal); }
         if (pogoFz && !pogoTippDieseFahrt && fahrt.zeit > 14 && fahrt.pogoKette === 0 && fahrt.zustand === "fahrt") {
           pogoTippDieseFahrt = true;                     // wer nur Gas hält: einmal je Fahrt erinnern (die ersten 6 Male)
           if (S.einstellungen.tipps && ersteMale("tipp-pogo-erinnerung", 6)) { tipp("🤸 Lass das Gas kurz los und tipp es bei jeder Landung – dann wirst du viel schneller!", 5000, "Tipp das Gas bei jeder Landung!"); spruchBis = zeit + 3; }
+        }
+        if (aufziehFz && !pogoTippDieseFahrt && fahrt.zeit > 8 && fahrt.kriecht) {
+          pogoTippDieseFahrt = true;                     // Dauergas oder Hämmern: einmal je Fahrt erinnern
+          var kurzTipp = fahrt.haemmern >= 3;
+          if (S.einstellungen.tipps && ersteMale("tipp-aufzieh-erinnerung", 6)) { tipp(kurzTipp ? "🗝️ Nicht so schnell tippen: Gas länger HALTEN, dann loslassen!" : "🗝️ Die Feder ist voll! Lass das Gas los – dann schießt er davon!", 5000, kurzTipp ? "Länger halten!" : "Jetzt loslassen!"); spruchBis = zeit + 3; }
         }
         if (luftPedale !== pedaleLuft) { pedaleLuft = luftPedale; $("pedale").classList.toggle("luft", luftPedale); }
         if (luftPedale && fahrt.luftZeit > 0.5 && !luftTippDieseFahrt) {

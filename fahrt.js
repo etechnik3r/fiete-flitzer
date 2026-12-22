@@ -196,6 +196,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Zusatz-Knöpfe: 🚀 Boost (Ladungen aus Raketen-Kanistern), 🦘 Sprungfeder (lädt sich mit Saltos auf)
     this.boostLadung = 0; this.boostZeit = 0;
     this.tritt = 0; this.gasA = 0; this.trittWar = false; this.trittZeit = 0;   // Einrad: Trittfrequenz (0…1), Antriebs-Gas, Gas war im letzten Schritt gedrückt, Zeit seit dem letzten Tipp
+    this.spann = 0; this.schuss = 0; this.gasT = 0; this.losT = 0; this.vollZeit = 0; this.haemmern = 0; this.letzterDruck = -9;   // Aufzieh-Flitzer (federAntrieb)
+    this.federZieht = false; this.kurbelt = false; this.kriecht = false;
     this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
     this.federLadung = 0; this.federZeit = 0; this.federSperre = 0;
     this.imWasser = false; this.letztesPlatsch = -9;
@@ -544,11 +546,13 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.bremse = naehern(this.bremse, zielBremse, (zielBremse > this.bremse ? S.gasAnstieg : S.gasAbfall) * h);
 
     if (w.tritt) this.trittSchritt(h, eingabe); else this.gasA = this.gas;
+    if (w.aufzieh) this.gasA = this.kurbelt ? this.gas : 0;             // Puste kostet nur das Aufziehen
     if (this.zustand === "hilfe") { this.hilfeSchritt(h); return; }
     if (this.katapult) { this.katapultSchritt(h, eingabe); return; }
     if (this.roehre) { this.imBecken = null; this.roehrenSchritt(h, eingabe); return; }
 
     this.setzeAntrieb();
+    if (w.aufzieh) this.federAntrieb(h, eingabe);
     this.setzeZusatzMoment();
     if (this.boostZeit > 0) {
       // Raketen-Schub entlang der Längsachse (auch in der Luft), bis gut doppelt so schnell wie sonst
@@ -767,6 +771,51 @@ var FF = globalThis.FF = globalThis.FF || {};
     });
   };
 
+  /* Aufzieh-Flitzer (Version 71): Gas halten = Feder aufziehen, loslassen = sie treibt.
+       spann       Spannung der Feder 0 … 1
+       schuss      Spannung in dem Moment, in dem losgelassen wurde: bestimmt das Drehmoment
+       federZieht  die Feder treibt gerade; kurbelt: es wird aufgezogen (kostet Puste)
+     Ohne Zug rollt das Auto frei, eine Sperrklinke verhindert das Zurückrollen (auch am Steilhang
+     kann man in Ruhe aufziehen). In der Luft bleibt die Spannung erhalten. Bremse und
+     Rückwärtsgang laufen wie bei jedem Auto über setzeAntrieb, die Feder bleibt dabei gespannt. */
+  Fahrt.prototype.federAntrieb = function (h, eingabe) {
+    var A = this.werte.aufzieh, fz = this.fz, st = fz.status, C = fz.chassis, nA = this.nAntrieb, voll = this.spann >= 1;
+    var gas = !!eingabe.gas && this.tank > 0 && this.zustand === "fahrt";
+    if (gas && !this.gasT) {                                      // frisch gedrückt: zählt schnelle kurze Tipps (Hämmern)
+      this.haemmern = this.zeit - this.letzterDruck < 0.5 ? this.haemmern + 1 : 0;
+      this.letzterDruck = this.zeit;
+    }
+    this.gasT = gas ? this.gasT + h : 0; this.losT = gas ? 0 : this.losT + h;
+    var warZug = this.federZieht;
+    this.federZieht = this.kurbelt = false;
+    fz.spann = this.spann;                                        // für die Grafik (Schlüssel)
+    if (this.zustand !== "fahrt" || this.bremse > 0.05) { this.vollZeit = 0; return; }
+    var gRel = 0.4 + 0.6 * Math.min(1, this.welt.schwerkraft / 9.81), Tmax = this.werte.motor.drehmoment * gRel;
+    this.kurbelt = gas && !voll;
+    if (gas && this.gasT > A.totzeit && !voll) {
+      var stufe = Math.floor(this.spann * 8);
+      this.spann = Math.min(1, this.spann + h / A.laden);
+      if (Math.floor(this.spann * 8) > stufe) this.melde("ratsche", { stand: this.spann, x: C.x, y: C.y });
+    }
+    this.vollZeit = gas && voll ? this.vollZeit + h : 0;
+    var hammer = this.haemmern >= 3 && this.zeit - this.letzterDruck < 0.5;
+    var kriech = this.vollZeit > A.rutsch || hammer;
+    var zieht = !gas && !hammer && this.losT > A.totzeit && this.spann > 0 && st.radKontakte > 0;
+    if (zieht) {
+      if (!warZug && this.schuss > 0.2) this.melde("federLos", { schuss: this.schuss, x: C.x, y: C.y });
+      this.spann = Math.max(0, this.spann - h / A.treiben);
+      this.federZieht = true;
+    } else if (gas || st.radKontakte === 0) this.schuss = this.spann;
+    var M = A.min + (1 - A.min) * this.schuss;
+    this.kriecht = kriech;
+    fz.raeder.forEach(function (R) {
+      var w = -(R.k.w - C.w), eck = R.wMax * this.eck, T = Math.abs(w) <= eck ? Tmax : Tmax * eck / Math.abs(w);
+      if (zieht) { R.motorZiel = -R.wMax; R.motorMax = R.antrieb ? T * M / nA : 0; }
+      else if (kriech) { R.motorZiel = -R.wMax * A.kriech; R.motorMax = R.antrieb && w < R.wMax * A.kriech ? Tmax * 0.45 / nA : 0; }
+      else { R.motorZiel = 0; R.motorMax = R.antrieb && w < 0 ? 4000 : 0; }           // Freilauf vorwärts, Sperrklinke rückwärts
+    }, this);
+  };
+
   /* Luftsteuerung (Spiel-Hilfe) und – im Modus "Leicht" – ein sanfter Stabilisator */
   Fahrt.prototype.setzeZusatzMoment = function () {
     var fz = this.fz, C = fz.chassis, st = fz.status, w = this.werte, J = C.J;
@@ -782,6 +831,12 @@ var FF = globalThis.FF = globalThis.FF || {};
       var Lp = -(fz.raeder[0].ankerY - fz.raeder[0].L0), Jp = inDerLuft ? J : J + C.m * Lp * Lp;
       M = Math.max(-Jp * 22, Math.min(Jp * 22, (-dA * 38 - C.w * 7) * Jp));
       fz.zusatzMoment = this.zustand === "fahrt" ? M : 0;
+      return;
+    }
+    if (w.aufzieh && inDerLuft && this.zustand === "fahrt" && this.bremse < 0.05) {
+      // Aufzieh-Flitzer: Gas zieht im Flug nur die Feder auf, das Schwungrad stellt das Auto zum Hang an der Landestelle
+      var hangA = Math.atan(this.gelaende.steigungBei(C.x + Math.max(0, Math.min(8, C.vx * 0.5)))), kA = 1 + 0.12 * (w.kreisel || 0);
+      fz.zusatzMoment = Math.max(-J * 9 * kA, Math.min(J * 9 * kA, (-normWinkel(C.a - hangA) * 14 * kA - C.w * 4) * J));
       return;
     }
     if (w.segway && inDerLuft && this.zustand === "fahrt") {
@@ -1674,7 +1729,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var F = FF.CONFIG.regeln.fest;
     if (C.x > this.weitesterX + F.schritt) { this.weitesterX = C.x; this.festZeit = 0; }
     else if ((this.gas > 0.5 || this.bremse > 0.5 || this.tritt > 0.3) && this.tank > 0) this.festZeit += h;   // auch Anlauf-Versuche zählen
-    var klemmt = (this.werte.tritt ? this.tritt > 0.8 : this.gas > 0.9) && st.tempo < 0.6 && this.tank > 0 && st.radKontakte > 0;
+    var klemmt = (this.werte.tritt ? this.tritt > 0.8 : this.werte.aufzieh ? this.kriecht || this.federZieht : this.gas > 0.9) && st.tempo < 0.6 && this.tank > 0 && st.radKontakte > 0;
     this.klemmZeit = klemmt ? this.klemmZeit + h : 0;
     if ((this.klemmZeit > 3 || this.festZeit > F.tipp) && this.zeit - this.letzterTipp > 12) {
       this.letzterTipp = this.zeit; this.klemmZeit = 0;

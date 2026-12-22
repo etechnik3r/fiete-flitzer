@@ -1056,6 +1056,16 @@ var FF = globalThis.FF = globalThis.FF || {};
         ton(520 * Math.pow(1.122, kn * 2), 0, 0.09, "triangle", 0.1, 700 * Math.pow(1.122, kn * 2)); ton(1040 * Math.pow(1.122, kn * 2), 0.05, 0.12, "sine", 0.06);
         if (kn >= 5) ton(1568, 0.1, 0.18, "sine", 0.07);
         break;
+      case "ratsche":                  // Aufzieh-Flitzer: Sperrklinke, wird mit der Spannung höher (wert = 1…8)
+        var rn = Math.max(1, Math.min(8, wert || 1));
+        ton(1500 + 130 * rn, 0, 0.025, "square", 0.05); ton(700 + 90 * rn, 0.03, 0.03, "square", 0.045); rauschen(0, 0.03, 0.05, 5000);
+        if (rn >= 8) ton(1976, 0.06, 0.22, "sine", 0.08);
+        break;
+      case "federLos":                 // Aufzieh-Flitzer: die Feder schnurrt ab (wert = 1…4, je voller desto länger)
+        var fk = Math.max(1, Math.min(4, wert || 1));
+        ton(300, 0, 0.12, "triangle", 0.1, 900);
+        for (var fi = 0; fi < 6 + fk * 4; fi++) ton(1500 + 40 * fk - fi * 32, 0.05 + fi * (0.038 + fi * 0.0016), 0.02, "square", 0.03);
+        break;
       case "pogoTaktWeg":              // Takt verpasst: weicher, tiefer „Plopp“
         ton(260, 0, 0.14, "sine", 0.09, 140);
         break;
