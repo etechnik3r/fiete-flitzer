@@ -41,7 +41,7 @@ jobs:
           # index.html und sw.js zuletzt, damit nie eine neue Startseite
           # mit noch fehlenden Dateien online ist.
           mapfile -t DATEIEN < <(git ls-files \
-            | grep -Ev '^(\.git|\.github/|docs/|werkzeuge/|README\.md$)' \
+            | grep -Ev '^(\.git|\.github/|docs/|werkzeuge/|test-daten/|test-zweispieler|README\.md$)' \
             | grep -Evx 'index\.html|sw\.js')
           DATEIEN+=(index.html sw.js)
 
