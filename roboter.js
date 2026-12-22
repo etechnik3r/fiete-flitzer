@@ -56,6 +56,11 @@ var FF = globalThis.FF = globalThis.FF || {};
     var rueck = 0, rueckBis = 0, klemm = 0, statistik = { boden: 0, gasWeg: 0, bremse: 0, luft: 0 }, tippUhr = 0;
     function eingabe(f, dt) {
       var e = eingabeRoh(f, dt);
+      if (f.gelaende.brandung.length && !f.werte.pogo && f.gelaende.meerBei(f.fz.chassis.x) > 0.4 && f.fz.status.radKontakte > 0) {
+        // Surf-Bucht: auf der Vorderseite einer Welle ohne Gas mitfahren, sonst Gas (nie bremsen, die Welle holt auf)
+        var vSurf = f.fz.chassis.vx - f.welt.brandung.tempo, vorn = f.gelaende.steigungBei(f.fz.chassis.x) < -0.03;
+        if (vorn && vSurf > -0.5) return { gas: false, bremse: false };
+      }
       if (f.werte.aufzieh && !(e.bremse && !inDerLuft(f.fz.status))) return e.gas || inDerLuft(f.fz.status) ? federFahrt(f, laedt) : e;
       if (f.werte.tritt && e.gas && !e.bremse && !inDerLuft(f.fz.status)) {
         tippUhr = (tippUhr + dt) % TIPP_PERIODE;

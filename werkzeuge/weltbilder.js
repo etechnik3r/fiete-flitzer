@@ -53,6 +53,7 @@ server.listen(0, "127.0.0.1", async function () {
       if (g.roehren.length) kandidaten.push(g.roehren[0].x - 8);
       if (gel_schleim(g)) kandidaten.push(g.trampoline[0].x0 - 9);
       if (g.welt.datenstrom && g.baender.length) kandidaten.push(g.baender[0].x0 - 3);
+      if (g.brandung.length) kandidaten.push(g.brandung[0].x0 + 28);
       if (g.zellen.length) kandidaten.push(g.zellen[1] ? g.zellen[1].x - 9 : g.zellen[0].x - 9);
       if (g.scheunen.length) kandidaten.push(g.scheunen[0].x0 - 21);
       if (g.obst.length) kandidaten.push((g.obst[1] || g.obst[0]).x - 17);
@@ -66,10 +67,16 @@ server.listen(0, "127.0.0.1", async function () {
       if (g.pfuetzen.length) kandidaten.push(g.pfuetzen[1] ? g.pfuetzen[1].x0 - 3 : g.pfuetzen[0].x0 - 3);
       if (g.loopings.length) kandidaten.push(g.loopings[0].xc - 9);
       var x = kandidaten.length ? Math.max(25, kandidaten[0]) : 130;      // das Wichtigste zuerst (Reihenfolge oben)
+      var v = 7;
+      if (g.brandung.length) {                                              // Surf-Bucht: auf die Vorderseite einer Welle setzen und ohne Gas mitreiten
+        var B = g.welt.brandung; v = B.tempo;
+        f.zeit = (x / B.laenge - Math.floor(x / B.laenge) - 0.72 + 3) * B.laenge / B.tempo;
+        for (var ws = 0; ws < 4; ws++) g.brandungSchritt(f.zeit, x);
+      }
       FF.Physik.setzeAufBoden(f.fz, g, x, Math.atan(g.steigungBei(x)));
       f.weitesterX = x; f.strecke = x;
-      f.fz.chassis.vx = 7; f.fz.raeder.forEach(function (R) { R.k.vx = 7; });
-      FF.spiel.setzeEingabe(true, false);
+      f.fz.chassis.vx = v; f.fz.raeder.forEach(function (R) { R.k.vx = v; });
+      FF.spiel.setzeEingabe(!g.brandung.length, false);
     }, wi);
     await page.waitForTimeout(1500);
     await page.evaluate(function () { FF.spiel.setzeEingabe(false, false); });

@@ -511,6 +511,13 @@
         }
         var ko = R.kontakt;
         if (!ko.aktiv || ko.pen < -0.02) return;
+        if (fahrt.imMeer) {                                    // Surf-Bucht: Gischt vom Brett statt Staub, beim Surfen mehr
+          var vm = Math.abs(R.k.vx);
+          if (vm > 3) for (var gk = 0; gk < (fahrt.surft ? 3 : 1); gk++)
+            partikel.neu({ art: "tropfen", x: R.k.x - Math.sign(R.k.vx) * (0.3 + Math.random()), y: R.k.y - R.r + 0.1, t: 0, dauer: 0.45 + Math.random() * 0.35,
+                           vx: R.k.vx * 0.55 - Math.random() * 3, vy: 1.2 + Math.random() * (1 + vm * 0.18), r0: 0.05 + Math.random() * 0.07, farbe: Math.random() < 0.5 ? "rgba(255,255,255,0.95)" : "rgba(170,232,245,0.9)", schwer: 1, reibung: 0.5 });
+          return;
+        }
         if (fahrt.werte.kufen) { kufenStaub(R, ko); return; }
         if (fahrt.werte.schweben) return;                      // Teppich: berührt den Boden nicht
         var tx = ko.ny, ty = -ko.nx;
@@ -1190,6 +1197,22 @@
         case "hop":                      // Pogo-Stab: Absprung
           FF.Klang.spiele("pogoHop", e.staerke);
           break;
+        case "meer":                     // Surf-Bucht: vom Strand aufs Wasser
+          FF.Klang.spiele("platsch", 0.7);
+          for (var mw = 0; mw < 14; mw++) partikel.neu({ art: "tropfen", x: e.x + (Math.random() - 0.3) * 2.4, y: e.y - 0.5, vx: ch.vx * 0.4 + (Math.random() - 0.4) * 5, vy: 2 + Math.random() * 3.5, t: 0, dauer: 0.7 + Math.random() * 0.3, r0: 0.06 + Math.random() * 0.08, farbe: "rgba(235,252,255,0.95)", schwer: 1, reibung: 0.4 });
+          if (S.einstellungen.tipps && !demo && ersteMale("tipp-surf", 3)) { tipp("🏄 Wenn es die Welle hinuntergeht: Gas LOSLASSEN – dann schiebt sie dich, und du surfst!", 5500, "Auf der Welle das Gas loslassen, dann surfst du!"); spruchBis = zeit + 3; }
+          break;
+        case "surf":                     // jede volle Sekunde auf der Welle
+          FF.Klang.spiele("surf", e.sek);
+          schwebeText(e.x, e.y + 2.2, "🏄 " + e.sek + " s  +" + e.bonus, e.sek >= 5 ? "#5dffa8" : "#ffd23f", e.sek >= 3);
+          plopp($("hud-muenzen"));
+          setzeAusdruck("freude", 1.2);
+          if (e.sek === 3) FF.Klang.sprich("Du surfst!");
+          if (e.sek === 5 || e.sek === 10) { meldung(e.sek === 5 ? "Wellenreiter! 🏄" : "Surf-Profi! 🌊"); konfettiWelt(ch.x, ch.y + 1, 14); }
+          break;
+        case "surfEnde":
+          if (e.dauer >= 2) schwebeText(ch.x, ch.y + 1.8, "🌊 " + e.dauer.toFixed(1).replace(".", ",") + " s gesurft", "#bff1ff");
+          break;
         case "ratsche":                  // Aufzieh-Flitzer: die Feder wird gespannt, der Ton steigt (e.stand 0 … 1)
           FF.Klang.spiele("ratsche", Math.round(e.stand * 8));
           if (e.stand >= 1) { schwebeText(e.x - 1, e.y + 1.9, "Voll! 🗝️", "#5dffa8"); funkeln(e.x - 1, e.y + 0.7, "#ffd23f", 6); }
@@ -1636,7 +1659,7 @@
                           "Rückenwind! Diesmal kommst du weiter.");
     $("hud-tank").classList.toggle("rueckenwind", rueckenwind > 0);
     if (mondHinweis) tipp("🌙 Kaum Schwerkraft: nur sanft Gas geben – sonst kippt das Auto nach hinten!", 5000, mondHinweis.trim());
-    FF.Klang.setzeUmgebung(w.wetter === "regen" ? "regen" : w.wind ? "wind" : w.unterwasser ? "meer" : null);
+    FF.Klang.setzeUmgebung(w.wetter === "regen" ? "regen" : w.wind ? "wind" : w.unterwasser ? "meer" : w.brandung ? "brandung" : null);
     // Neue Spielidee der Welt erklären – die ersten beiden Male je Welt (pro Spielsitzung)
     if (w.tipp && !strecke && S.einstellungen.tipps && ersteMale("welt-" + w.id, 2)) tipp(w.tipp[0], 5500, w.tipp[1]);
     if (H > B && S.einstellungen.ausrichtung !== "hoch") { $("hochkant-hinweis").hidden = false; setTimeout(function () { $("hochkant-hinweis").hidden = true; }, 4500); }
@@ -3972,6 +3995,7 @@
     if (w.objekte) m.push(w.objekte.art === "glas" ? "💎 Glas zerspringt" : w.objekte.art === "lebkuchen" ? "🍪 Lebkuchenhäuser" : "🧱 Bausteine fliegen");
     if (w.eis) m.push("🧊 Glatteis");
     if (w.weihnachtsmann) m.push("🎅 Weihnachtsmann");
+    if (w.brandung) m.push("🏄 Wellen zum Surfen");
     if (w.feuerwerk) m.push("🎆 Feuerwerk nach jedem Sprung");
     if (g.raketenstart) m.push("🚀 Riesenraketen");
     if (w.objekte && w.objekte.saeule) m.push("🏛️ Säulen");

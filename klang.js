@@ -787,7 +787,7 @@ var FF = globalThis.FF = globalThis.FF || {};
      regen = Prasseln, wind = Sturm (Stärke folgt dem Wind), meer = tiefes Rauschen.
      Unter Wasser schließt sich außerdem der Tiefpass "dumpf" (alles klingt gedämpft). */
   var umgebung = null;
-  var UMGEBUNG = { regen: ["bandpass", 2600, 0.5, 0.05], wind: ["lowpass", 520, 0.8, 0.06], meer: ["lowpass", 260, 0.7, 0.07] };
+  var UMGEBUNG = { regen: ["bandpass", 2600, 0.5, 0.05], wind: ["lowpass", 520, 0.8, 0.06], meer: ["lowpass", 260, 0.7, 0.07], brandung: ["lowpass", 700, 0.6, 0.055] };     // brandung: Surf-Bucht, Wellenrauschen am Strand
   function setzeUmgebung(art) {
     if (!ctx || wavModus) return;
     if (umgebung) { var alt = umgebung; alt.g.gain.setTargetAtTime(0, ctx.currentTime, 0.1); setTimeout(function () { try { alt.q.stop(); } catch (e) { /* schon aus */ } }, 600); umgebung = null; }
@@ -1055,6 +1055,10 @@ var FF = globalThis.FF = globalThis.FF || {};
         var kn = Math.max(1, Math.min(5, wert || 1));
         ton(520 * Math.pow(1.122, kn * 2), 0, 0.09, "triangle", 0.1, 700 * Math.pow(1.122, kn * 2)); ton(1040 * Math.pow(1.122, kn * 2), 0.05, 0.12, "sine", 0.06);
         if (kn >= 5) ton(1568, 0.1, 0.18, "sine", 0.07);
+        break;
+      case "surf":                     // Surf-Bucht: jede Sekunde auf der Welle eine Stufe höher (Dur-Tonleiter), dazu Rauschen
+        var sfN = Math.max(1, Math.min(8, wert || 1)), sfT = [0, 2, 4, 5, 7, 9, 11, 12][sfN - 1], sf = 523 * Math.pow(2, sfT / 12);
+        ton(sf, 0, 0.16, "triangle", 0.13); ton(sf * 1.5, 0.07, 0.22, "sine", 0.07); rauschen(0, 0.35, 0.05, 1800);
         break;
       case "ratsche":                  // Aufzieh-Flitzer: Sperrklinke, wird mit der Spannung höher (wert = 1…8)
         var rn = Math.max(1, Math.min(8, wert || 1));

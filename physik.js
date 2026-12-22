@@ -373,7 +373,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var rt = ko.rx * ty - ko.ry * tx;
     ko.mt = 1 / (b.im + b.iJ * rt * rt);
     var vx = b.vx - b.w * ko.ry, vy = b.vy + b.w * ko.rx;
-    var vn = vx * ko.nx + vy * ko.ny;
+    var vn = vx * ko.nx + vy * ko.ny - (ko.vFl || 0);       // vFl: so schnell hebt sich die Fläche (Surf-Bucht)
     var ziel;
     if (ko.pen > P.eindringToleranz) ziel = P.baumgarte / h * (ko.pen - P.eindringToleranz);
     else if (ko.pen < 0) ziel = ko.pen / h;      // spekulativ: darf sich bis zur Berührung nähern
@@ -392,7 +392,7 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   function loeseNormal(b, ko) {
     var vx = b.vx - b.w * ko.ry, vy = b.vy + b.w * ko.rx;
-    var vn = vx * ko.nx + vy * ko.ny;
+    var vn = vx * ko.nx + vy * ko.ny - (ko.vFl || 0);
     var dj = ko.mn * (ko.ziel - vn);
     var j0 = ko.jn;
     ko.jn = Math.max(j0 + dj, 0);
@@ -508,7 +508,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var K = T.werte.kufen;
     var px = k.x - R.r * ko.nx, py = k.y - R.r * ko.ny;
     var aufBoden = ko.ny > 0.35 && Math.abs(py - gel.hoeheBei(px)) < 0.25;
-    var glatt = !aufBoden || welt.schneeBoden || (gel.schneeBei && gel.schneeBei(px));
+    var glatt = !aufBoden || welt.schneeBoden || (gel.schneeBei && gel.schneeBei(px)) || (gel.brandung && gel.brandung.length && gel.meerBei(px) > 0.3);   // auf dem Wasser gleiten Kufen
     return (glatt ? K.muSchnee : K.muKratz) + (T.kufenBremse || 0) * K.bremsMu;
   }
 
@@ -523,6 +523,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       crr = Math.min(crr, KL.rollMax);
     }
     var band = gel.baender && gel.baender.length > 0;
+    var meer = gel.brandung && gel.brandung.length > 0;           // Surf-Bucht: Wasser hebt und senkt sich, die Räder rutschen
     var eis = gel.eisfelder && gel.eisfelder.length > 0;          // Weihnachtswelt: Glatteis
     for (i = 0; i < nR; i++) {
       R = RR[i]; k = R.k; ko = R.kontakt;
@@ -533,9 +534,10 @@ var FF = globalThis.FF = globalThis.FF || {};
         ko.rx = -R.r * ko.nx; ko.ry = -R.r * ko.ny;
         ko.rollMax = crr * R.r;
         ko.vBand = band ? gel.bandBei(k.x) : 0;
+        ko.vFl = meer ? gel.flaechenTempo(k.x) * ko.ny : 0;
         vorbereiteKontakt(k, ko, h, abprall, T.werte.kufen ? kufenMu(T, gel, welt, k, R, ko)
           : T.werte.schweben ? (T.schwebeMu !== undefined ? T.schwebeMu : T.werte.schweben.mu) + (T.kufenBremse || 0) * T.werte.schweben.bremsMu
-          : eis ? grip * (KL ? Math.max(0.75, gel.eisBei(k.x)) : gel.eisBei(k.x)) : grip, P);   // Raupenketten rutschen auf Eis kaum
+          : eis ? grip * (KL ? Math.max(0.75, gel.eisBei(k.x)) : gel.eisBei(k.x)) : meer ? grip * (1 - (1 - welt.brandung.grip) * gel.meerBei(k.x)) : grip, P);   // Raupenketten rutschen auf Eis kaum
       } else { ko.jn = ko.jt = ko.jr = 0; }
     }
     var muH = P.huellReibung * welt.grip;
@@ -547,6 +549,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (ko.aktiv) {
         ko.pen = tmp.pen; ko.nx = tmp.nx; ko.ny = tmp.ny; ko.rx = rx; ko.ry = ry; ko.rollMax = 0;
         ko.vBand = band ? gel.bandBei(C.x + rx) : 0;
+        ko.vFl = meer ? gel.flaechenTempo(C.x + rx) * ko.ny : 0;
         vorbereiteKontakt(C, ko, h, Math.max(P.huellAbprall, abprall * 0.5), muH, P);
       } else { ko.jn = ko.jt = 0; }
     }
@@ -560,6 +563,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         if (ko.aktiv) {
           ko.pen = tmp.pen; ko.nx = tmp.nx; ko.ny = tmp.ny; ko.rx = grx; ko.ry = gry; ko.rollMax = 0;
           ko.vBand = band ? gel.bandBei(GK.x + grx) : 0;
+          ko.vFl = meer ? gel.flaechenTempo(GK.x + grx) * ko.ny : 0;
           vorbereiteKontakt(GK, ko, h, Math.max(P.huellAbprall, abprall * 0.5), muH, P);
         } else { ko.jn = ko.jt = 0; }
       }
@@ -573,6 +577,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (ko.aktiv) {
         ko.pen = tmp.pen; ko.nx = tmp.nx; ko.ny = tmp.ny;
         ko.rx = kx - kp.r * ko.nx; ko.ry = ky - kp.r * ko.ny; ko.rollMax = 0;
+        ko.vFl = meer ? gel.flaechenTempo(C.x + kx) * ko.ny : 0;
         vorbereiteKontakt(C, ko, h, 0.2, muH, P);
       } else { ko.jn = ko.jt = 0; }
     }

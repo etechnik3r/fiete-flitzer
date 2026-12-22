@@ -363,7 +363,7 @@ var FF = globalThis.FF = globalThis.FF || {};
                   wippenkette: (g.wippenkette || 0) * (0.7 + wild), podeste: (g.podeste || 0) * (0.7 + wild),
                   becken: (g.becken || 0) * (0.7 + wild),
                   ladebalken: (g.ladebalken || 0) * (0.7 + wild), portal: (g.portal || 0) * (0.7 + wild),
-                  raketenstart: (g.raketenstart || 0) * (0.7 + wild) },
+                  raketenstart: (g.raketenstart || 0) * (0.7 + wild), brandung: (g.brandung || 0) * (0.7 + wild) },
       // Bauernhof: Scheunen gleichmäßig über das Level verteilt (nicht zufällig)
       scheuneAbstand: g.scheunen ? (this.endlos ? 150 : (optionen.laenge - 150) / g.scheunen) : 0,
       scheunenAnzahl: g.scheunen || 0,
@@ -451,6 +451,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Wolkeninseln (welt.wolken): eigene Strecke aus einzelnen Wolken mit Lücken dazwischen
     this.wolken = [];              // {x0, x1, y, schanze, sink, last, …} – nach x sortiert
     this.dyn = [];                 // bewegliche Fahrflächen (Zirkus): Seilbrücken, Wippen, Hochseile, Klapprampen (dynSchritt)
+    this.brandung = [];            // Surf-Bucht: Meeresstücke {x0, x1, …} mit laufenden Wellen (brandungSchritt), nach x sortiert
     this.reifen = [];              // Zirkus: Feuerreifen (nur Grafik, Münzen hindurch)
     this.hBild = welt.becken && welt.becken.kolben ? [] : null;   // Boden für die Grafik, wenn die Fahrfläche (h) davon abweicht (Brücke über der Manege)
     this.stufe = this.endlos ? 1 : optionen.stufe;
@@ -476,7 +477,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* ---------- Bau-Elemente ---------- */
   var TYPEN = ["schanze", "buckel", "steil", "tal", "berg", "sprung", "wellen", "klippe", "rampe", "kuppe", "stufe",
                "looping", "luecke", "trampolin", "band", "schwebe", "katapult", "scheune", "seil", "wippe", "hochseil", "klapprampe", "wippenkette", "podeste", "becken",
-               "ladebalken", "portal", "raketenstart"];
+               "ladebalken", "portal", "raketenstart", "brandung"];
 
   Gelaende.prototype.neuesElement = function (xs) {
     var p = this.p, r = this.rnd, f = this.fortschritt(xs);
@@ -503,12 +504,20 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
     if (typ === "becken" && !this.endlos && xs + 100 > this.ziel) typ = "buckel";   // Behälter nie hinter dem Ziel
     if ((typ === "portal" && xs + 120 > this.ziel || typ === "ladebalken" && xs + 70 > this.ziel || typ === "raketenstart" && xs + 110 > this.ziel) && !this.endlos) typ = "buckel";
+    if (typ === "brandung" && !this.endlos && xs + this.welt.brandung.lang + 60 > this.ziel) typ = "schanze";   // Meer nie über das Ziel hinaus
     if (p.scheuneAbstand && xs - this.scheuneEnde >= p.scheuneAbstand * 0.72 && (this.endlos || (xs + 60 < this.ziel && this.scheunen.length < p.scheunenAnzahl))) typ = "scheune";
     var stark = Math.min(1.5, f + 0.2) * (0.85 + 0.3 * p.wild);   // Elemente wachsen mit Strecke und Level
 
     var el = { typ: typ, xs: xs };
     var dicht = this.welt.gelaende.dicht || 1;             // Zirkus: Kunststücke dicht hintereinander
-    if (typ === "schanze") {
+    if (typ === "brandung") {
+      // Surf-Bucht: ebener Strand, dann ein Stück Meer mit laufenden Wellen, dann wieder Strand
+      el.flach = true;
+      el.La = 6; el.Lm = this.welt.brandung.lang * (0.85 + 0.3 * r());
+      el.Lflach = el.La + el.Lm + 6; el.Lo = 14;
+      el.xe = xs + el.Lflach + el.Lo;
+      this.brandung.push({ x0: xs + el.La, x1: xs + el.La + el.Lm, i0: -1 });
+    } else if (typ === "schanze") {
       el.L = 7 + r() * 5;                        // Anlauf-Rampe
       el.H = (1.0 + r() * 1.3) * Math.min(1.4, f + 0.2);
       el.Ld = 1.4;                               // steile Kante nach der Lippe
@@ -1117,6 +1126,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       case "scheune":
       case "roehre":
       case "raketenstart":
+      case "brandung":
         return 0;                                   // nur ebener Boden – Scheune und Röhre stehen in scheunen/roehren
       case "ladebalken":
         var sl2 = s - el.La;                        // Papierkorb-Grube unter der Ladebalken-Brücke
@@ -1260,7 +1270,71 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (this.hBild) this.hBild.push(this.tp2);
     }
     this.dynAnlegen();
+    if (this.brandung.length) this.brandungAnlegen();
     this.platziereInhalte(this.xEnde() - 40);
+  };
+
+  /* =========================================================================
+     SURF-BUCHT (Version 71): Die Autos fahren auf dem Wasser, und die Wellen laufen mit.
+     h ist die Wasseroberfläche und wird jeden Schritt um das Auto herum neu berechnet, hBild
+     ist der Meeresboden (nur Grafik). Die Welle ist eine reine Funktion von Ort und Fahrtzeit:
+         y(x, t) = Ruhe + A · Rand(x) · sin²(π · ((x − c·t)/L mod 1))
+     Darum sehen Geist und Online-Rennen dieselben Wellen. Die Oberfläche hebt und senkt sich mit
+     ∂y/∂t = −c · ∂y/∂x; das gibt flaechenTempo an die Kontakte weiter (physik.js vFl), sonst würde
+     die Welle durch das Auto hindurchlaufen, statt es mitzunehmen.
+     ========================================================================= */
+  var RAND_MEER = 15;                                        // auf den ersten und letzten 15 m wächst die Welle
+  Gelaende.prototype.brandungAnlegen = function () {
+    for (var n = 0; n < this.brandung.length; n++) {
+      var Z = this.brandung[n];
+      if (Z.i0 >= 0 || Z.x1 + 1 > this.xEnde()) continue;
+      if (!this.hBild) this.hBild = this.h.slice();
+      Z.i0 = Math.ceil((Z.x0 - this.x0) / this.dx); Z.i1 = Math.floor((Z.x1 - this.x0) / this.dx);
+      Z.ruhe = this.h.slice(Z.i0, Z.i1 + 1);                    // Wasserspiegel ohne Welle
+      for (var i = Z.i0; i <= Z.i1; i++) this.hBild[i] = this.h[i] - this.welt.brandung.tiefe * this.meerBei(this.x0 + i * this.dx) * (0.9 + 0.1 * Math.sin(i * 0.21));
+    }
+  };
+  /* 0 = Strand, 1 = offenes Meer, dazwischen weich */
+  Gelaende.prototype.meerBei = function (x) {
+    for (var i = 0; i < this.brandung.length; i++) {
+      var Z = this.brandung[i];
+      if (x > Z.x0 && x < Z.x1) return glatt(0, RAND_MEER, Math.min(x - Z.x0, Z.x1 - x));
+    }
+    return 0;
+  };
+  /* Höhe der Welle über dem ruhigen Wasser zur Zeit t */
+  Gelaende.prototype.welleBei = function (x, t) {
+    var m = this.meerBei(x);
+    if (!m) return 0;
+    var B = this.welt.brandung, s = Math.sin(Math.PI * (x - B.tempo * t) / B.laenge);
+    return B.hoehe * m * s * s;
+  };
+  /* So schnell [m/s] hebt sich die Wasseroberfläche bei x gerade (∂y/∂t) */
+  Gelaende.prototype.flaechenTempo = function (x) {
+    var m = this.meerBei(x), B = this.welt.brandung;
+    return m ? -B.hoehe * m * Math.PI * B.tempo / B.laenge * Math.sin(2 * Math.PI * (x - B.tempo * this.wellenZeit) / B.laenge) : 0;
+  };
+  /* Wellen um das Auto (Mitte x) zur Fahrtzeit t in h eintragen. Weiter vorn (dort schaut nur der
+     Roboter hin) und die schwimmenden Münzen, Kanister und Schilder nur jeden vierten Schritt. */
+  Gelaende.prototype.brandungSchritt = function (t, x) {
+    this.wellenZeit = t;
+    this.wellenNr = ((this.wellenNr || 0) + 1) % 4;
+    var weit = this.wellenNr === 1, xa = x - (weit ? 45 : 20), xb = x + (weit ? 60 : 12), nah = false;
+    for (var n = 0; n < this.brandung.length; n++) {
+      var Z = this.brandung[n];
+      if (Z.i0 < 0 || Z.x1 < xa || Z.x0 > xb) continue;
+      nah = true;
+      var i = Math.max(Z.i0, Math.floor((xa - this.x0) / this.dx)), bis = Math.min(Z.i1, Math.ceil((xb - this.x0) / this.dx));
+      for (; i <= bis; i++) this.h[i] = Z.ruhe[i - Z.i0] + this.welleBei(this.x0 + i * this.dx, t);
+    }
+    if (!weit || !nah) return;
+    var L = [this.muenzen, this.tanks, this.raketen, this.schilder];
+    for (n = 0; n < L.length; n++) for (i = 0; i < L[n].length; i++) {
+      var o = L[n][i];
+      if (o.x < xa || o.x > xb || o.weg || !this.meerBei(o.x)) continue;
+      if (o.yRuhe === undefined) o.yRuhe = o.y;
+      o.y = o.yRuhe + this.welleBei(o.x, t);
+    }
   };
 
   /* =========================================================================
@@ -2150,6 +2224,13 @@ var FF = globalThis.FF = globalThis.FF || {};
       var typ = teile[0].charAt(0) === "@" ? teile[0].slice(1) : null;
       var spiegeln = r() < 0.5, nass = this.wasserBei(xd) > this.hoeheBei(xd) - 0.05;
       if (welt.wolken && (!this.wolkeBei(xd) || !this.wolkeBei(xd + 1) || !this.wolkeBei(xd - 1))) { this.naechsteDeko += 2 + r() * 3; continue; }   // nicht über der Lücke
+      if (this.brandung.length && this.meerBei(xd) > 0) {              // Meer: Bojen, Boote und Bälle schwimmen auf den Wellen (grafik.js)
+        var sd = welt.brandung.deko[Math.floor(h1 * 977) % welt.brandung.deko.length].split(":");
+        if (this.meerBei(xd) > 0.6) this.deko.push({ x: xd, y: this.hoeheBei(xd), emoji: sd[0].charAt(0) === "@" ? null : sd[0], typ: sd[0].charAt(0) === "@" ? sd[0].slice(1) : null,
+          variante: Math.floor(h2 * 1000), groesse: +sd[1] * (0.85 + 0.3 * h2), spiegeln: spiegeln, meer: this.hoeheBei(xd) });
+        this.naechsteDeko += 9 + r() * 12;
+        continue;
+      }
       if (nass) {
         // In der Pfütze steht kein Baum – dort schwimmt ab und zu eine Ente (im Matsch: ein Schwein suhlt sich)
         var tier = welt.wasser.tier, gt = tier ? 0.95 : 0.75;
@@ -2163,7 +2244,7 @@ var FF = globalThis.FF = globalThis.FF || {};
                        groesse: groesse, spiegeln: spiegeln, hoch: teile[2] ? +teile[2] * (0.8 + 0.4 * h2) : 0 });
       if (welt.beiwerk && welt.beiwerk.length && h2 < 0.35) {            // kleines Beiwerk daneben (Gras, Steinchen …)
         var bw = welt.beiwerk[Math.floor(h1 * 7919) % welt.beiwerk.length].split(":"), xb = xd + (h2 < 0.17 ? -1 : 1) * (0.8 + h2 * 3);
-        if (!(this.wasserBei(xb) > this.hoeheBei(xb) - 0.05)) this.deko.push({ x: xb, y: this.hoeheBei(xb), emoji: null, typ: bw[0].slice(1), variante: Math.floor(h2 * 1000),
+        if (!(this.brandung.length && this.meerBei(xb) > 0) && !(this.wasserBei(xb) > this.hoeheBei(xb) - 0.05)) this.deko.push({ x: xb, y: this.hoeheBei(xb), emoji: null, typ: bw[0].slice(1), variante: Math.floor(h2 * 1000),
                          groesse: (+bw[1] || 0.4) * (0.7 + h1 * 0.6), spiegeln: h1 < 0.5 });
       }
       this.naechsteDeko += 3 + r() * 7;
@@ -2195,6 +2276,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     while (this.wolken.length > 3 && this.wolken[1].x1 < xHinten - 60) this.wolken.shift();
     while (this.dyn.length && this.dyn[0].b < xHinten) this.dyn.shift();
     while (this.reifen.length && this.reifen[0].x < xHinten) this.reifen.shift();
+    while (this.brandung.length && this.brandung[0].x1 < xHinten) this.brandung.shift();
     while (this.portale.length && this.portale[0].x2 < xHinten) this.portale.shift();
     while (this.startrampen.length && this.startrampen[0].x < xHinten) this.startrampen.shift();
     while (this.roehren.length && this.roehren[0].x + this.roehren[0].span < xHinten) this.roehren.shift();

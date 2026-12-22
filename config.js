@@ -2084,6 +2084,43 @@ FF.CONFIG = {
                   abstandElemente: 24 },
       tankAbstand: 240, muenzAbstand: 22,
       level: [ { laenge: 820, seed: 3801 }, { laenge: 1080, seed: 3802 }, { laenge: 1340, seed: 3803 }, { laenge: 1600, seed: 3804 } ]
+    },
+    {
+      /* Surf-Bucht (Version 71): Zwischen den Dünen liegen Stücke Meer mit laufenden Wellen. Jedes
+         Fahrzeug steht dort auf einem Surfbrett. Wellen: gelaende.js brandungSchritt, Reiten:
+         fahrt.js surfSchritt, Wasser, Brett und Kulisse: surf.js. */
+      id: "surf", name: "Surf-Bucht", emoji: "🏄", hinweis: "Hier laufen echte Wellen – reite auf ihnen!",
+      schwerkraft: 9.81, grip: 0.85, rollwiderstand: 0.026, abprall: 0.05, luftdichte: 1.2,
+      farben: {
+        himmel: ["#2fa9ee", "#d3f3ff"], berge: ["#58b7a4", "#3f9f8c"],
+        boden: ["#f3d798", "#d3a864"], oberflaeche: "#fbe6b2", kante: "#fff6d8", punkte: "#c99c5c",
+        meer: ["#3fd0dc", "#1583c0", "#0d5796"]                 // Wasser oben, Mitte, unten
+      },
+      brandung: {
+        lang: 150,               // so lang [m] ist ein Stück Meer (± 15 %)
+        hoehe: 3, laenge: 34,    // Wellenhöhe und Abstand der Wellen [m]
+        tempo: 12,               // so schnell [m/s] laufen die Wellen nach rechts
+        tiefe: 2.6,              // so tief [m] liegt der Meeresboden (nur Bild)
+        grip: 0.35,              // Reifen auf dem Wasser: Anteil des normalen Grips
+        bremse: 0.011,           // Wasserwiderstand: a = bremse · v² [1/m]
+        stroemung: 3,            // das Wasser fließt so schnell [m/s] mit zum Ziel
+        aufrichten: 9,           // das Surfbrett richtet das Auto höchstens so stark auf [rad/s²]
+        toleranz: 3,             // so genau [m/s] muss das Tempo zur Welle passen, damit es Surfen ist
+        halt: 0.8,               // so stark [1/s] zieht die Welle das Auto auf ihr Tempo
+        bonus: 5, bonusMax: 25,  // Münzen: in der 1. Sekunde 5, in der 2. 10 … höchstens 25 je Sekunde
+        deko: ["@boje:1.5", "@segelboot:2.6", "@wasserball:0.9", "@boje:1.2", "@gummiente:1.2"]
+      },
+      sonne: "sonne", sonnenDeko: "brille", wolkenStil: "wenige",
+      tipp: ["🏄 Auf dem Meer: Fahr auf eine Welle. Geht es vorne hinunter, lass das Gas los – die Welle schiebt dich, und jede Sekunde bringt Münzen!", "Fahr auf eine Welle und lass vorne das Gas los!"],
+      deko: ["@palme:3.4", "@sonnenschirm:2.0", "@surfbrett:1.9", "@sandburg:1.1", "@palme:2.8", "🦀:0.55", "@muschel:0.5", "@sonnenschirm:1.7",
+             "@seestern:0.5", "@palme:3.8", "@surfbrett:1.7", "@liegestuhl:1.1", "@sandburg:0.9", "@anker:1.2"],
+      beiwerk: ["@muschel:0.35", "@seestern:0.35", "@gras:0.35"],
+      gelaende: { amp: 5.0, welle: 46, holperAmp: 0.15, holperWelle: 7, trend: 0.0,
+                  maxAuf: 26, maxAb: 36, schanzen: 1.8, buckel: 0.6, steil: 0.3, taeler: 0.4, berg: 0.4, sprung: 1.0, wellen: 0.7, klippe: 0.3, rampe: 0.8, kuppe: 0.6, stufe: 0,
+                  brandung: 0.01, abwechselnd: ["brandung"], abwechselndJedes: 2, wildBasis: 0.3,    // jedes zweite Element ist ein Stück Meer
+                  abstandElemente: 14 },
+      tankAbstand: 200, muenzAbstand: 22,
+      level: [ { laenge: 820, seed: 3901 }, { laenge: 1080, seed: 3902 }, { laenge: 1340, seed: 3903 }, { laenge: 1600, seed: 3904 } ]
     }
   ],
 
@@ -2145,13 +2182,13 @@ FF.CONFIG = {
     { id: "drei148",     gruppe: "level", emoji: "✨", name: "Perfektionist",   wie: "148 Level mit 3 Sternen",        art: "sterne3", ab: 148 },
     { id: "welten5",     gruppe: "level", emoji: "🗺️", name: "Entdecker",       wie: "5 Welten geschafft (Level 3)",   art: "welten", ab: 5 },
     { id: "welten15",    gruppe: "level", emoji: "🧭", name: "Weltenbummler",   wie: "15 Welten geschafft",            art: "welten", ab: 15 },
-    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 38 Welten geschafft",       art: "welten", ab: 38 },
+    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 39 Welten geschafft",       art: "welten", ab: 39 },
     { id: "profi3",      gruppe: "level", emoji: "🔥", name: "Profi",           wie: "3 Profi-Level geschafft",        art: "profi", ab: 3 },
     { id: "profi15",     gruppe: "level", emoji: "☄️", name: "Superprofi",      wie: "15 Profi-Level geschafft",       art: "profi", ab: 15 },
-    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 38 Profi-Level",            art: "profi", ab: 38 },
+    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 39 Profi-Level",            art: "profi", ab: 39 },
     { id: "autos5",      gruppe: "garage", emoji: "🚜", name: "Fuhrpark",        wie: "5 Fahrzeuge in der Garage",      art: "fahrzeuge", ab: 5 },
     { id: "autos15",     gruppe: "garage", emoji: "🚌", name: "Autohaus",        wie: "15 Fahrzeuge in der Garage",     art: "fahrzeuge", ab: 15 },
-    { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 26 Fahrzeuge",              art: "fahrzeuge", ab: 26 },
+    { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 27 Fahrzeuge",              art: "fahrzeuge", ab: 27 },
     { id: "geld100k",    gruppe: "garage", emoji: "💰", name: "Sparschwein",     wie: "100.000 Münzen gesammelt",       art: "muenzen", ab: 100000 },
     { id: "geld1m",      gruppe: "garage", emoji: "💰", name: "Schatzkiste",     wie: "1 Million Münzen gesammelt",     art: "muenzen", ab: 1000000 },
     { id: "geld2m",      gruppe: "garage", emoji: "🏦", name: "Goldgrube",       wie: "2 Millionen Münzen gesammelt",   art: "muenzen", ab: 2000000 },
@@ -2164,6 +2201,11 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "71", titel: "Surf-Bucht und Aufzieh-Flitzer", punkte: [
+      "🏄 Neue Welt Surf-Bucht: Zwischen den Dünen laufen echte Wellen. Jedes Fahrzeug bekommt dort ein Surfbrett. Lass vorne auf der Welle das Gas los, dann schiebt sie dich – und jede Sekunde auf der Welle bringt mehr Münzen",
+      "🗝️ Neues Fahrzeug Aufzieh-Flitzer (35.000 Münzen): Gas HALTEN zieht die Feder auf, LOSLASSEN – und er schießt los. Der Schlüssel dreht sich mit, fünf Punkte zeigen die Spannung. Im Flug aufziehen und beim Landen loslassen ist am schnellsten",
+      "🤹 Das Einrad verliert beim Tippen nicht mehr so schnell den Schwung: Schon drei Tipps pro Sekunde bringen dich voran, und zwei Daumen im Wechsel zählen beide",
+      "🏁 Nach dem Ziel kann man eine Sekunde lang nicht mehr aus Versehen auf einen Knopf tippen" ] },
     { version: "70", titel: "Charakter-Designer: Hautfarben und Brillen", punkte: [
       "🧑 Zwölf Hautfarben von Porzellan bis Ebenholz",
       "👓 Brille an oder aus, in vier Formen: rund (wie Jonte), eckig, Katzenauge und Herz",

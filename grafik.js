@@ -149,12 +149,18 @@ var FF = globalThis.FF = globalThis.FF || {};
     return [i0, i1, x0, x1];
   }
 
-  function zeichneDeko(ctx, K, gel, x0, x1, q, zeit) {
+  function zeichneDeko(ctx, K, gel, x0, x1, q, zeit, meerZeit) {          // meerZeit: nur die Dinge, die in der Surf-Bucht auf den Wellen schwimmen
     var D = gel.deko;
     for (var i = 0; i < D.length; i++) {
       var d = D[i];
       if (d.x < x0 - 3 || d.x > x1 + 3) continue;
+      if ((meerZeit !== undefined) !== (d.meer !== undefined)) continue;
       var px = d.groesse * K.s;
+      if (d.meer !== undefined) {
+        var ym = d.meer + gel.welleBei(d.x, meerZeit) - d.groesse * 0.1, wm = Math.atan((gel.welleBei(d.x + 0.5, meerZeit) - gel.welleBei(d.x - 0.5, meerZeit)));
+        FF.Requisiten.zeichne(ctx, d.typ, d.variante, sx(K, d.x), sy(K, ym), px, d.spiegeln, q, -wm * 0.8 + 0.05 * Math.sin(zeit * 2 + d.x));
+        continue;
+      }
       // Am Hang: auf den tiefsten Bodenpunkt unter der ganzen Breite stellen – der Rest
       // steckt im Boden (der danach drübergemalt wird), nichts hängt in der Luft
       if (d.fuss === undefined) {
@@ -3444,7 +3450,7 @@ var FF = globalThis.FF = globalThis.FF || {};
      ========================================================================= */
   var geistCanvas = null, geistCtx = null;
 
-  function zeichneGeist(ctx, K, g, zeit) {
+  function zeichneGeist(ctx, K, g, zeit, gel) {
     var C = g.fz.chassis, s = K.s;
     var X = sx(K, C.x), Y = sy(K, C.y);
     // Kasten um das Fahrzeug (drehungsfest), bei Ballon-Hilfe nach oben verlängert –
@@ -3466,6 +3472,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     geistCtx.clearRect(0, 0, w, h);
     geistCtx.setTransform(1, 0, 0, 1, -links, -oben);
     zeichneHilfe(geistCtx, K, g.hilfe, C, zeit);
+    if (gel && gel.brandung.length) FF.Surf.zeichneBrett(geistCtx, K, g.fz, gel, 1);
     zeichneFahrzeug(geistCtx, K, g.fz, g.def, g.aussehen, zeit, g.ausdruck);
     ctx.save();
     ctx.globalAlpha = 0.5;
@@ -3734,7 +3741,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     var vmaxKmh = Math.max(40, Math.ceil(fahrt.werte.motor.vmax * 3.6 / 20) * 20 + 20);
     zeichneInstrument(ctx, K.b / 2 - r * 1.15, y, r, kmh, vmaxKmh, "", String(kmh), 0, skalaSchritte(vmaxKmh), "km/h");
     var G = fahrt.getriebe, tsd = Math.ceil(G.max / 1000), umin = Math.round(G.rpm / 100) * 100;
-    var titel = fahrt.werte.wanne ? "💧 Strahl" : fahrt.werte.zauber ? "✨ Zauber" : fahrt.werte.propeller ? (fahrt.kanoneAn ? "❄️ Kanone" : "🌀 Propeller") : G.elektro ? "⚡ E-Motor" : G.P.brenner ? "🔥 Brenner" : G.turbine ? "🔥 Turbine" : G.dampf ? "♨️ Dampf" : (G.gaenge > 1 ? G.gang + ". Gang" : "Motor");
+    var titel = fahrt.werte.aufzieh ? "🗝️ Feder" : fahrt.werte.wanne ? "💧 Strahl" : fahrt.werte.zauber ? "✨ Zauber" : fahrt.werte.propeller ? (fahrt.kanoneAn ? "❄️ Kanone" : "🌀 Propeller") : G.elektro ? "⚡ E-Motor" : G.P.brenner ? "🔥 Brenner" : G.turbine ? "🔥 Turbine" : G.dampf ? "♨️ Dampf" : (G.gaenge > 1 ? G.gang + ". Gang" : "Motor");
     if (G.dampf) umin = Math.round(G.rpm / 10) * 10;
     var feuer = fahrt.werte.feuer || fahrt.def && fahrt.def.feuer;
     if (G.P.brenner && feuer && feuer.durchfluss) {            // Gasbrenner (Version 54): Verbrauch statt Drehzahl
@@ -3769,7 +3776,8 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (sz.feuerwerk && welt.feuerwerk) sz.feuerwerk.zeichneFern(ctx, K);          // Silvesterwelt: fernes Feuerwerk über der Stadt
       W.zeichneWolken(ctx, K, welt, z);
       sz.wetter.zeichne(ctx, K, sz.dt, z, true);
-      W.zeichneBerge(ctx, K, welt, z, gel);
+      if (welt.brandung) FF.Surf.zeichneHorizont(ctx, K, gel, welt, z);           // Surf-Bucht: offenes Meer statt Berge
+      else W.zeichneBerge(ctx, K, welt, z, gel);
     }
     W.zeichneDecke(ctx, K, gel, welt, z);
     var b = sichtbereich(K, gel);
@@ -3780,6 +3788,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (gel.schneeDecke) W.zeichneSchneeDecke(ctx, K, gel);
     if (gel.wasserDecke) W.zeichneSchneeDecke(ctx, K, gel, gel.wasserDecke, true);
     if (gel.reifen.length) W.zeichneReifen(ctx, K, gel, z);
+    if (gel.brandung.length) FF.Surf.zeichneMeer(ctx, K, gel, welt, "hinten", f.zeit, z, b[2], b[3]);
     if (gel.dyn.length) W.zeichneZirkus(ctx, K, gel, z);
     if (gel.portale.length) W.zeichnePortale(ctx, K, gel, z);
     if (gel.pfuetzen.length) W.zeichneWasser(ctx, K, gel, welt, z, b[2], b[3]);
@@ -3800,7 +3809,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     zeichneLoopings(ctx, K, gel);
     zeichneStartZiel(ctx, K, gel, z);
     zeichneItems(ctx, K, gel, z, b[2], b[3], f.werte.schneeTank ? "schnee" : f.werte.wannenTank ? "wanne" : f.werte.zauberTank ? "zauber" : f.werte.akku ? "akku" : f.werte.wasserstoff ? "h2" : f.werte.puste ? "puste" : "", sz.dpr || 1);
-    var geistSichtbar = sz.geist ? zeichneGeist(ctx, K, sz.geist, z) : true;
+    if (gel.brandung.length) zeichneDeko(ctx, K, gel, b[2], b[3], sz.dpr || 1, z, f.zeit);   // Bojen, Boote auf den Wellen
+    var geistSichtbar = sz.geist ? zeichneGeist(ctx, K, sz.geist, z, gel) : true;
+    if (gel.brandung.length) FF.Surf.zeichneBrett(ctx, K, f.fz, gel, 0);
     zeichneHilfe(ctx, K, f.hilfe, f.fz.chassis, z);
     if (gel.becken.length && gel.roehren.length) {
       // Chemiewelt: Glashähne gehen auf, wenn das Auto kommt, und hinter ihm wieder zu
@@ -3831,6 +3842,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (gel.roehren.length) W.zeichneRoehren(ctx, K, gel, welt, "vorn", z);
     if (gel.scheunen.length) W.zeichneScheunen(ctx, K, gel, "vorn");
     if (gel.zellen.length) W.zeichneZellen(ctx, K, gel, "vorn", b[2], b[3]);
+    if (gel.brandung.length) FF.Surf.zeichneMeer(ctx, K, gel, welt, "vorn", f.zeit, z, b[2], b[3]);
     sz.partikel.zeichne(ctx, K);
     if (sz.feuerwerk) sz.feuerwerk.zeichne(ctx, K);
     if (welt.nacht) W.zeichneNacht(ctx, K, f, sz);

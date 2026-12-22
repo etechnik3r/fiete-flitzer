@@ -196,6 +196,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Zusatz-Knöpfe: 🚀 Boost (Ladungen aus Raketen-Kanistern), 🦘 Sprungfeder (lädt sich mit Saltos auf)
     this.boostLadung = 0; this.boostZeit = 0;
     this.tritt = 0; this.gasA = 0; this.trittWar = false; this.trittZeit = 0;   // Einrad: Trittfrequenz (0…1), Antriebs-Gas, Gas war im letzten Schritt gedrückt, Zeit seit dem letzten Tipp
+    this.surfZeit = 0; this.surfLos = 0; this.surfSek = 0; this.surfBeste = 0; this.surft = false; this.imMeer = false;   // Surf-Bucht (surfSchritt)
     this.spann = 0; this.schuss = 0; this.gasT = 0; this.losT = 0; this.vollZeit = 0; this.haemmern = 0; this.letzterDruck = -9;   // Aufzieh-Flitzer (federAntrieb)
     this.federZieht = false; this.kurbelt = false; this.kriecht = false;
     this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
@@ -547,6 +548,7 @@ var FF = globalThis.FF = globalThis.FF || {};
 
     if (w.tritt) this.trittSchritt(h, eingabe); else this.gasA = this.gas;
     if (w.aufzieh) this.gasA = this.kurbelt ? this.gas : 0;             // Puste kostet nur das Aufziehen
+    if (this.gelaende.brandung.length) this.surfSchritt(h);
     if (this.zustand === "hilfe") { this.hilfeSchritt(h); return; }
     if (this.katapult) { this.katapultSchritt(h, eingabe); return; }
     if (this.roehre) { this.imBecken = null; this.roehrenSchritt(h, eingabe); return; }
@@ -1053,7 +1055,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (this.mechSprungZeit > 0) { this.mechLuft = 1; return; }          // beim Sprung nicht festhalten
     if (boden) {
       this.mechLuft = 0;
-      var sl = this.gelaende.steigungBei(C.x), lim = C.vx * sl + L.hopMax;
+      var sl = this.gelaende.steigungBei(C.x), lim = C.vx * sl + L.hopMax + (this.gelaende.brandung.length ? this.gelaende.flaechenTempo(C.x) : 0);   // Surf-Bucht: die Welle hebt mit
       if (isFinite(lim) && Math.abs(sl) < 0.45 && C.vy > lim) { var d = C.vy - lim; C.vy -= d; fz.raeder.forEach(function (R) { R.k.vy -= d; }); }
     } else {
       this.mechLuft = (this.mechLuft || 0) + h;
@@ -1457,6 +1459,44 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   function v_quadrat(v) { return v * v; }
 
+  /* Surf-Bucht (Version 71): Wellen weiterlaufen lassen, Wasserwiderstand und das Wellenreiten.
+     Auf der Vorderseite einer Welle geht es immer bergab: Ist das Auto etwa so schnell wie die
+     Welle, schiebt sie es an, und es bleibt ohne Gas darauf. Mit Gas läuft es der Welle davon ins Tal. Wer länger als eine Sekunde
+     darauf bleibt, bekommt jede weitere Sekunde Münzen (surf-Ereignis), 0,6 s Kulanz bei Hüpfern. */
+  Fahrt.prototype.surfSchritt = function (h) {
+    var gel = this.gelaende, B = this.welt.brandung, fz = this.fz, C = fz.chassis, st = fz.status;
+    gel.brandungSchritt(this.zeit, C.x);
+    var m = gel.meerBei(C.x), drauf = m > 0.4 && st.radKontakte > 0 && this.zustand === "fahrt";
+    if (m > 0 && !this.imMeer && this.zustand === "fahrt" && st.radKontakte > 0) this.melde("meer", { x: C.x, y: C.y });
+    this.imMeer = m > 0;
+    if (st.radKontakte > 0 && m > 0 && !this.werte.schweben) {              // Wasser bremst mit v²
+      var vr = C.vx - B.stroemung, dv = -Math.min(Math.abs(vr) * 0.5, B.bremse * m * vr * vr * h) * (vr > 0 ? 1 : -1);
+      if (vr < 0) dv -= vr * 0.8 * m * h;                                   // Strömung zum Ziel: Wer langsam ist oder keinen Tank mehr hat, treibt weiter
+      FF.Physik.stoss(fz, dv, 0);
+    }
+    if (m > 0 && (st.radKontakte > 0 || st.huellKontakt || st.kopfKontakt)) {   // das Brett richtet das Auto auf dem Wasser auf (nicht in der Luft: Saltos bleiben möglich)
+      var schief = normWinkel(C.a - Math.atan(gel.steigungBei(C.x)));
+      C.w += Math.max(-B.aufrichten, Math.min(B.aufrichten, -schief * 14 - C.w * 3)) * m * h;
+    }
+    var surft = drauf && Math.abs(C.vx - B.tempo) < B.toleranz && gel.steigungBei(C.x) < -0.04 && Math.cos(C.a) > 0.5;
+    if (surft) {
+      this.surfLos = 0;
+      this.surfZeit += h;
+      FF.Physik.stoss(fz, (B.tempo - C.vx) * B.halt * h, 0);               // die Welle hält das Brett sanft fest
+    } else if (this.surfZeit > 0 && (this.surfLos += h) > 0.6) {
+      if (this.surfZeit >= 1) this.melde("surfEnde", { dauer: this.surfZeit });
+      this.surfZeit = 0; this.surfSek = 0;
+    }
+    this.surft = surft;
+    this.surfBeste = Math.max(this.surfBeste, this.surfZeit);
+    if (Math.floor(this.surfZeit) > this.surfSek) {
+      this.surfSek++;
+      var b = Math.min(B.bonusMax, B.bonus * this.surfSek);
+      this.bonus += b;
+      this.melde("surf", { sek: this.surfSek, bonus: b, x: C.x, y: C.y });
+    }
+  };
+
   /* Pfützen: Räder, die ins Wasser tauchen, spritzen (Ereignis "platsch") und
      bremsen das Auto: a = bremse · v² · Eintauchtiefe (Mittel über alle Räder).
      Die Bremse wirkt auf Karosserie und Räder gleich (wie die Schwerkraft). */
@@ -1805,7 +1845,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       return;
     }
     if (u < 1) {                                   // sanft absetzen
-      if (hf.yBoden === undefined) {
+      if (hf.yBoden === undefined || this.gelaende.meerBei(hf.x) > 0) {      // Surf-Bucht: das Wasser hebt und senkt sich weiter
         FF.Physik.setzeAufBoden(fz, this.gelaende, hf.x, hf.a1);
         hf.yBoden = fz.chassis.y;
       }
