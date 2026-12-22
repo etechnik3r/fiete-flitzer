@@ -956,7 +956,7 @@ FF.CONFIG = {
       motor: { drehmoment: 1500, vmax: 20, eck: 0.6 }, bremse: 900, grip: 1.05,
       tankSekunden: 9, luftsteuerung: 4.0, cwA: 0.9, abtrieb: 0,
       leerlauf: 0.02, freilauf: true, puste: { erholung: 0.1 },
-      aufzieh: { laden: 0.9, treiben: 1.6, totzeit: 0.15, rutsch: 0.4, kriech: 0.3, min: 0.05 },
+      aufzieh: { laden: 0.9, treiben: 1.6, totzeit: 0.15, rutsch: 0.4, kriech: 0.3, min: 0.05, nase: 60 },
       upgradeNamen: {
         motor:    { name: "Zugfeder",   icon: "🌀", text: "Stärkere Feder – schießt kräftiger los" },
         kreisel:  { name: "Schwungrad", icon: "🎡", text: "Schwereres Schwungrad – dreht schneller in der Luft" },
@@ -2106,12 +2106,15 @@ FF.CONFIG = {
         stroemung: 3,            // das Wasser fließt so schnell [m/s] mit zum Ziel
         aufrichten: 9,           // das Surfbrett richtet das Auto höchstens so stark auf [rad/s²]
         toleranz: 3,             // so genau [m/s] muss das Tempo zur Welle passen, damit es Surfen ist
-        halt: 0.8,               // so stark [1/s] zieht die Welle das Auto auf ihr Tempo
-        bonus: 5, bonusMax: 25,  // Münzen: in der 1. Sekunde 5, in der 2. 10 … höchstens 25 je Sekunde
+        halt: 0.8,               // so stark [1/s] zieht die Welle das Auto auf ihr Tempo, wenn man Gas gibt
+        platz: 0.68,             // gute Stelle auf der Welle: 0,5 = Kamm, 0,75 = steilste Stelle vorn, 1 = Tal
+        fangMax: 10,             // ohne Gas zieht die Welle das Auto höchstens so stark [m/s²] an diese Stelle
+        warten: 0.5,             // ohne Gas zwischen den Wellen: so schnell [1/s] gleitet das Auto aus
+        bonus: 4, bonusMax: 16,  // Münzen: in der 1. Sekunde 4, in der 2. 8 … höchstens 16 je Sekunde
         deko: ["@boje:1.5", "@segelboot:2.6", "@wasserball:0.9", "@boje:1.2", "@gummiente:1.2"]
       },
       sonne: "sonne", sonnenDeko: "brille", wolkenStil: "wenige",
-      tipp: ["🏄 Auf dem Meer: Fahr auf eine Welle. Geht es vorne hinunter, lass das Gas los – die Welle schiebt dich, und jede Sekunde bringt Münzen!", "Fahr auf eine Welle und lass vorne das Gas los!"],
+      tipp: ["🏄 Auf dem Wasser: Gas LOSLASSEN! Die nächste Welle nimmt dich mit, und jede Sekunde auf ihr bringt mehr Münzen.", "Auf dem Wasser: Lass das Gas los! Dann nimmt dich die Welle mit."],
       deko: ["@palme:3.4", "@sonnenschirm:2.0", "@surfbrett:1.9", "@sandburg:1.1", "@palme:2.8", "🦀:0.55", "@muschel:0.5", "@sonnenschirm:1.7",
              "@seestern:0.5", "@palme:3.8", "@surfbrett:1.7", "@liegestuhl:1.1", "@sandburg:0.9", "@anker:1.2"],
       beiwerk: ["@muschel:0.35", "@seestern:0.35", "@gras:0.35"],
@@ -2201,6 +2204,9 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "72", titel: "Surfen ist jetzt ganz leicht", punkte: [
+      "🏄 Surf-Bucht: Auf dem Wasser einfach das Gas LOSLASSEN – die nächste Welle nimmt dich mit und hält dich fest. Das klappt mit jedem Auto. Unten zeigen fünf Punkte, wann die Welle da ist, und die goldene Linie zeigt, wo man surft",
+      "🗝️ Aufzieh-Flitzer: Er schießt jetzt auf allen Rädern los und bäumt sich nicht mehr auf" ] },
     { version: "71", titel: "Surf-Bucht und Aufzieh-Flitzer", punkte: [
       "🏄 Neue Welt Surf-Bucht: Zwischen den Dünen laufen echte Wellen. Jedes Fahrzeug bekommt dort ein Surfbrett. Lass vorne auf der Welle das Gas los, dann schiebt sie dich – und jede Sekunde auf der Welle bringt mehr Münzen",
       "🗝️ Neues Fahrzeug Aufzieh-Flitzer (35.000 Münzen): Gas HALTEN zieht die Feder auf, LOSLASSEN – und er schießt los. Der Schlüssel dreht sich mit, fünf Punkte zeigen die Spannung. Im Flug aufziehen und beim Landen loslassen ist am schnellsten",

@@ -1200,7 +1200,7 @@
         case "meer":                     // Surf-Bucht: vom Strand aufs Wasser
           FF.Klang.spiele("platsch", 0.7);
           for (var mw = 0; mw < 14; mw++) partikel.neu({ art: "tropfen", x: e.x + (Math.random() - 0.3) * 2.4, y: e.y - 0.5, vx: ch.vx * 0.4 + (Math.random() - 0.4) * 5, vy: 2 + Math.random() * 3.5, t: 0, dauer: 0.7 + Math.random() * 0.3, r0: 0.06 + Math.random() * 0.08, farbe: "rgba(235,252,255,0.95)", schwer: 1, reibung: 0.4 });
-          if (S.einstellungen.tipps && !demo && ersteMale("tipp-surf", 3)) { tipp("🏄 Wenn es die Welle hinuntergeht: Gas LOSLASSEN – dann schiebt sie dich, und du surfst!", 5500, "Auf der Welle das Gas loslassen, dann surfst du!"); spruchBis = zeit + 3; }
+          if (S.einstellungen.tipps && !demo && ersteMale("tipp-surf-2", 6)) { tipp("🏄 Gas LOSLASSEN! Die nächste Welle nimmt dich mit.", 5500, "Gas loslassen! Die Welle nimmt dich mit!"); spruchBis = zeit + 3; }
           break;
         case "surf":                     // jede volle Sekunde auf der Welle
           FF.Klang.spiele("surf", e.sek);
@@ -1743,8 +1743,20 @@
     var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
     var trit = !!fahrt.werte.tritt;                                                    // Einrad: Trittfrequenz-Anzeige (fünf Punkte)
     var feder = !!fahrt.werte.aufzieh;                                                 // Aufzieh-Flitzer: Spannung der Feder (fünf Punkte)
-    if (thh.hidden === (!!pk || trit || feder)) thh.hidden = !(pk || trit || feder);
-    if (feder) {
+    var see = fahrt.imMeer && fahrt.zustand === "fahrt";                                // Surf-Bucht: Auf dem Wasser zeigt dieselbe Leiste, was zu tun ist
+    if (thh.hidden === (!!pk || trit || feder || see)) thh.hidden = !(pk || trit || feder || see);
+    if (see) {
+      var faehrt = fahrt.surft || fahrt.surfZeit > 0, frei = fahrt.gasWeg > 0.1;
+      var sn = faehrt ? Math.min(5, Math.floor(fahrt.surfZeit) + 1) : Math.ceil(fahrt.welleNah * 5);
+      var wText = !frei ? "Gas LOSLASSEN!" : faehrt ? "Du surfst! " + Math.floor(fahrt.surfZeit) + " s" : "Gleich kommt die Welle …";
+      if (erzwingen || hudCache.takt !== "w" + sn + wText) {
+        hudCache.takt = "w" + sn + wText;
+        $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < sn); });
+        thh.classList.toggle("voll", faehrt && frei);
+        $("takt-icon").textContent = faehrt ? "🏄" : "🌊";
+        $("takt-text").textContent = wText;
+      }
+    } else if (feder) {
       var fn = Math.ceil(fahrt.spann * 5 - 0.01), fText = fahrt.federZieht ? "Huiii!" : fahrt.spann >= 1 ? "Loslassen! 🚀" : fahrt.kurbelt ? "Weiter halten …" : fahrt.spann > 0.05 ? "Loslassen!" : "Gas halten = aufziehen";
       if (erzwingen || hudCache.takt !== fn + fText) {
         hudCache.takt = fn + fText;
@@ -1754,7 +1766,7 @@
         $("takt-text").textContent = fText;
       }
     }
-    if (trit) {
+    if (see) { /* Surf-Leiste steht schon */ } else if (trit) {
       var tn = Math.round(fahrt.tritt * 5), tkey2 = "t" + tn;
       if (erzwingen || hudCache.takt !== tkey2) {
         hudCache.takt = tkey2;
@@ -4479,7 +4491,7 @@
         // In der Luft zeigen die Pedale, wohin sie die Nase drehen (⤴ Gas, ⤵ Bremse)
         var pogoFz = !!fahrt.werte.pogo, aufziehFz = !!fahrt.werte.aufzieh;
         var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz && !aufziehFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
-        var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2 || aufziehFz && fahrt.spann <= 0.02) && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
+        var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2 || aufziehFz && fahrt.spann <= 0.02) && !fahrt.imMeer && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
         if (taktPedal !== pedaleTakt) { pedaleTakt = taktPedal; $("pedale").classList.toggle("takt", taktPedal); }
         if (pogoFz && !pogoTippDieseFahrt && fahrt.zeit > 14 && fahrt.pogoKette === 0 && fahrt.zustand === "fahrt") {
           pogoTippDieseFahrt = true;                     // wer nur Gas hält: einmal je Fahrt erinnern (die ersten 6 Male)

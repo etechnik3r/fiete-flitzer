@@ -196,7 +196,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Zusatz-Knöpfe: 🚀 Boost (Ladungen aus Raketen-Kanistern), 🦘 Sprungfeder (lädt sich mit Saltos auf)
     this.boostLadung = 0; this.boostZeit = 0;
     this.tritt = 0; this.gasA = 0; this.trittWar = false; this.trittZeit = 0;   // Einrad: Trittfrequenz (0…1), Antriebs-Gas, Gas war im letzten Schritt gedrückt, Zeit seit dem letzten Tipp
-    this.surfZeit = 0; this.surfLos = 0; this.surfSek = 0; this.surfBeste = 0; this.surft = false; this.imMeer = false;   // Surf-Bucht (surfSchritt)
+    this.surfZeit = 0; this.surfLos = 0; this.surfSek = 0; this.surfBeste = 0; this.surft = false; this.imMeer = false; this.gasWeg = 0; this.welleNah = 0;   // Surf-Bucht (surfSchritt)
     this.spann = 0; this.schuss = 0; this.gasT = 0; this.losT = 0; this.vollZeit = 0; this.haemmern = 0; this.letzterDruck = -9;   // Aufzieh-Flitzer (federAntrieb)
     this.federZieht = false; this.kurbelt = false; this.kriecht = false;
     this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
@@ -841,6 +841,14 @@ var FF = globalThis.FF = globalThis.FF || {};
       fz.zusatzMoment = Math.max(-J * 9 * kA, Math.min(J * 9 * kA, (-normWinkel(C.a - hangA) * 14 * kA - C.w * 4) * J));
       return;
     }
+    if (w.aufzieh && st.radKontakte > 0 && this.zustand === "fahrt") {
+      // Am Boden drückt dasselbe Schwungrad die Nase herunter, sobald sie beim Losschießen steigt (nur nach unten,
+      // Version 72). Bis 0,06 rad darf er vorn sichtbar einfedern. Vorher stieg er ab Tuning-Stufe 3 bis 85°.
+      var rR = fz.raeder[0].k.x, rV = fz.raeder[fz.raeder.length - 1].k.x, gelA = this.gelaende;
+      var hangB = Math.max(Math.atan(gelA.steigungBei(C.x)), Math.atan2(gelA.hoeheBei(rV) - gelA.hoeheBei(rR), Math.max(0.5, Math.abs(rV - rR))));
+      var hoch = normWinkel(C.a - hangB) - 0.06;
+      if (hoch + C.w * 0.12 > 0 && hoch > -0.1 && hoch < 2) { fz.zusatzMoment = -J * Math.min(w.aufzieh.nase, Math.max(0, hoch * 90 + C.w * 14)); return; }
+    }
     if (w.segway && inDerLuft && this.zustand === "fahrt") {
       // Einrad in der Luft: das Kind streckt sich zur Landestelle aus (Soll = Hangwinkel dort), Gas/Bremse verstellen
       // den Soll-Winkel um bis zu ±0,5 rad (Nase hoch/runter) – wie ein Kreisel, aber ohne Saltos von allein
@@ -1460,8 +1468,9 @@ var FF = globalThis.FF = globalThis.FF || {};
   function v_quadrat(v) { return v * v; }
 
   /* Surf-Bucht (Version 71): Wellen weiterlaufen lassen, Wasserwiderstand und das Wellenreiten.
-     Auf der Vorderseite einer Welle geht es immer bergab: Ist das Auto etwa so schnell wie die
-     Welle, schiebt sie es an, und es bleibt ohne Gas darauf. Mit Gas läuft es der Welle davon ins Tal. Wer länger als eine Sekunde
+     Eine einzige Regel (Version 72): GAS LOSLASSEN, dann nimmt die nächste Welle das Auto mit und hält es an der
+     guten Stelle vorne an der Welle (Feder-Dämpfer auf Ort und Tempo der Welle, egal wie schnell man vorher war).
+     Bis sie da ist, gleitet das Auto aus. Mit Gas fährt man der Welle davon. Wer länger als eine Sekunde
      darauf bleibt, bekommt jede weitere Sekunde Münzen (surf-Ereignis), 0,6 s Kulanz bei Hüpfern. */
   Fahrt.prototype.surfSchritt = function (h) {
     var gel = this.gelaende, B = this.welt.brandung, fz = this.fz, C = fz.chassis, st = fz.status;
@@ -1478,11 +1487,24 @@ var FF = globalThis.FF = globalThis.FF || {};
       var schief = normWinkel(C.a - Math.atan(gel.steigungBei(C.x)));
       C.w += Math.max(-B.aufrichten, Math.min(B.aufrichten, -schief * 14 - C.w * 3)) * m * h;
     }
-    var surft = drauf && Math.abs(C.vx - B.tempo) < B.toleranz && gel.steigungBei(C.x) < -0.04 && Math.cos(C.a) > 0.5;
+    // Wo sitzt das Auto auf der Welle? hinter = so weit [m] ist die gute Stelle vorne an der Welle noch hinter ihm
+    this.gasWeg = this.gas > 0.1 || this.bremse > 0.1 ? 0 : this.gasWeg + h;
+    var ph = (C.x - B.tempo * this.zeit) / B.laenge - B.platz, hinter = (ph - Math.floor(ph)) * B.laenge;
+    this.welleNah = 1 - hinter / B.laenge;                                   // 0 … 1, für die Anzeige
+    var vorn = gel.steigungBei(C.x) < -0.04, steht = Math.cos(C.a) > 0.5;
+    if (drauf && steht && this.gasWeg > 0.1) {
+      if (hinter > B.laenge * 0.5 && hinter > B.laenge - B.laenge * (B.platz - 0.5)) hinter -= B.laenge;   // knapp unter dem Kamm: nach vorn schieben
+      var a = vorn && Math.abs(hinter) < 9 ? Math.max(-B.fangMax, Math.min(B.fangMax, (B.tempo - C.vx) * 2.5 - hinter * 1.5))
+                                           : C.vx > B.stroemung ? (B.stroemung - C.vx) * B.warten : 0;      // zwischen den Wellen: ausgleiten, dann holt die nächste schneller auf
+      FF.Physik.stoss(fz, a * m * h, 0);
+    }
+    var surft = drauf && Math.abs(C.vx - B.tempo) < B.toleranz && vorn && steht;
+    if (surft && this.gasWeg === 0) {
+      FF.Physik.stoss(fz, (B.tempo - C.vx) * B.halt * h, 0);               // mit Gas hält die Welle nur schwach: Man fährt ihr davon
+    }
     if (surft) {
       this.surfLos = 0;
       this.surfZeit += h;
-      FF.Physik.stoss(fz, (B.tempo - C.vx) * B.halt * h, 0);               // die Welle hält das Brett sanft fest
     } else if (this.surfZeit > 0 && (this.surfLos += h) > 0.6) {
       if (this.surfZeit >= 1) this.melde("surfEnde", { dauer: this.surfZeit });
       this.surfZeit = 0; this.surfSek = 0;

@@ -98,7 +98,7 @@
     for (var x = xa + st; x < xb; x += st) ctx.lineTo(sx(K, x), sy(K, linie(gel, Z, x, t, z, dx, dy)));
     ctx.lineTo(sx(K, xb), sy(K, linie(gel, Z, xb, t, z, dx, dy)));
   }
-  function zeichneMeer(ctx, K, gel, welt, lage, t, z, x0, x1) {
+  function zeichneMeer(ctx, K, gel, welt, lage, t, z, x0, x1, surft) {
     var B = welt.brandung, M = welt.farben.meer;
     for (var n = 0; n < gel.brandung.length; n++) {
       var Z = gel.brandung[n];
@@ -136,6 +136,17 @@
       // helle Oberkante
       flaeche(ctx, K, gel, Z, xa, xb, st, t, z, 0, -0.03);
       ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = Math.max(1.5, 0.09 * K.s); ctx.stroke();
+      // goldene Linie vorne an jeder Welle: Hier surft man (Version 72); beim Surfen leuchtet sie grün
+      ctx.lineCap = "round"; ctx.strokeStyle = surft ? "#7dffb0" : "#ffd84a";
+      for (var kg = Math.floor((xa - B.tempo * t) / B.laenge) - 1; kg <= (xb - B.tempo * t) / B.laenge + 1; kg++) {
+        var ga = Math.max(xa, B.tempo * t + (kg + 0.57) * B.laenge), ge = Math.min(xb, B.tempo * t + (kg + 0.86) * B.laenge);
+        if (ge - ga < 1 || gel.meerBei((ga + ge) / 2) < 0.6) continue;
+        for (i = 0; i < 2; i++) {
+          ctx.globalAlpha = i ? 0.95 : 0.3 + 0.12 * Math.sin(z * 5); ctx.lineWidth = Math.max(2, (i ? 0.13 : 0.5) * K.s);
+          flaeche(ctx, K, gel, Z, ga, ge, st, t, z, 0, 0); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
       // Schaumkronen: Kamm bei u = 0,5; Bläschen laufen vorn (rechts) herunter
       var k0 = Math.floor((xa - B.tempo * t) / B.laenge) - 1, k1 = Math.ceil((xb - B.tempo * t) / B.laenge) + 1;
       for (var k = k0; k <= k1; k++) {
