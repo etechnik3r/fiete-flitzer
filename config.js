@@ -872,8 +872,8 @@ FF.CONFIG = {
       // Segway-Prinzip (fahrt.js): Gas = nach vorn lehnen (vor [rad] bei Vollgas), erst die Vorlage lässt das Rad
       // anziehen (Drehmoment · Vorlage/voll, mindestens anlauf); Bremse = nach hinten lehnen (zurueck [rad])
       segway: { vor: 0.3, zurueck: 0.22, voll: 0.14, anlauf: 0.15 },
-      // Treten (Version 69): Gas ANTIPPEN = ein Pedaltritt. schlag = Zuwachs der Trittfrequenz je Tipp, abfall = Verlust je Sekunde
-      // (voll bei ≈ abfall/schlag = 4 Tipps/s), halten = Kriechtempo, wenn man das Gas nur festhält
+      // Treten (Version 69): Gas ANTIPPEN = ein Pedaltritt. schlag = Zuwachs der Trittfrequenz je Tipp, abfall = Verlust je Sekunde,
+      // anteilig zur Trittfrequenz (voll bei ≈ abfall/schlag = 4 Tipps/s), halten = Kriechtempo, wenn man das Gas nur festhält
       tritt: { schlag: 0.3, abfall: 1.2, halten: 0.14 },
       upgradeNamen: {
         motor:    { name: "Waden",    icon: "🦵", text: "Kräftigere Waden – mehr Kraft in den Pedalen" },

@@ -858,20 +858,27 @@ var FF = globalThis.FF = globalThis.FF || {};
   };
 
   /* Einrad-Treten (Version 69): Das Einrad fährt nur, wenn man das Gas ANTIPPT – jedes Antippen ist ein Pedaltritt.
-     `tritt` (0…1) ist die Trittfrequenz: jeder Tipp erhöht sie um T.schlag, sie fällt von allein mit T.abfall [1/s]
+     `tritt` (0…1) ist die Trittfrequenz: jeder Tipp erhöht sie um T.schlag, sie fällt von allein mit T.abfall · tritt [1/s]
      (Bremse bremst sie zusätzlich). Im Gleichgewicht ist tritt ≈ Tipps/s · schlag / abfall, voll bei etwa 4 Tipps pro Sekunde.
+     Version 71: Der Abfall ist proportional zu tritt (vorher konstant). Vorher blieb bei 3 Tipps/s fast nichts übrig, bei 4 war
+     sofort alles voll; jetzt heißt langsamer tippen wirklich nur langsamer fahren.
+     Gezählt wird jeder Finger (eingabe.gasTipps, spiel.js zeigerRunter): Beim schnellen Tippen mit zwei Daumen überlappen sich
+     die Berührungen, das Gas geht dann nie auf null und eine Flanke gäbe es nicht. Tastatur und Roboter laufen über die Flanke.
      Das Wunschtempo des Rads ist tritt · vmax, das Drehmoment wächst mit tritt. Das Gas einfach nur festzuhalten ergibt
      nur ein Kriechtempo (T.halten). Ohne Puste (Tank leer) wird nicht mehr getreten. */
   Fahrt.prototype.trittSchritt = function (h, eingabe) {
     var T = this.werte.tritt, an = !!eingabe.gas && this.zustand === "fahrt", muede = this.tank <= 0;
     this.trittZeit += h;
-    if (an && !this.trittWar && !muede) {                         // Flanke: Gas frisch gedrückt = ein Tritt
-      this.tritt = Math.min(1, this.tritt + T.schlag);
+    var n = eingabe.gasTipps, finger = n !== undefined && this.tippStand !== undefined ? n - this.tippStand : 0;
+    this.tippStand = n;
+    var tritte = Math.max(an && !this.trittWar ? 1 : 0, finger);  // Flanke und Finger desselben Tipps nicht doppelt zählen
+    if (tritte > 0 && this.zustand === "fahrt" && !muede) {
+      this.tritt = Math.min(1, this.tritt + T.schlag * tritte);
       this.trittZeit = 0;
       this.melde("tritt", { x: this.fz.chassis.x, y: this.fz.chassis.y, tritt: this.tritt });
     }
     this.trittWar = an;
-    this.tritt = Math.max(0, this.tritt - (T.abfall * (this.fz.status.radKontakte > 0 ? 1 : 0.25) + 3 * this.bremse) * h);   // in der Luft schwungvoll: die Frequenz sinkt nur langsam
+    this.tritt = Math.max(0, this.tritt - (T.abfall * Math.max(0.1, this.tritt) * (this.fz.status.radKontakte > 0 ? 1 : 0.25) + 3 * this.bremse) * h);   // in der Luft schwungvoll: die Frequenz sinkt nur langsam
     if (muede || this.zustand !== "fahrt") this.tritt = Math.max(0, this.tritt - 2 * h);
     var halten = muede || this.zustand !== "fahrt" ? 0 : T.halten * this.gas;   // Gas nur festhalten: langsames Kriechen
     this.gasA = Math.max(this.tritt, halten);

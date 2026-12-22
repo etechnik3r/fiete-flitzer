@@ -268,7 +268,7 @@
      ========================================================================= */
   var zeiger = {};                     // pointerId → "gas" | "bremse"
   var tasten = { gas: false, bremse: false };
-  var eingabe = { gas: false, bremse: false };
+  var eingabe = { gas: false, bremse: false, gasTipps: 0 };
 
   function eingabeAktualisieren() {
     var g = tasten.gas, b = tasten.bremse;
@@ -283,6 +283,7 @@
     e.preventDefault();
     FF.Klang.init();
     zeiger[e.pointerId] = pedal || (e.clientX < B / 2 ? "bremse" : "gas");
+    if (zeiger[e.pointerId] === "gas") eingabe.gasTipps = (eingabe.gasTipps || 0) + 1;   // Einrad: jeder Finger zählt (fahrt.js trittSchritt)
     try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
     eingabeAktualisieren();
   }
@@ -3788,7 +3789,17 @@
   /* =========================================================================
      12) EINSTELLUNGEN, ELTERN-DIALOG, MODALS
      ========================================================================= */
-  function oeffneModal(id) { var m = $(id); m.classList.add("offen"); m.setAttribute("aria-hidden", "false"); }
+  /* Fenster, die mitten im Tippen aufgehen (Ziel erreicht, Tank leer): Ihre Knöpfe nehmen erst nach einer Sekunde
+     Tipps an. Sonst drückt der Daumen, der eben noch Gas gab, aus Versehen „Nochmal“ oder „Weiter“ (Version 71). */
+  var SPERRE = { ergebnis: 1, uebergabe: 1, "duell-ergebnis": 1, "online-ergebnis": 1, "online-warten": 1 }, sperrUhr = {};
+  function oeffneModal(id) {
+    var m = $(id), neu = !m.classList.contains("offen");
+    m.classList.add("offen"); m.setAttribute("aria-hidden", "false");
+    if (!SPERRE[id] || !neu) return;
+    m.classList.add("sperre");
+    clearTimeout(sperrUhr[id]);
+    sperrUhr[id] = setTimeout(function () { m.classList.remove("sperre"); }, 1000);
+  }
   function schliesseModal(id) { var m = $(id); m.classList.remove("offen"); m.setAttribute("aria-hidden", "true"); }
 
   function einstellungenAnzeigen() {

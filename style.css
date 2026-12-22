@@ -1012,6 +1012,7 @@ button { font: inherit; color: inherit; }
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 .modal-overlay.offen { display: flex; }
+.modal-overlay.sperre button { pointer-events: none; }   /* erste Sekunde nach dem Aufgehen (spiel.js oeffneModal) */
 .karte {
   width: min(92vw, 420px);
   max-height: 94vh; max-height: 94dvh; overflow-y: auto;

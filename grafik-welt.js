@@ -28,7 +28,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   function himmelCss(welt, kopf) {
     var verlauf = "linear-gradient(" + (kopf ? "to top, " : "") + welt.farben.himmel[0] + ", " + welt.farben.himmel[1] + ")";
     // Vulkaninsel: Glühen am Horizont gleich im CSS-Hintergrund (kostet dann keine Malzeit)
-    if (welt.zelt) return "#14060f";          // Zirkus: die Zeltwand malt zeichneZelt (mit Parallaxe, nicht bildschirmfest)
+    if (welt.zelt) return "linear-gradient(#14060f, #14060f)";   // background-image: eine nackte Farbe wäre ungültig, der Himmel der vorigen Welt bliebe stehen. Zirkus: die Zeltwand malt zeichneZelt (mit Parallaxe, nicht bildschirmfest)
     if (welt.sonne === "glut") return "radial-gradient(ellipse 70% 45% at 60% 62%, rgba(255,120,60,0.4), rgba(255,90,40,0)), " + verlauf;
     return verlauf;
   }
