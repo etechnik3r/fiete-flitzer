@@ -2283,6 +2283,10 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "76", titel: "Online: immer etwas Neues", punkte: [
+      "🌍 Online wird jetzt jedes Mal eine andere Welt ausgelost. Was ihr gerade erst hattet, kommt so schnell nicht wieder",
+      "🎰 Beim Zufallsauto genauso: nie zweimal hintereinander das gleiche",
+      "🚗 Beim Auslosen laufen jetzt die echten Fahrzeuge und Weltbilder durch" ] },
     { version: "75", titel: "Musikwelt und Pharaonenland", punkte: [
       "🎹 Musikwelt: Fahr über die Klaviertasten und du spielst echte Lieder. Bleibst du im Scheinwerfer, gibt es dreimal so viele Münzen",
       "🔊 Dazu Straßen aus tanzenden Equalizer-Säulen und Trampoline als Riesentrommeln",

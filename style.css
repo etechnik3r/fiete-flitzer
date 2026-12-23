@@ -1737,8 +1737,20 @@ button { font: inherit; color: inherit; }
 .online-meine-autos-titel { flex-shrink: 0; align-self: center; font-family: var(--font-display); font-size: 1.05rem; color: #e7f0fe; margin-right: 4px; }
 .online-status { font-family: var(--font-display); font-size: 1.2rem; text-align: center; min-height: 1.5em; }
 .karte .online-status { color: var(--ink); margin: 8px 0 2px; }
-.online-auto-trommel { font-size: 5rem; line-height: 1.2; margin: 6px 0; }
-.online-auto-trommel.rollt { animation: wuerfel-wackeln 0.18s linear infinite; }
+/* Walze (Version 76): Die echten Fahrzeuge bzw. Weltbilder laufen durch und halten auf dem ausgelosten */
+.online-walze {
+  position: relative; overflow: hidden; width: min(100%, 320px); margin: 8px auto; border-radius: 20px;
+  background: linear-gradient(180deg, #dff1ff, #b9dcf6); border: 4px solid #ffffff; box-shadow: var(--sh-card), inset 0 0 0 2px rgba(43, 58, 99, 0.12);
+}
+.online-walze-band { display: flex; will-change: transform; }
+.online-walze-feld { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.online-walze-feld img, .online-walze-feld canvas { display: block; width: 100%; aspect-ratio: 32 / 15; object-fit: cover; }
+.online-walze-feld span { width: 100%; padding: 4px 8px 6px; text-align: center; background: #ffffff; color: var(--ink); font-family: var(--font-display); font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.online-walze.fertig { border-color: var(--cta); animation: walze-da 0.45s ease-out; }
+@keyframes walze-da { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 100% { transform: scale(1); } }
+.online-option-bild { width: 100%; max-width: 120px; height: auto; aspect-ratio: 2 / 1; }
+.online-option-bilder { display: flex; justify-content: center; width: 100%; }
+.online-option-bilder .online-option-bild { max-width: 48%; }
 .online-ergebnis-knoepfe { grid-template-columns: 1fr; }
 @media (orientation: landscape) and (max-height: 500px) {
   .online-seite { gap: 8px; }
@@ -1758,7 +1770,7 @@ button { font: inherit; color: inherit; }
   .online-rennen img { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .online-spieler.wartet .online-warte-icon, .online-auto-trommel.rollt { animation: none; }
+  .online-spieler.wartet .online-warte-icon, .online-walze.fertig { animation: none; }
 }
 .wahl-karte.online-karte { background: linear-gradient(180deg, #e6fff4, #bff0da); }
 .wahl-paar.wahl-online { font-size: clamp(4rem, 9vw, 5.6rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }

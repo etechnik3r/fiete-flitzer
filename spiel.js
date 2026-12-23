@@ -2983,7 +2983,7 @@
      übertragen werden nur die Lage (für den Geist) und das Ergebnis.
      ========================================================================= */
   var online = null;
-  var onlineNeu = { autos: "frei", welt: 0, stufe: 0, endlos: false, zufall: false };
+  var onlineNeu = { autos: "frei", welt: 0, stufe: 0, endlos: false, zufall: true };   // voreingestellt: jedes Rennen eine andere Welt
   var lobbyTimer = null, lobbyLaeuft = false, lobbyKey = "";
   var ONLINE_FEHLER = "📶 Keine Verbindung zum Spiele-Server. Seid ihr im Internet?";
   /* Gegen die Verzögerung (siehe README „Verzögerung“):
@@ -3011,11 +3011,11 @@
   function kopie(o) { return JSON.parse(JSON.stringify(o || {})); }
 
   function streckeText(e) {
-    if (e.zufallStrecke) return "🎲 Zufallsstrecke";
+    if (e.zufallStrecke) return "Zufallsstrecke";
     var w = C.welten[e.welt] || C.welten[0];
     return w.emoji + " " + w.name + " · " + (e.endlos ? "♾️ Wer kommt weiter?" : e.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (e.stufe + 1));
   }
-  function autosText(e) { return e.autos === "gleich" ? "🎲 Zufallsauto" : "🚗 Jeder sein Auto"; }
+  function autosText(e) { return e.autos === "gleich" ? "Zufallsauto" : "Jeder sein Auto"; }
 
   /* ---------- Spieler-Info: was der andere von mir sehen darf ---------- */
   function lackDaten(kindId, fzId) {
@@ -3031,6 +3031,7 @@
       eigen: E ? { geschlecht: E.geschlecht, haare: E.haare, haarfarbe: E.haarfarbe, augen: E.augen, haut: E.haut } : null,
       outfit: P.outfit, felge: P.felge, beifahrer: P.beifahrer,
       fz: P.fahrzeug, upg: upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades), lack: lackDaten(S.aktiv, fzId),
+      zuletzt: onlineZuletzt(),                              // zuletzt gefahrene Welten und Autos: der Gastgeber lost sie nicht aus
       bereit: !!(online && online.bereit), erg: online && online.ich ? online.ich : null
     };
   }
@@ -3199,7 +3200,12 @@
     $("online-autos-wahl").querySelectorAll("[data-autos]").forEach(function (b) {
       b.classList.toggle("aktiv", b.dataset.autos === N.autos);
     });
-    var html = '<button type="button" class="welt-chip' + (N.zufall ? " aktiv" : "") + '" data-zufall="1" style="--welt-farbe:#ffd79a">🎲 Zufallsstrecke</button>';
+    $("online-autos-wahl").querySelectorAll("canvas").forEach(function (c) {          // echte Fahrzeuge statt Symbole
+      var g = c.getContext("2d"), def = FF.fahrzeugDef(c.dataset.fz);
+      g.clearRect(0, 0, c.width, c.height);
+      FF.Grafik.zeichneVorschau(g, c.width, c.height, def, aussehenVon(S.aktiv, def.id), 0, true);
+    });
+    var html = '<button type="button" class="welt-chip' + (N.zufall ? " aktiv" : "") + '" data-zufall="1" style="--welt-farbe:#ffd79a">Zufallsstrecke</button>';
     html += C.welten.map(function (w, wi) {
       var offen = levelOffen(wi, 0);
       return '<button type="button" class="welt-chip' + (!N.zufall && N.welt === wi ? " aktiv" : "") + (offen ? "" : " gesperrt") +
@@ -3217,7 +3223,7 @@
     });
     var lv = "";
     if (N.zufall) {
-      $("online-level").innerHTML = '<p class="online-zufall-info">🎲 Vor jedem Rennen würfelt der Würfel eine neue Strecke – auch Profi-Level, aber nur aus deinen freigeschalteten Welten.</p>';
+      $("online-level").innerHTML = '<p class="online-zufall-info">Vor jedem Rennen wird eine neue Welt ausgelost, auch Welten, die du noch nicht freigespielt hast. Keine Welt kommt gleich nochmal dran.</p>';
       $("online-level").hidden = false;
       return;
     }
@@ -3312,7 +3318,7 @@
     $("online-stand").textContent = "🏆 Du " + st.ich + " : " + st.er + " " + gegnerName();
 
     var gleich = einst.autos === "gleich";
-    var meinAuto = gleich ? "🎲 Auto wird ausgewürfelt" : FF.fahrzeugDef(P.fahrzeug).emoji + " " + FF.fahrzeugDef(P.fahrzeug).name;
+    var meinAuto = gleich ? "Auto wird ausgelost" : FF.fahrzeugDef(P.fahrzeug).name;
     var html = '<div class="online-spieler"><img src="' + kindBild(S.aktiv, 130, 140, "freude") + '" alt="">' +
                "<b>" + kindDef(S.aktiv).name + " (du)</b>" +
                '<span class="online-spieler-auto">' + meinAuto + "</span>" +
@@ -3322,7 +3328,7 @@
       var erFz = FF.fahrzeugDef(fzOk(er.info.fz));
       html += '<div class="online-spieler"><img src="' + fremdBild(er.info, 130, 140, "freude") + '" alt="">' +
               "<b>" + fremdName(er.info) + "</b>" +
-              '<span class="online-spieler-auto">' + (gleich ? "🎲 Auto wird ausgewürfelt" : erFz.emoji + " " + erFz.name) + "</span>" +
+              '<span class="online-spieler-auto">' + (gleich ? "Auto wird ausgelost" : erFz.name) + "</span>" +
               '<span class="online-spieler-bereit' + (er.info.bereit ? " ja" : "") + '">' + (er.info.bereit ? "✅ Bereit!" : "⏳ Noch nicht bereit") + "</span></div>";
     } else if (er && er.info) {
       html += '<div class="online-spieler wartet"><span class="online-warte-icon">📶</span><b>' + fremdName(er.info) + " ist gerade nicht verbunden …</b></div>";
@@ -3406,17 +3412,16 @@
     if (!er || !er.da || !er.info || !er.info.bereit) return;
     var einst = online.raum.einst, gleich = einst.autos === "gleich";
     var zufallS = !!einst.zufallStrecke;
-    var start = { nr: online.nr + 1, um: Math.round(online.v.uhr.jetzt() + (gleich && zufallS ? 10500 : gleich || zufallS ? 6500 : 3800)) };
-    if (zufallS) {                                           // Strecke würfeln: nur Welten und Level, die der Gastgeber hat (auch Profi), nie zweimal dieselbe
-      var alle = [];
-      C.welten.forEach(function (w, wi) { if (levelOffen(wi, 0)) for (var l = 0; l <= PROFI; l++) if (levelOffen(wi, l)) alle.push([wi, l]); });
-      var l0 = online.letzteStrecke, pool = alle.filter(function (p) { return !(l0 && l0[0] === p[0] && l0[1] === p[1]); });
-      if (!pool.length) pool = alle.length ? alle : [[0, 0]];
-      var pick = pool[Math.floor(Math.random() * pool.length)];
-      start.welt = pick[0]; start.stufe = pick[1]; start.endlos = false;
+    var start = { nr: online.nr + 1, um: Math.round(online.v.uhr.jetzt() + (gleich && zufallS ? 12200 : gleich || zufallS ? 8000 : 3800)) };
+    var meine = onlineZuletzt(), seine = er.info.zuletzt || {};                 // was einer von beiden gerade erst hatte, ist gesperrt
+    var gesperrt = { welt: meine.welt.concat(zuletztSauber(seine.welt)), fz: meine.fz.concat(zuletztSauber(seine.fz)) };
+    if (zufallS) {                                           // Strecke auslosen: alle Welten gleich wahrscheinlich, auch noch nicht freigespielte (dort Level 1 oder 2)
+      var welt = auslosen(C.welten, gesperrt.welt), wi = C.welten.indexOf(welt), stufen = [];
+      for (var l = 0; l <= PROFI; l++) if (levelOffen(wi, l) || l < 2) stufen.push(l);
+      start.welt = wi; start.stufe = stufen[Math.floor(Math.random() * stufen.length)]; start.endlos = false;
     }
     if (gleich) {
-      var f = C.fahrzeuge[Math.floor(Math.random() * C.fahrzeuge.length)], upg = {};
+      var f = auslosen(C.fahrzeuge, gesperrt.fz), upg = {};
       Object.keys(C.upgrades).forEach(function (k) { if (C.upgrades[k].stufen > 1) upg[k] = 2; });
       start.fz = f.id; start.upg = upg;
     }
@@ -3431,10 +3436,10 @@
     // Strecke dieses Rennens: bei „Zufallsstrecke“ steht sie im Startpaket, sonst in den Einstellungen des Raums
     var strOk = einst.zufallStrecke && C.welten[start.welt] && start.stufe >= 0 && start.stufe < C.welten[start.welt].level.length;
     online.strecke = strOk ? { welt: start.welt | 0, stufe: start.stufe | 0, endlos: false } : { welt: einst.welt, stufe: einst.stufe, endlos: !!einst.endlos };
-    online.letzteStrecke = [online.strecke.welt, online.strecke.stufe];
     online.bereit = false; online.ich = null; online.er = null; online.wegGemeldet = false;
     online.fz = gleich ? fzOk(start.fz) : P.fahrzeug;
     online.upg = gleich ? upgSauber(start.upg) : upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades);
+    onlineMerken(C.welten[online.strecke.welt].id, online.fz);
     online.phase = "start";
     online.v.setzeInfo(meineInfo());
     online.v.setzeTakt(TAKT_RENNEN);
@@ -3443,53 +3448,101 @@
     else weiter();
   }
 
-  /* „Zufallsstrecke“: Das Glücksrad rollt durch die Welten, dann steht die Strecke fest. Danach (falls auch
-     „Zufallsauto“ an ist) rollt das Auto – erst Strecke, dann Auto. */
-  function streckeWuerfeln(str, fertig, danachAuto) {
-    var el = $("online-auto-trommel"), i = 0, t0 = performance.now(), w = C.welten[str.welt] || C.welten[0];
-    $("online-auto-text").textContent = "Der Würfel sucht eine Strecke für euch beide aus …";
-    el.classList.add("rollt");
-    oeffneModal("online-auto-wuerfeln");
-    FF.Klang.sprich("Welche Strecke wird es?");
-    var tick = setInterval(function () {
-      if (!online) { clearInterval(tick); schliesseModal("online-auto-wuerfeln"); return; }
-      el.textContent = C.welten[(i++ * 7 + 3) % C.welten.length].emoji;
-      FF.Klang.spiele("zaehlen");
-      if (performance.now() - t0 > 1800) {
-        clearInterval(tick);
-        el.classList.remove("rollt");
-        el.textContent = w.emoji;
-        var lvText = str.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (str.stufe + 1);
-        $("online-auto-text").innerHTML = "Ihr fahrt: <b>" + w.name + "</b> · " + lvText + "! 🎉";
-        FF.Klang.spiele("stern", 1);
-        FF.Klang.sprich("Ihr fahrt " + w.name + ", " + lvText + "!");
-        setTimeout(function () { if (!online) { schliesseModal("online-auto-wuerfeln"); return; } if (!danachAuto) schliesseModal("online-auto-wuerfeln"); fertig(); }, 1500);
-      }
-    }, 90);
+  /* Zuletzt gefahrene Welten und Autos der Online-Rennen (Version 76). Steht auf dem Gerät, gilt also auch für den
+     nächsten Raum; der Gast schickt seine Liste mit. Was darin steht, wird nicht ausgelost. */
+  var ZULETZT_SCHLUESSEL = "fiete-online-zuletzt", ZULETZT_ANZAHL = 5;
+  function onlineZuletzt() {
+    var d = null;
+    try { d = JSON.parse(window.localStorage.getItem(ZULETZT_SCHLUESSEL) || "null"); } catch (e) { /* kein Speicher */ }
+    d = d || onlineZuletzt.notfalls || {};
+    return { welt: zuletztSauber(d.welt), fz: zuletztSauber(d.fz) };
+  }
+  function zuletztSauber(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return typeof x === "string"; }).slice(0, ZULETZT_ANZAHL); }
+  function onlineMerken(weltId, fzId) {
+    var d = onlineZuletzt();
+    d.welt = [weltId].concat(d.welt.filter(function (x) { return x !== weltId; })).slice(0, ZULETZT_ANZAHL);
+    d.fz = [fzId].concat(d.fz.filter(function (x) { return x !== fzId; })).slice(0, ZULETZT_ANZAHL);
+    onlineZuletzt.notfalls = d;
+    try { window.localStorage.setItem(ZULETZT_SCHLUESSEL, JSON.stringify(d)); } catch (e) { /* privat-Modus */ }
+  }
+  /* Eines aus der Liste (Objekte mit id) auslosen, jedes gleich wahrscheinlich, aber keins aus „gesperrt“ */
+  function auslosen(liste, gesperrt) {
+    var pool = liste.filter(function (x) { return gesperrt.indexOf(x.id) < 0; });
+    if (!pool.length) pool = liste;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  /* „Gleiches Auto“: Die Autos rollen wie ein Glücksrad, dann steht das Zufallsauto fest */
+  /* „Zufallsstrecke“: Die Walze läuft durch die Welten, dann steht die Strecke fest. Danach (falls auch
+     „Zufallsauto“ an ist) laufen die Autos – erst Strecke, dann Auto. */
+  function streckeWuerfeln(str, fertig, danachAuto) {
+    var w = C.welten[str.welt] || C.welten[0], lvText = str.stufe === PROFI ? "🔥 Profi-Level" : "Level " + (str.stufe + 1);
+    walzeStarten({ titel: "Welche Strecke?", frage: "Welche Strecke wird es?", liste: C.welten, ziel: w, offenLassen: danachAuto,
+      bild: function (x) {
+        var el = document.createElement("img");
+        el.src = "bilder/welten/" + x.id + ".jpg"; el.alt = ""; el.decoding = "async";
+        return el;
+      },
+      ergebnis: "Ihr fahrt: <b>" + w.name + "</b> · " + lvText + "!", ansage: "Ihr fahrt " + w.name + ", " + lvText.replace("🔥 ", "") + "!" }, fertig);
+  }
+
+  /* „Gleiches Auto“: Die echten Fahrzeuge laufen durch, dann steht das Zufallsauto fest */
   function autoWuerfeln(fzId, fertig) {
-    var el = $("online-auto-trommel"), def = FF.fahrzeugDef(fzId), i = 0, t0 = performance.now();
-    $("online-auto-text").textContent = "Der Würfel sucht ein Auto für euch beide aus …";
-    el.classList.add("rollt");
+    var def = FF.fahrzeugDef(fzId);
+    walzeStarten({ titel: "Welches Auto?", frage: "Welches Auto wird es?", liste: C.fahrzeuge, ziel: def,
+      bild: function (x) {
+        var c = document.createElement("canvas");
+        c.width = 480; c.height = 225;
+        FF.Grafik.zeichneVorschau(c.getContext("2d"), 480, 225, x, aussehenVon(S.aktiv, x.id), 0, true);
+        return c;
+      },
+      ergebnis: "Ihr fahrt beide: <b>" + def.name + "</b>!", ansage: "Ihr fahrt beide " + def.name + "!" }, fertig);
+  }
+
+  /* Die Walze: Bilder laufen von rechts nach links durch ein Fenster, werden langsamer und halten genau auf dem Ziel.
+     Welches Ziel, steht schon fest (Startpaket), die Walze zeigt es nur. */
+  var WALZE_LAUF = 2600, WALZE_ZEIGEN = 1400;
+  function walzeStarten(o, fertig) {
+    var band = $("online-walze-band"), kasten = $("online-walze"), text = $("online-auto-text");
+    var ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var mische = o.liste.filter(function (x) { return x !== o.ziel; });
+    for (var i = mische.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = mische[i]; mische[i] = mische[j]; mische[j] = t; }
+    var folge = mische.slice(0, 16), halt = folge.length;
+    folge.push(o.ziel); folge = folge.concat(mische.slice(16, 18));                 // nach dem Ziel noch zwei, damit rechts nichts leer ist
+    if (ruhig) { folge = [o.ziel]; halt = 0; }
+    $("online-walze-titel").textContent = o.titel;
+    text.textContent = "Gleich wisst ihr es …";
+    kasten.classList.remove("fertig");
+    band.innerHTML = "";
+    folge.forEach(function (x) {
+      var f = document.createElement("div"), n = document.createElement("span");
+      f.className = "online-walze-feld"; n.textContent = x.name;
+      f.appendChild(o.bild(x)); f.appendChild(n); band.appendChild(f);
+    });
+    function stelle(p) { band.style.transform = "translateX(" + (-100 * p) + "%)"; }
+    stelle(0);
     oeffneModal("online-auto-wuerfeln");
-    FF.Klang.sprich("Welches Auto wird es?");
-    var tick = setInterval(function () {
-      if (!online) { clearInterval(tick); schliesseModal("online-auto-wuerfeln"); return; }
-      var f = C.fahrzeuge[(i++ * 7 + 3) % C.fahrzeuge.length];
-      el.textContent = f.emoji;
-      FF.Klang.spiele("zaehlen");
-      if (performance.now() - t0 > 1800) {
-        clearInterval(tick);
-        el.classList.remove("rollt");
-        el.textContent = def.emoji;
-        $("online-auto-text").innerHTML = "Ihr fahrt beide: <b>" + def.name + "</b>! 🎉";
-        FF.Klang.spiele("stern", 1);
-        FF.Klang.sprich("Ihr fahrt beide " + def.name + "!");
-        setTimeout(function () { schliesseModal("online-auto-wuerfeln"); if (online) fertig(); }, 1500);
-      }
-    }, 90);
+    FF.Klang.sprich(o.frage);
+    var t0 = performance.now(), letztes = 0, aus = false;
+    function bild() {
+      if (aus) return;
+      var u = Math.min(1, (performance.now() - t0) / WALZE_LAUF), p = halt * (1 - Math.pow(1 - u, 3));
+      stelle(p);
+      if (Math.round(p) !== letztes) { letztes = Math.round(p); FF.Klang.spiele("zaehlen"); }
+      if (u < 1) window.requestAnimationFrame(bild);
+    }
+    window.requestAnimationFrame(bild);
+    setTimeout(function () {                                 // Ende über die Uhr, nicht über die Bilder: läuft auch, wenn das Handy kurz stockt
+      aus = true; stelle(halt);
+      if (!online) { schliesseModal("online-auto-wuerfeln"); return; }
+      kasten.classList.add("fertig");
+      text.innerHTML = o.ergebnis;
+      FF.Klang.spiele("stern", 1);
+      FF.Klang.sprich(o.ansage);
+      setTimeout(function () {
+        if (!online || !o.offenLassen) schliesseModal("online-auto-wuerfeln");
+        if (online) fertig();
+      }, WALZE_ZEIGEN);
+    }, WALZE_LAUF);
   }
 
   function onlineFahrtLos() {

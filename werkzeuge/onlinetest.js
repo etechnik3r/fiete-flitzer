@@ -61,7 +61,7 @@ async function seite(browser, kind, opt) {
   console.log("Rennen aufmachen und beitreten");
   await A.click("#knopf-online-neu"); await A.waitForTimeout(200);
   await A.click('[data-autos="gleich"]');
-  if (ZUFALL) await A.click('#online-welten [data-zufall]');      // --zufall: Zufallsstrecke + Zufallsauto, bei jedem Start neu
+  await A.click(ZUFALL ? '#online-welten [data-zufall]' : '#online-welten [data-welt="0"]');      // --zufall: Zufallsstrecke + Zufallsauto, bei jedem Start neu
   await foto(A, "02-neues-rennen");
   await A.click("#knopf-online-aufmachen");
   pruef(await warte(A, function () { return !document.getElementById("online-raum").hidden; }, 4000), "A ist im Rennraum");
@@ -79,7 +79,7 @@ async function seite(browser, kind, opt) {
   pruef(await warte(B, function () { return document.getElementById("online-auto-wuerfeln").classList.contains("offen"); }, 4000), "B: Auto-Würfel läuft");
   await A.waitForTimeout(2000);
   await foto(B, "06-auto-wuerfel");
-  pruef(await warte(A, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt; }, 8000), "A fährt");
+  pruef(await warte(A, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt; }, ZUFALL ? 16000 : 11000), "A fährt");
   pruef(await warte(B, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt; }, 8000), "B fährt");
   var fzA = await A.evaluate(function () { return FF.spiel.fahrt.def.id; }), fzB = await B.evaluate(function () { return FF.spiel.fahrt.def.id; });
   pruef(fzA === fzB, "beide fahren dasselbe Zufallsauto (" + fzA + ")");
@@ -117,7 +117,7 @@ async function seite(browser, kind, opt) {
     await A.waitForTimeout(600);
     pruef(await A.evaluate(function () { return document.getElementById("online-raum-strecke").textContent.indexOf("Zufallsstrecke") >= 0; }), "Raum zeigt „Zufallsstrecke“");
     await A.click("#knopf-online-bereit"); await B.click("#knopf-online-bereit");
-    pruef(await warte(A, function () { return document.getElementById("online-auto-text").textContent.indexOf("Strecke") >= 0 && document.getElementById("online-auto-wuerfeln").classList.contains("offen"); }, 5000), "A: Strecken-Würfel läuft zuerst");
+    pruef(await warte(A, function () { return document.getElementById("online-walze-titel").textContent.indexOf("Strecke") >= 0 && document.getElementById("online-auto-wuerfeln").classList.contains("offen"); }, 5000), "A: Strecken-Würfel läuft zuerst");
     await foto(A, "11-strecken-wuerfel");
     pruef(await warte(A, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt && FF.spiel.fahrt.zeit < 1; }, 16000), "A fährt Rennen 2");
     pruef(await warte(B, function () { return FF.spiel.modus === "fahrt" && FF.spiel.fahrt && FF.spiel.fahrt.zeit < 1; }, 16000), "B fährt Rennen 2");

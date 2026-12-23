@@ -622,8 +622,8 @@ Internet, ohne Codes eintippen:
      aus der eigenen Garage und kann es im Rennraum noch wechseln) oder
      **🎲 Gleiches Auto** (der Würfel sucht ein Zufallsauto aus, beide fahren
      es mit gleichem Tuning – ganz fair, die Garage zählt nicht).
-   - **Strecke**: eine freigespielte Welt und ein Level, ♾️ „Wer kommt
-     weiter?“ oder **🎲 Überraschung**.
+   - **Strecke**: **Zufallsstrecke** (voreingestellt), eine freigespielte Welt
+     und ein Level oder ♾️ „Wer kommt weiter?“.
 3. Das andere Kind sieht das Rennen unter **🏁 Offene Rennen** (mit Bild,
    Name, Strecke und Auto-Art) und tippt **Mitfahren ▶**.
 4. Im **Rennraum** stehen beide nebeneinander. Beide drücken **✋ Bereit**.
@@ -633,6 +633,12 @@ Internet, ohne Codes eintippen:
    (keine Zusammenstöße). Wer zuerst fertig ist, wartet kurz auf den anderen.
 6. **Siegerehrung** wie oben, Bonus-Münzen für den Sieger. **🔄 Nochmal**
    startet die nächste Runde im selben Raum, **🚪 Raus** geht zurück zur Lobby.
+
+**Auslosung** (Version 76, `auslosen`, `onlineZuletzt`): Alle Welten sind gleich
+wahrscheinlich, auch noch nicht freigespielte (dort Level 1 oder 2). Die letzten
+5 Welten und 5 Autos beider Geräte sind gesperrt. Die Liste steht im
+`localStorage` und gilt deshalb auch im nächsten Raum. Die Walze
+(`walzeStarten`) zeigt die echten Fahrzeuge bzw. `bilder/welten/*.jpg`.
 
 Technik: `mehrspieler-api.php` ist ein kleiner Vermittler (PHP, Dateien in
 `mehrspieler-daten/`, per `.htaccess` gesperrt). Er rechnet keine Physik,
