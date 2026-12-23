@@ -213,7 +213,7 @@
   var spruchBis = 0;               // bis dahin läuft ein wichtiger gesprochener Hinweis (nicht überreden)
   var pedaleLuft = false;          // Pedale zeigen gerade die Luft-Pfeile
   var auspuffTakt = 0, staubTakt = 0, dampfPhase = 0, dampfStand = 0;
-  var pogoTippDieseFahrt = false, pedaleTakt = false;   // Pogo: Erinnerungs-Tipp schon gezeigt / Gas-Pedal zeigt gerade „jetzt tippen“
+  var pogoTippDieseFahrt = false, pedaleTakt = false, pedaleLangsam = false;   // Pogo: Erinnerungs-Tipp schon gezeigt / Gas-Pedal zeigt gerade „jetzt tippen“
   var luftTippDieseFahrt = false;            // "Gas hebt die Nase" wurde in dieser Fahrt schon geprüft
 
   function groesseAnpassen() {
@@ -359,10 +359,11 @@
     var beiBecken = false, BK = fahrt.gelaende.becken;
     for (var bi = 0; bi < BK.length; bi++) if (ch.x > BK[bi].xl - 10 && ch.x < BK[bi].xr + 2) { beiBecken = true; break; }
     var gejagt = fahrt.jagd && !fahrt.jagd.frei;             // Pharaonenland: weiter weg, damit man die Steinkugel hinter sich sieht
-    jagdAnker += ((gejagt ? 0.12 : 0) - jagdAnker) * (sofort ? 1 : Math.min(1, dt * 2));
+    jagdAnker += ((gejagt ? (quer ? 0.12 : 0.28) : 0) - jagdAnker) * (sofort ? 1 : Math.min(1, dt * 2));
     kamera.ankerX += jagdAnker;
-    roehrenZoom += ((gejagt ? 0.7 : fahrt.klavier ? 0.88 : fahrt.roehre ? 0.78 : beiBecken ? 0.72 : 1) - roehrenZoom) * (sofort ? 1 : Math.min(1, dt * 1.5));
+    roehrenZoom += ((gejagt ? (quer ? 0.7 : 0.62) : fahrt.klavier ? 0.88 : fahrt.roehre ? 0.78 : beiBecken ? 0.72 : 1) - roehrenZoom) * (sofort ? 1 : Math.min(1, dt * 1.5));
     kamera.s *= roehrenZoom;
+    if (gejagt) zielX = ch.x + klemme(ch.vx * Kc.vorausschau, -3, quer ? 3 : 0);
     if (fahrt.zugHinten) {                       // Dampf-Lok: etwas weiter weg und weniger voraus, damit der ganze Zug ins Bild passt
       kamera.s *= quer ? 0.94 : 0.84;
       zielX = ch.x + klemme(ch.vx * Kc.vorausschau, -3, 3) - 1.0;
@@ -939,6 +940,13 @@
 
   /* Musikwelt: Bass und Hi-Hat im Takt der Equalizer-Säulen. Pharaonenland: Die Kugel grollt, je näher desto lauter */
   var taktSchlag = -1, grollBis = 0;
+  var lichtWeg = 0, lichtSpruch = 0;
+  function lichtSagen(an) {                                  // Klavierstraße: wer das Licht verloren hat, bekommt es gesagt (Kinder lesen noch nicht)
+    if (!an || fahrt.imLicht) { lichtWeg = zeit; return; }
+    if (zeit - lichtWeg < 0.8 || zeit < lichtSpruch || zeit < spruchBis) return;
+    lichtSpruch = zeit + 5;
+    FF.Klang.sprich(fahrt.lichtVor < 0 ? "Langsamer!" : "Schneller!");
+  }
   function weltKlang() {
     if (fahrt.imTanz && fahrt.zustand === "fahrt") {
       var ts = Math.floor(fahrt.zeit * 4 * fahrt.welt.equalizer.takt);
@@ -1243,11 +1251,12 @@
           if (e.dauer >= 2) schwebeText(ch.x, ch.y + 1.8, "🌊 " + e.dauer.toFixed(1).replace(".", ",") + " s gesurft", "#bff1ff");
           break;
         case "klavier":                  // Musikwelt: Klavierstraße beginnt
-          schwebeText(e.x + 3, e.y + 3.4, "🎵 " + e.lied, "#ffe27a", true);
+          meldung("🎵 " + e.lied);
           if (ersteMale("tipp-klavier", 3)) { tipp("🎹 Bleib im Scheinwerfer: Ist er hinter dir, Gas weg. Ist er vor dir, Gas geben!", 5200, "Bleib im Scheinwerfer!"); spruchBis = zeit + 3; }
           break;
         case "taste":                    // eine Note gespielt
-          FF.Klang.spiele("note", e.note + (e.licht ? 200 : 0));
+          var notenZeit = e.laenge * fahrt.welt.klavier.meter / Math.max(3, ch.vx);          // so lange [s] rollt man über die Taste
+          FF.Klang.spiele("note", e.note + (e.licht && e.laenge >= 1 ? 200 : 0) + (notenZeit > 1.1 ? 2000 : notenZeit > 0.7 ? 1000 : 0));
           var fn = FF.Musik.TON_FARBE[e.note % 12];
           partikel.neu({ art: "note", x: e.x + 0.6, y: e.y + 0.6, vx: ch.vx * 0.5 + (Math.random() - 0.5) * 2, vy: 3 + Math.random() * 1.5, t: 0, dauer: 1.1, r0: e.licht ? 0.6 : 0.42, farbe: fn, reibung: 0.8, w: 0, dreh: (Math.random() - 0.5) * 2 });
           if (e.licht) funkeln(e.x + 0.5, e.y + 0.3, fn, 3);
@@ -1255,8 +1264,8 @@
           break;
         case "klavierEnde":
           FF.Klang.spiele("applaus", e.stufe);
-          bonusText((e.stufe === 2 ? "👏 Bravo! +" : e.stufe === 1 ? "🎶 Schön gespielt! +" : "🎵 +") + e.bonus, "#ffe27a");
-          if (e.stufe === 2) { meldung("Bravo! 👏"); konfettiWelt(ch.x, ch.y + 1, 16); setzeAusdruck("freude", 2.5); if (zeit > spruchBis) { FF.Klang.sprich("Bravo!"); spruchBis = zeit + 2; } }
+          if (e.stufe < 2) bonusText((e.stufe === 1 ? "🎶 Schön gespielt! +" : "🎵 +") + e.bonus, "#ffe27a");
+          if (e.stufe === 2) { meldung("Bravo! +" + e.bonus + " 👏"); konfettiWelt(ch.x, ch.y + 1, 16); setzeAusdruck("freude", 2.5); if (zeit > spruchBis) { FF.Klang.sprich("Bravo!"); spruchBis = zeit + 2; } }
           break;
         case "equalizer":                // Musikwelt: Equalizer-Straße beginnt
           schwebeText(e.x + 2, e.y + 3, "Wumm! Wumm! 🔊", "#5dffa8", true);
@@ -1277,8 +1286,7 @@
           break;
         case "entkommen":
           FF.Klang.spiele("stern");
-          bonusText("🏺 Schatz gerettet! +" + e.bonus, "#ffd23f");
-          meldung("Entkommen! 🎉");
+          meldung("🏺 Entkommen! +" + e.bonus);
           konfettiWelt(ch.x, ch.y + 1, 16);
           setzeAusdruck("freude", 2.5);
           plopp($("hud-muenzen"));
@@ -1833,10 +1841,13 @@
     var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
     var trit = !!fahrt.werte.tritt;                                                    // Einrad: Trittfrequenz-Anzeige (fünf Punkte)
     var feder = !!fahrt.werte.aufzieh;                                                 // Aufzieh-Flitzer: Spannung der Feder (fünf Punkte)
-    var spiel75 = fahrt.zustand !== "fahrt" ? null : fahrt.klavier && fahrt.licht && !(pk || trit || feder) ? "licht" : fahrt.jagd && fahrt.jagd.gelandet && !fahrt.jagd.frei && !(pk || trit || feder) ? "jagd" : null;   // Musikwelt: Scheinwerfer, Pharaonenland: Kugel (Pogo, Einrad und Aufzieh-Flitzer behalten ihre eigene Anzeige)
+    var spiel75 = fahrt.zustand !== "fahrt" ? null : fahrt.klavier && fahrt.licht && !(pk || trit || feder) ? "licht" : fahrt.jagd && fahrt.jagd.t > 1.8 && !fahrt.jagd.frei && !(pk || trit || feder) ? "jagd" : null;   // Musikwelt: Scheinwerfer, Pharaonenland: Kugel (Pogo, Einrad und Aufzieh-Flitzer behalten ihre eigene Anzeige)
     var see = !!spiel75 || fahrt.imMeer && fahrt.zustand === "fahrt";                                // Surf-Bucht: Auf dem Wasser zeigt dieselbe Leiste, was zu tun ist
     if (thh.hidden === (!!pk || trit || feder || see)) thh.hidden = !(pk || trit || feder || see);
+    thh.classList.toggle("oben", !!spiel75);                 // Musikwelt/Pharaonenland: oben, damit Tasten und Pedale frei bleiben
+    lichtSagen(spiel75 === "licht");
     if (spiel75) {
+      $("hochkant-hinweis").hidden = true;
       var li = spiel75 === "licht", vorL = fahrt.lichtVor, kn = li ? (fahrt.imLicht ? 5 : Math.max(0, 5 - Math.round(Math.abs(vorL) / 2.5))) : Math.ceil(fahrt.jagd.naehe * 5);
       var kText = li ? (fahrt.imLicht ? "Im Licht! ×3 ✨" : vorL < 0 ? "Zu schnell – Gas weg!" : "Schneller – ins Licht!") : fahrt.jagd.naehe > 0.7 ? "GAS! Sie ist gleich da!" : "Weg hier!  Schatz: " + fahrt.jagd.schatz;
       if (erzwingen || hudCache.takt !== "k" + kn + kText) {
@@ -2281,7 +2292,7 @@
     $("pedale").hidden = name !== "fahrt";
     $("extras").hidden = name !== "fahrt";
     if (name !== "fahrt") { countdown = null; $("ampel").hidden = true; }
-    pedaleLuft = false; pedaleTakt = false; $("pedale").classList.remove("luft", "takt");
+    pedaleLuft = false; pedaleTakt = false; pedaleLangsam = false; $("pedale").classList.remove("luft", "takt", "langsam");
     if (name !== "fahrt") {
       $("meldung").hidden = true; tippsLeeren(); $("hochkant-hinweis").hidden = true;
       FF.Klang.motorStopp();
@@ -4599,6 +4610,11 @@
         var pogoFz = !!fahrt.werte.pogo, aufziehFz = !!fahrt.werte.aufzieh;
         var luftPedale = inLuft && fahrt.luftZeit > 0.3 && !pogoFz && !aufziehFz;      // der Pogo-Stab richtet sich selbst aus: keine Dreh-Pfeile
         var taktPedal = (pogoFz && st.radKontakte > 0 && fahrt.pogoKette < 3 || fahrt.werte.tritt && fahrt.tritt < 0.2 || aufziehFz && fahrt.spann <= 0.02) && !fahrt.imMeer && fahrt.zustand === "fahrt" && S.einstellungen.tipps;   // „jetzt tippen“ beim Aufsetzen
+        // Musikwelt und Pharaonenland: 👆 = jetzt Gas, ✋ = Gas weg
+        var normalFz = !pogoFz && !aufziehFz && !fahrt.werte.tritt && fahrt.zustand === "fahrt";
+        if (normalFz && fahrt.licht && !fahrt.imLicht && fahrt.lichtVor > 0 || normalFz && fahrt.jagd && !fahrt.jagd.frei && fahrt.jagd.naehe > 0.45 && !eingabe.gas) taktPedal = true;
+        var zuSchnell = !!(normalFz && fahrt.licht && !fahrt.imLicht && fahrt.lichtVor < 0);
+        if (zuSchnell !== pedaleLangsam) { pedaleLangsam = zuSchnell; $("pedale").classList.toggle("langsam", zuSchnell); }
         if (taktPedal !== pedaleTakt) { pedaleTakt = taktPedal; $("pedale").classList.toggle("takt", taktPedal); }
         if (pogoFz && !pogoTippDieseFahrt && fahrt.zeit > 14 && fahrt.pogoKette === 0 && fahrt.zustand === "fahrt") {
           pogoTippDieseFahrt = true;                     // wer nur Gas hält: einmal je Fahrt erinnern (die ersten 6 Male)
@@ -4613,7 +4629,7 @@
         if (luftPedale && fahrt.luftZeit > 0.5 && !luftTippDieseFahrt) {
           luftTippDieseFahrt = true;                     // je Fahrt einmal prüfen, insgesamt die ersten 3 Male zeigen
           if (S.einstellungen.tipps && ersteMale("tipp-luft", 3)) {
-            tipp("✈️ In der Luft: GAS hebt die Nase ⤴, BREMSE senkt sie ⤵", 4500, "In der Luft: Gas hebt die Nase, Bremse senkt sie!");
+            tipp("✈️ In der Luft: GAS hebt die Nase ⤴, BREMSE senkt sie ⤵", 4500, "In der Luft: Gas hebt die Nase, Bremse senkt sie!");
             spruchBis = zeit + 3;
           }
         }

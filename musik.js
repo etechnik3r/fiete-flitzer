@@ -153,8 +153,9 @@
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(X - 0.6 * s, oben); ctx.lineTo(X + 0.6 * s, oben); ctx.lineTo(X + R * s, Y); ctx.lineTo(X - R * s, Y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "rgba(" + c + ",0.55)"; ctx.beginPath(); ctx.ellipse(X, Y + 0.05 * s, R * s, 0.24 * s, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    // die Note dirigiert über dem Licht
-    var u = 1.15 * s, takt = Math.sin(zeit * Math.PI * 3), Yn = Y - 5.2 * s + Math.abs(takt) * -0.25 * s;
+    // die Note dirigiert über dem Licht; läuft das Licht aus dem Bild, wartet sie am Rand und winkt
+    X = Math.max(1.6 * s, Math.min(K.b - 1.6 * s, X));
+    var u = 1.15 * s, takt = Math.sin(zeit * Math.PI * 3), Yn = Y - 4.4 * s + Math.abs(takt) * -0.25 * s;
     ctx.save(); ctx.translate(X, Yn); ctx.rotate(takt * 0.1);
     ctx.strokeStyle = "#2b1a4a"; ctx.lineCap = "round"; ctx.lineWidth = 0.13 * u;
     ctx.beginPath(); ctx.moveTo(0.42 * u, -0.05 * u); ctx.lineTo(0.42 * u, -1.35 * u); ctx.quadraticCurveTo(0.95 * u, -1.1 * u, 0.85 * u, -0.6 * u); ctx.stroke();   // Hals und Fähnchen

@@ -133,7 +133,7 @@
   /* ---------- Steinkugel ---------- */
   function zeichneKugel(ctx, K, J, gel, zeit) {
     var X = sx(K, J.x), Y = sy(K, J.y), r = J.r * K.s, i;
-    if (X + r * 2 < 0) {                                            // hinter dem linken Bildrand: Warnpfeil
+    if (X + r * 0.5 < 0) {                                          // hinter dem linken Bildrand: Warnpfeil
       if (!J.gelandet || J.frei) return;
       var Yp = Math.max(60, Math.min(K.h - 90, Y)), pu = 1 + 0.12 * Math.sin(zeit * 9), q = Math.max(16, K.h * 0.05) * pu;
       ctx.fillStyle = "rgba(232,68,58,0.92)"; ctx.beginPath(); ctx.moveTo(6, Yp); ctx.lineTo(6 + q, Yp - q * 0.75); ctx.lineTo(6 + q, Yp + q * 0.75); ctx.closePath(); ctx.fill();

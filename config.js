@@ -2137,8 +2137,8 @@ FF.CONFIG = {
         boden: ["#6a3f9e", "#2f1a55"], oberflaeche: "#ff6fb5", kante: "#ffe27a", punkte: "#a36be0"
       },
       klavier: {
-        meter: 2.9,              // so breit [m] ist eine Taste je Schlag der Note
-        tempo: [5, 10], anteil: 0.62,   // Tempo des Scheinwerfers: 62 % vom Höchsttempo des Fahrzeugs, 5 … 10 m/s
+        meter: 4.0,              // so breit [m] ist eine Taste je Schlag der Note
+        tempo: [5, 8], anteil: 0.62,    // Tempo des Scheinwerfers: 62 % vom Höchsttempo des Fahrzeugs, 5 … 8 m/s (8 m/s = 120 Schläge pro Minute)
         traege: 1.6,             // so schnell [s] geht das Licht vom Tempo des Autos auf das Liedtempo
         radius: 5.5,             // so weit [m] neben der Mitte ist man noch im Licht
         warten: 11,              // weiter [m] läuft das Licht nicht weg
@@ -2147,7 +2147,7 @@ FF.CONFIG = {
         schluss: [5, 15, 40],    // am Ende: gespielt, schön (ab 40 % im Licht), Bravo (ab 75 %)
         // Noten als MIDI-Nummer:Schläge (60 = c', 1 Schlag ohne Angabe). Alle Lieder sind gemeinfrei.
         lieder: [
-          { name: "Alle meine Entchen", teile: ["60 62 64 65 67:2 67:2 69 69 69 69 67:3", "69 69 69 69 67:3 65 65 65 65 64:2 64:2 67 67 67 67 60:3"] },
+          { name: "Alle meine Entchen", teile: ["60 62 64 65 67:2 67:2 69 69 69 69 67:3", "69 69 69 69 67:4 65 65 65 65 64:2 64:2 67 67 67 67 60:3"] },
           { name: "Bruder Jakob", teile: ["60 62 64 60 60 62 64 60 64 65 67:2 64 65 67:2", "67:0.5 69:0.5 67:0.5 65:0.5 64 60 67:0.5 69:0.5 67:0.5 65:0.5 64 60 60 55 60:2 60 55 60:2"] },
           { name: "Hänschen klein", teile: ["67 64 64:2 65 62 62:2 60 62 64 65 67 67 67:2", "67 64 64:2 65 62 62:2 60 64 67 67 60:3"] },
           { name: "Ode an die Freude", teile: ["64 64 65 67 67 65 64 62 60 60 62 64 64:1.5 62:0.5 62:2", "64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:0.5 60:2"] }
@@ -2155,7 +2155,7 @@ FF.CONFIG = {
       },
       equalizer: {
         lang: 52,                // so lang [m] ist eine Equalizer-Straße (± 15 %)
-        hoehe: [1.3, 1.5, 1.7, 1.9],   // Hub der Säulen [m] je Level
+        hoehe: [1.1, 1.25, 1.4, 1.5],   // Hub der Säulen [m] je Level
         laenge: 13,              // Abstand der Buckel [m]
         takt: 0.5                // Schläge auf und ab pro Sekunde [Hz]
       },
@@ -2184,9 +2184,11 @@ FF.CONFIG = {
         radius: 2.2,             // Steinkugel [m]
         abstand: 9,              // so weit [m] hinter dem Auto fällt sie herunter
         anteil: 0.68,            // Tempo: 68 % vom Höchsttempo des Fahrzeugs …
-        tempoMin: 4, tempoMax: 13,         // … in diesen Grenzen [m/s]
-        stufe: [0.85, 0.95, 1.03, 1.1],    // je Level schneller
+        tempoMin: 4, tempoMax: 12,         // … in diesen Grenzen [m/s]
+        aufzieh: 0.6,                      // Aufzieh-Flitzer: Kugel langsamer, er muss ja zwischendurch aufgezogen werden
+        stufe: [0.85, 0.95, 1.0, 1.03],   // je Level schneller
         fern: 7, nah: 3, gnade: 0.86,      // Gummiband: ab 7 m Abstand so schnell wie das Auto (die Kugel bleibt im Bild), unter 3 m langsamer
+        schub: { takt: 5, dauer: 1.8, nah: 3.2 },   // alle 5 s rückt sie für 1,8 s bis auf 3,2 m heran (nur Spannung: Mit Gas holt sie einen dabei nicht ein)
         schatz: 6, entkommen: 20,          // Münzen je 10 m und am rettenden Tor
         schubs: 2.5                        // so stark [m/s] schubst sie beim Einholen
       },
@@ -2200,7 +2202,7 @@ FF.CONFIG = {
                   verfolgung: 0.01, pyramide: 0.01, abwechselnd: ["pyramide", "verfolgung"], abwechselndJedes: 2, wildBasis: 0.2,
                   abstandElemente: 16 },
       tankAbstand: 195, muenzAbstand: 22,
-      level: [ { laenge: 820, seed: 4101 }, { laenge: 1080, seed: 4102 }, { laenge: 1340, seed: 4103 }, { laenge: 1600, seed: 4104 } ]
+      level: [ { laenge: 820, seed: 4101 }, { laenge: 1080, seed: 4102 }, { laenge: 1340, seed: 4103 }, { laenge: 1600, seed: 4124 } ]
     }
   ],
 

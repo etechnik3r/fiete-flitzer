@@ -1056,12 +1056,12 @@ var FF = globalThis.FF = globalThis.FF || {};
         ton(520 * Math.pow(1.122, kn * 2), 0, 0.09, "triangle", 0.1, 700 * Math.pow(1.122, kn * 2)); ton(1040 * Math.pow(1.122, kn * 2), 0.05, 0.12, "sine", 0.06);
         if (kn >= 5) ton(1568, 0.1, 0.18, "sine", 0.07);
         break;
-      case "note":                     // Musikwelt: Klaviertaste (wert = MIDI-Nummer; + 200 = im Scheinwerfer, dann mit Begleitung)
-        var voll = wert >= 200, mi = voll ? wert - 200 : wert, fm = 440 * Math.pow(2, (mi - 69) / 12);
-        ton(fm, 0, 0.75, "triangle", 0.2); ton(fm * 2, 0, 0.4, "sine", 0.07); ton(fm * 3, 0, 0.16, "sine", 0.03); rauschen(0, 0.02, 0.03, 3000);
+      case "note":                     // Musikwelt: Klaviertaste (wert = MIDI-Nummer; + 200 = mit Begleitung; + 1000 bzw. 2000 = länger gehalten)
+        var halt = Math.floor(wert / 1000), rest = wert % 1000, voll = rest >= 200, mi = voll ? rest - 200 : rest, nd = [0.75, 1.4, 2.1][halt], fm = 440 * Math.pow(2, (mi - 69) / 12);
+        ton(fm, 0, nd, "triangle", 0.2); ton(fm * 2, 0, nd * 0.55, "sine", 0.07); ton(fm * 3, 0, 0.16, "sine", 0.03); rauschen(0, 0.02, 0.03, 3000);
         if (voll) {                                                    // Akkord dazu: F für F und A, G für D und H, sonst C
           var ak = { 5: [41, 57, 60], 9: [41, 57, 65], 2: [43, 59, 67], 11: [43, 55, 62] }[mi % 12] || [36, 55, 64];
-          ak.forEach(function (m, ai) { ton(440 * Math.pow(2, (m - 69) / 12), 0, ai ? 0.5 : 0.7, "sine", ai ? 0.045 : 0.12); });
+          ak.forEach(function (m, ai) { ton(440 * Math.pow(2, (m - 69) / 12), 0, (ai ? 0.5 : 0.7) * (1 + halt * 0.6), "sine", ai ? 0.045 : 0.12); });
         }
         break;
       case "applaus":                  // Musikwelt: Lied zu Ende, wert = 0 … 2
@@ -1082,7 +1082,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         ton(60, 0, 0.6, "sine", 0.38, 28); rauschen(0, 0.5, 0.26, 420); rauschen(0.08, 0.35, 0.1, 1600);
         break;
       case "kugelRollt":               // tiefes Grollen, wert = Nähe 0 … 1
-        rauschen(0, 0.42, 0.06 + 0.14 * (wert || 0), 170 + 130 * (wert || 0)); ton(42 + 10 * (wert || 0), 0, 0.36, "triangle", 0.06 + 0.08 * (wert || 0), 36);
+        rauschen(0, 0.7, 0.06 + 0.14 * (wert || 0), 170 + 130 * (wert || 0)); ton(42 + 10 * (wert || 0), 0, 0.6, "triangle", 0.06 + 0.08 * (wert || 0), 36);
         break;
       case "kugelBruch":
         ton(80, 0, 0.5, "sine", 0.3, 30); for (var kb = 0; kb < 9; kb++) rauschen(kb * 0.05, 0.12, 0.2 - kb * 0.017, 900 - kb * 60);

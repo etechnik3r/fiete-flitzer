@@ -365,16 +365,18 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   - **Klavierstraße** (`klavier`, `gelaende.baueKlavier`): eine Taste je Note, Breite nach Notenlänge. Jede Taste klingt beim
     ersten Überfahren (Ereignis `taste`, Klang `note`), die Lieder stehen in `welt.klavier.lieder` (gemeinfrei). Der
     **Scheinwerfer** wandert mit dem Lied. Im Licht zählt jede Note dreifach und bekommt eine Begleitung (`fahrt.klavierSchritt`).
-    Die Straße ist flach, sie ändert nichts an der Physik.
+    Bei 4 m je Schlag und
+    8 m/s im Licht sind das 120 Schläge pro Minute. Die Straße ist flach, sie ändert nichts an der Physik.
   - **Equalizer-Straße** (`equalizer`, `gelaende.tanzSchritt`): eine stehende Welle als bewegte Fahrfläche, wie das Meer der
     Surf-Bucht nur von Ort und Fahrtzeit abhängig (`flaechenTempo`), also für Geist und Online-Gegner gleich.
   - **Trommeln** sind Trampoline mit `trampolinStil: "trommel"`.
 - **🏺 Pharaonenland** (Version 75, Welt 41, Seeds 4101–4104): Wüste mit Tempeln, das Bild steht in `aegypten.js`.
   - **Verfolgungsjagd** (`verfolgung`, `fahrt.jagdSchritt`): Hinter dem Tempeltor fällt eine Steinkugel herunter und rollt dem
     Auto nach. Sie passt ihr Tempo an Fahrzeug und Abstand an (`welt.jagd`: `anteil`, `fern`, `nah`, `gnade`), darum bleibt sie im
-    Bild. Je 10 m wächst der Schatz, am grünen Tor gibt es ihn ganz. Wer eingeholt wird, bekommt die Hälfte, die Kugel
+    Bild. Alle 5 s rückt sie für 1,8 s dicht heran (`schub`), dann fällt sie zurück. Je 10 m wächst der Schatz, am grünen Tor gibt es ihn ganz. Wer eingeholt wird, bekommt die Hälfte, die Kugel
     zerfällt zu Sand. Sie berührt das Auto nie, man kann durch sie also nicht verlieren.
   - **Pyramiden** (`pyramide`) kann man überfahren, oben liegt immer ein Diamant.
+  - Robotertest (ohne Upgrades, Normal, 27 Fahrzeuge × 4 Level): Musikwelt 106 von 108, Pharaonenland 107 von 108.
 - **⚗️ Chemiewelt** (Version 50): ein riesiges Chemielabor mit Fliesenboden (bunte
   Kleckse), Laborregalen und Glaskolben als Kulisse (`labor`, `kolben`), Deko:
   **Erlenmeyerkolben** (`@kolben`, bunte Flüssigkeit, Korken oder Dampf) und

@@ -513,7 +513,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if ((typ === "portal" && xs + 120 > this.ziel || typ === "ladebalken" && xs + 70 > this.ziel || typ === "raketenstart" && xs + 110 > this.ziel) && !this.endlos) typ = "buckel";
     if (typ === "brandung" && !this.endlos && xs + this.welt.brandung.lang + 60 > this.ziel) typ = "schanze";   // Meer nie über das Ziel hinaus
     // Musikwelt und Pharaonenland: nichts davon ragt über das Ziel hinaus
-    if (!this.endlos && (typ === "klavier" && xs + 100 > this.ziel || typ === "equalizer" && xs + 95 > this.ziel)) typ = "schanze";
+    if (!this.endlos && (typ === "klavier" && xs + 125 > this.ziel || typ === "equalizer" && xs + 95 > this.ziel)) typ = "schanze";
     if (!this.endlos && typ === "verfolgung" && xs + 205 > this.ziel) typ = "pyramide";
     if (!this.endlos && typ === "pyramide" && xs + 95 > this.ziel) typ = "schanze";
     if (p.scheuneAbstand && xs - this.scheuneEnde >= p.scheuneAbstand * 0.72 && (this.endlos || (xs + 60 < this.ziel && this.scheunen.length < p.scheunenAnzahl))) typ = "scheune";
@@ -1345,7 +1345,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   Gelaende.prototype.baueKlavier = function (el, xs) {
     var KW = this.welt.klavier, LL = KW.lieder;
     var nr = this.klavierNr = (this.klavierNr || 0) + 1;                       // Endlos: alle Lieder reihum
-    var lied = LL[(this.endlos ? Math.floor((nr - 1) / 2) : this.stufe) % LL.length], teil = (nr - 1) % lied.teile.length;
+    var lied = LL[(this.endlos ? Math.floor((nr - 1) / 2) : this.stufe + Math.floor((nr - 1) / 2)) % LL.length], teil = (nr - 1) % lied.teile.length;
     el.flach = true;
     el.La = 10;
     var x = xs + el.La, T = [];
@@ -2368,6 +2368,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       var typ = teile[0].charAt(0) === "@" ? teile[0].slice(1) : null;
       var spiegeln = r() < 0.5, nass = this.wasserBei(xd) > this.hoeheBei(xd) - 0.05;
       if (welt.wolken && (!this.wolkeBei(xd) || !this.wolkeBei(xd + 1) || !this.wolkeBei(xd - 1))) { this.naechsteDeko += 2 + r() * 3; continue; }   // nicht über der Lücke
+      if (this.tanz.length && this.tanz.some(function (T) { return xd > T.x0 - 1.5 && xd < T.x1 + 1.5; })) { this.naechsteDeko += 3 + r() * 7; continue; }   // Musikwelt: nichts auf den tanzenden Säulen
       if (this.brandung.length && this.meerBei(xd) > 0) {              // Meer: Bojen, Boote und Bälle schwimmen auf den Wellen (grafik.js)
         var sd = welt.brandung.deko[Math.floor(h1 * 977) % welt.brandung.deko.length].split(":");
         if (this.meerBei(xd) > 0.6) this.deko.push({ x: xd, y: this.hoeheBei(xd), emoji: sd[0].charAt(0) === "@" ? null : sd[0], typ: sd[0].charAt(0) === "@" ? sd[0].slice(1) : null,

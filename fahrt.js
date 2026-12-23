@@ -1596,7 +1596,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       for (i = 0; i < L.length; i++) if (!L[i].benutzt && C.x > L[i].x0 && C.x < L[i].x0 + 20) {
         L[i].benutzt = true;
         var xk = C.x - JW.abstand - (this.zugHinten || 0);
-        this.jagd = { ort: L[i], x: xk, r: JW.radius, y: gel.hoeheBei(xk) + JW.radius + 9, vy: 0, v: 0, w: 0, t: 0, schatz: 0, meter: 0, naehe: 0, frei: false };
+        this.jagd = { ort: L[i], x: xk, r: JW.radius, y: gel.hoeheBei(xk) + JW.radius + 9, vy: 0, v: Math.max(0, C.vx) * 0.8, w: 0, t: 0, schatz: 0, meter: 0, naehe: 0, frei: false };
         this.melde("jagd", { x: C.x, y: C.y });
         break;
       }
@@ -1606,14 +1606,15 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Kugel: erst fallen, dann rollen
     var boden = gel.hoeheBei(J.x) + J.r;
     if (!J.gelandet) {
-      J.vy -= 1.6 * 9.81 * h; J.y += J.vy * h;
+      J.vy -= 1.6 * 9.81 * h; J.y += J.vy * h; J.x += J.v * h;             // fällt schräg mit, sonst landet sie bei schnellen Autos außerhalb des Bildes
       if (J.y <= boden) { J.y = boden; J.gelandet = true; this.melde("kugelLandet", { x: J.x, y: J.y - J.r }); }
       else return;
     }
     var heck = 1.2 + (this.zugHinten || 0), lueckeK = C.x - heck - (J.x + J.r);
-    var vFair = Math.min(JW.tempoMax, Math.max(JW.tempoMin, JW.anteil * this.werte.motor.vmax)) * JW.stufe[this.stufe];
+    var vFair = Math.min(JW.tempoMax, Math.max(JW.tempoMin, JW.anteil * this.werte.motor.vmax)) * JW.stufe[this.stufe] * (this.werte.aufzieh ? JW.aufzieh : 1);
+    var fern = (J.t % JW.schub.takt) > JW.schub.takt - JW.schub.dauer ? JW.schub.nah : JW.fern;
     var soll = J.frei ? Math.max(J.v, vFair)
-             : lueckeK > JW.fern ? Math.max(vFair, C.vx + (lueckeK - JW.fern) * 1.2)          // abgehängt: bleibt im Bild
+             : lueckeK > fern ? Math.max(vFair, C.vx + (lueckeK - fern) * 1.2)          // abgehängt: bleibt im Bild
              : lueckeK < JW.nah ? vFair * JW.gnade : vFair;                                    // direkt dahinter: es bleibt eine Chance
     J.v += (soll - J.v) * Math.min(1, h * (soll > J.v ? 3 : 1.8));
     J.x += J.v * h; J.w -= J.v * h / J.r;
@@ -1993,6 +1994,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       return;
     }
     if (u < 1) {                                   // sanft absetzen
+      if (this.gelaende.tanz.length) this.gelaende.tanzSchritt(this.zeit, hf.x);
       if (hf.yBoden === undefined || this.gelaende.meerBei(hf.x) > 0 || this.gelaende.tanzBei(hf.x, 0)) {      // Surf-Bucht: das Wasser hebt und senkt sich weiter
         FF.Physik.setzeAufBoden(fz, this.gelaende, hf.x, hf.a1);
         hf.yBoden = fz.chassis.y;
@@ -2002,6 +2004,9 @@ var FF = globalThis.FF = globalThis.FF || {};
       return;
     }
     FF.Physik.setzeAufBoden(fz, this.gelaende, hf.x, hf.a1);
+    this.gelaende.klaviere.forEach(function (S) {                      // Tasten, über die der Ballon getragen hat, klingen nicht alle auf einmal nach
+      while (S.i < S.tasten.length && hf.x >= S.tasten[S.i].x0) S.i++;
+    });
     this.hilfe = null;
     this.zustand = "fahrt";
     if (this.werte.kufen) this.schneeLegen(hf.x - 1.4, hf.x + 1.4);    // Schlitten: der Ballon setzt ihn auf ein Schneefeld
