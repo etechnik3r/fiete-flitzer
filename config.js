@@ -191,7 +191,7 @@ FF.CONFIG = {
       upgrades: ["motor", "reifen", "federung", "tank", "kreisel", "spoiler", "bremse", "leichtbau", "allrad"]
     },
     {
-      id: "traktor", name: "Trecker", emoji: "🚜", preis: 2000, preisBasis: 150,
+      id: "traktor", name: "Trecker", emoji: "🚜", preis: 4000, preisBasis: 150,
       text: "Riesige Hinterräder und Bärenkraft! Aber Vorsicht: Mit zu viel Gas am Berg hebt er vorne ab.",
       masse: 520, groesse: { laenge: 3.2, hoehe: 1.8 },
       raeder: [
@@ -219,7 +219,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.32, weg: 0.28, frequenz: 2.2, daempfung: 0.4 },
       motor: { drehmoment: 300, vmax: 17 }, bremse: 420, grip: 1.0,
-      tankSekunden: 19.5, luftsteuerung: 6.5, cwA: 0.35, abtrieb: 0,
+      balance: 0.3,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 22, luftsteuerung: 6.5, cwA: 0.35, abtrieb: 0,
       huelle: [[-0.78, -0.16], [0.70, -0.16], [0.86, 0.36], [0.30, 0.30], [-0.82, 0.30]],
       dach: [],
       kopf: { x: -0.08, y: 0.98, r: 0.30 },
@@ -258,7 +259,7 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.30, weg: 0.24, frequenz: 1.6, daempfung: 0.5 },
       motor: { drehmoment: 3300, vmax: 17 }, bremse: 4200, grip: 1.0,
-      tankSekunden: 17, luftsteuerung: 2.5, cwA: 1.6, abtrieb: 0,
+      tankSekunden: 21, luftsteuerung: 2.5, cwA: 1.6, abtrieb: 0,
       huelle: [[-2.70, -0.35], [2.70, -0.35], [2.78, 0.60], [2.55, 1.55], [-2.70, 1.55]],
       dach: [[-2.60, 1.60], [0.00, 1.60], [2.45, 1.60]],
       kopf: { x: 2.05, y: 0.86, r: 0.28 },
@@ -277,7 +278,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.55, weg: 0.50, frequenz: 1.4, daempfung: 0.45 },
       motor: { drehmoment: 2700, vmax: 19 }, bremse: 3200, grip: 1.1,
-      tankSekunden: 20.5, luftsteuerung: 5.0, cwA: 1.1, abtrieb: 0,
+      balance: 0.4,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 25, luftsteuerung: 5.0, cwA: 1.1, abtrieb: 0,
       huelle: [[-1.80, 0.05], [1.85, 0.05], [1.92, 0.55], [0.90, 0.70], [0.55, 1.25], [-0.50, 1.25], [-0.70, 0.70], [-1.80, 0.62]],
       dach: [[-0.45, 1.30], [0.50, 1.30]],
       kopf: { x: 0.05, y: 0.96, r: 0.28 },
@@ -316,7 +318,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.40, weg: 0.38, frequenz: 1.5, daempfung: 0.55 },
       motor: { drehmoment: 1300, vmax: 18 }, bremse: 1500, grip: 1.15,
-      tankSekunden: 12, luftsteuerung: 7.5, cwA: 0.6, abtrieb: 0,
+      balance: 0.5,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 17, luftsteuerung: 7.5, cwA: 0.6, abtrieb: 0,
       leerlauf: 0, rekuperation: 0.3, akku: true,
       huelle: [[-1.75, -0.20], [1.75, -0.20], [1.82, 0.25], [-1.75, 0.25]],
       dach: [[-0.05, 1.16]],
@@ -332,12 +335,12 @@ FF.CONFIG = {
       text: "Elektro-Skateboard: Du stehst drauf! Flink und wendig – aber wackelig.",
       masse: 75, groesse: { laenge: 1.2, hoehe: 1.6 },
       raeder: [
-        { x: -0.52, y: -0.40, r: 0.21, masse: 2.5, antrieb: true },
-        { x:  0.52, y: -0.40, r: 0.21, masse: 2.5, antrieb: false }
+        { x: -0.52, y: -0.40, r: 0.30, masse: 2.5, antrieb: true },
+        { x:  0.52, y: -0.40, r: 0.30, masse: 2.5, antrieb: false }
       ],
       federung: { ruhe: 0.12, weg: 0.1, frequenz: 2.2, daempfung: 0.7 },
-      motor: { drehmoment: 55, vmax: 15.5, eck: 0.5 }, bremse: 140, grip: 1.1,
-      tankSekunden: 25, luftsteuerung: 7.0, cwA: 0.5, abtrieb: 0,
+      motor: { drehmoment: 79, vmax: 15.5, eck: 0.5 }, bremse: 140, grip: 1.1,
+      tankSekunden: 31, luftsteuerung: 7.0, cwA: 0.5, abtrieb: 0,
       balance: 1.0,                     // das Kind balanciert am Boden selbst (wie der Stabilisator bei „Leicht“)
       leerlauf: 0, rekuperation: 0.4, akku: true,
       huelle: [[-0.68, -0.40], [0.68, -0.40], [0.74, -0.30], [-0.74, -0.30]],
@@ -361,7 +364,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.32, weg: 0.24, frequenz: 1.8, daempfung: 0.5 },
       motor: { drehmoment: 1150, vmax: 20 }, bremse: 1300, grip: 1.0,
-      tankSekunden: 17, luftsteuerung: 5.0, cwA: 0.5, abtrieb: 0,
+      balance: 0.5,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 25, luftsteuerung: 5.0, cwA: 0.5, abtrieb: 0,
       auftrieb: { max: 0.5, vRef: 22, hoehe: 3.2, boden: 0.75 }, schub: 3.5,
       huelle: [[-1.9, 0.05], [1.5, -0.12], [1.8, 0.15], [1.5, 0.42], [-1.4, 0.38], [-1.95, 0.85]],
       dach: [[-0.25, 0.98]],
@@ -541,8 +545,8 @@ FF.CONFIG = {
         { x:  0.54, y: -0.42, r: 0.17, masse: 2, antrieb: false }
       ],
       federung: { ruhe: 0.09, weg: 0.08, frequenz: 2.5, daempfung: 0.7 },
-      motor: { drehmoment: 46, vmax: 10, eck: 0.8 }, bremse: 170, grip: 1.1,
-      tankSekunden: 30, luftsteuerung: 8.5, cwA: 0.45, abtrieb: 0,
+      motor: { drehmoment: 57, vmax: 10, eck: 0.8 }, bremse: 170, grip: 1.1,
+      tankSekunden: 40, luftsteuerung: 8.5, cwA: 0.45, abtrieb: 0,
       balance: 1.0, leerlauf: 0, rekuperation: 0.3, akku: true,
       huelle: [[-0.66, -0.42], [0.66, -0.42], [0.68, -0.32], [-0.66, -0.32]],
       dach: [[0.0, 0.62], [-0.05, 0.3]],
@@ -574,7 +578,7 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.07, weg: 0.07, frequenz: 3.2, daempfung: 0.75 },
       motor: { drehmoment: 1, vmax: 15 }, bremse: 0, grip: 1,
-      tankSekunden: 32, leerlauf: 0.08, luftsteuerung: 3.4, bruchExtra: 5, cwA: 0.5, abtrieb: 0,
+      tankSekunden: 38, leerlauf: 0.08, luftsteuerung: 3.4, bruchExtra: 5, cwA: 0.5, abtrieb: 0,
       schneeTank: true,          // Anzeige ❄️, Schnee-Kanister statt Benzin
       kufen: { muSchnee: 0.025, muKratz: 0.6, bremsMu: 0.5 },
       propeller: { schub: 5.0, anlauf: 0.5, vmax: 11, rueck: 0.35 },
@@ -630,8 +634,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.16, weg: 0.2, frequenz: 1.9, daempfung: 0.42 },
       motor: { drehmoment: 1, vmax: 12 }, bremse: 0, grip: 1,
-      tankSekunden: 26, leerlauf: 0.08, luftsteuerung: 2.9, bruchExtra: 8, cwA: 0.95, abtrieb: 0, freilauf: true,
-      windMax: 2.2,              // Wind wirkt bis 2,2-mal so stark wie auf den Flitzer (sonst höchstens 1,5)
+      tankSekunden: 30, leerlauf: 0.08, luftsteuerung: 2.9, bruchExtra: 8, cwA: 0.95, abtrieb: 0, freilauf: true,
+      windMax: 1.5,              // Wind wirkt bis 1,5-mal so stark wie auf den Flitzer (Version 77; vorher 2,2 – damit blieb er im Herbststurm stehen)
       zauberTank: true,          // Anzeige ✨ Zauberstaub, Zaubertrank-Fläschchen statt Benzin
       schweben: { mu: 0.07, bremsMu: 0.4, flattern: 1.0, stoff: 0.012 },
       zauber: { schub: 4.6, anlauf: 0.45, vmax: 11.5, rueck: 0.4 },
@@ -673,7 +677,7 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.24, weg: 0.22, frequenz: 2.1, daempfung: 0.5 },
       motor: { drehmoment: 1, vmax: 14 }, bremse: 0, grip: 1,
-      tankSekunden: 24, leerlauf: 0.05, luftsteuerung: 3.8, bruchExtra: 6, cwA: 0.8, abtrieb: 0, freilauf: true,
+      tankSekunden: 29, leerlauf: 0.05, luftsteuerung: 3.8, bruchExtra: 6, cwA: 0.8, abtrieb: 0, freilauf: true,
       windMax: 1.8,
       schweben: { mu: 0.08, bremsMu: 0.45, flattern: 0, stoff: 0.015 },
       luftkissen: { schub: 5.0, anlauf: 0.35, vmax: 14, rueck: 0.45, anheben: 0.55, absinken: 3.5, absenkung: 0.19, muAbgesetzt: 0.5,
@@ -709,7 +713,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.25, weg: 0.14, frequenz: 2.2, daempfung: 0.4 },
       motor: { drehmoment: 260, vmax: 12 }, bremse: 1600, grip: 0.9,
-      tankSekunden: 21, luftsteuerung: 4.4, cwA: 0.85, abtrieb: 0,
+      balance: 0.4,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 23, luftsteuerung: 4.4, cwA: 0.85, abtrieb: 0,
       // Version 52 abgeschwächt (war wie eine Rakete): Schub 10 → 7 m/s², Schluss bei 12 statt 16 m/s;
       // in der Luft nur noch luft·Schub, und der Schub bleibt auch voll aufgerüstet unter g
       feuer: { schub: 7, eck: 0.6, vmax: 12, anlauf: 0.12, luft: 0.35,
@@ -768,7 +773,8 @@ FF.CONFIG = {
       ],
       federung: { ruhe: 0.04, weg: 0.05, frequenz: 7, daempfung: 0.7 },
       motor: { drehmoment: 440, vmax: 12, eck: 0.35 }, bremse: 1400, grip: 1.25,
-      tankSekunden: 22, luftsteuerung: 4.0, cwA: 0.6, abtrieb: 0,
+      balance: 0.4,   // Version 77: mehr Tank und ein bisschen Balance (kippt am Boden seltener um)
+      tankSekunden: 28, luftsteuerung: 4.0, cwA: 0.6, abtrieb: 0,
       upgradeNamen: {
         reifen:   { name: "Kettenglieder", icon: "⛓️", text: "Griffigere Kettenglieder" },
         federung: { name: "Kabinenfeder",  icon: "🌀", text: "Bessere Kabinenfeder – sanfter landen" }
@@ -791,7 +797,7 @@ FF.CONFIG = {
          ein (Rollwiderstand höchstens rollMax). Pfützen und Matsch bremsen nur zu 10 %
          (matschFest). Dafür gemütlich (45 km/h) und in der Luft träge. Hinten angehängt:
          Spielstand-Code. */
-      id: "raupe", name: "Pistenraupe", emoji: "🎿", preis: 2500, preisBasis: 150,
+      id: "raupe", name: "Pistenraupe", emoji: "🎿", preis: 5000, preisBasis: 150,
       text: "Mit Kettenantrieb! Schnee, Eis, Sand und Matsch bremsen sie kaum – dafür ist sie gemütlich unterwegs und in der Luft eher träge.",
       masse: 470, groesse: { laenge: 3.3, hoehe: 1.5 },
       raeder: [
@@ -868,15 +874,15 @@ FF.CONFIG = {
       masse: 62, groesse: { laenge: 0.8, hoehe: 1.6 },
       raeder: [ { x: 0, y: -0.78, r: 0.5, masse: 5, antrieb: true } ],
       federung: { ruhe: 0.1, weg: 0.09, frequenz: 3.0, daempfung: 0.6 },
-      motor: { drehmoment: 230, vmax: 8.5, eck: 0.8 }, bremse: 200, grip: 1.2,
-      tankSekunden: 36, luftsteuerung: 6.0, cwA: 0.45, abtrieb: 0,
+      motor: { drehmoment: 290, vmax: 9.5, eck: 0.8 }, bremse: 200, grip: 1.2,
+      tankSekunden: 50, luftsteuerung: 6.0, cwA: 0.45, abtrieb: 0,
       balance: 0.9, leerlauf: 0, freilauf: true, puste: { erholung: 0.45 },
       // Segway-Prinzip (fahrt.js): Gas = nach vorn lehnen (vor [rad] bei Vollgas), erst die Vorlage lässt das Rad
       // anziehen (Drehmoment · Vorlage/voll, mindestens anlauf); Bremse = nach hinten lehnen (zurueck [rad])
       segway: { vor: 0.3, zurueck: 0.22, voll: 0.14, anlauf: 0.15 },
       // Treten (Version 69): Gas ANTIPPEN = ein Pedaltritt. schlag = Zuwachs der Trittfrequenz je Tipp, abfall = Verlust je Sekunde,
-      // anteilig zur Trittfrequenz (voll bei ≈ abfall/schlag = 4 Tipps/s), halten = Kriechtempo, wenn man das Gas nur festhält
-      tritt: { schlag: 0.3, abfall: 1.2, halten: 0.14 },
+      // anteilig zur Trittfrequenz (voll bei ≈ abfall/schlag = 3 Tipps/s), halten = Kriechtempo, wenn man das Gas nur festhält
+      tritt: { schlag: 0.4, abfall: 1.2, halten: 0.14 },
       upgradeNamen: {
         motor:    { name: "Waden",    icon: "🦵", text: "Kräftigere Waden – mehr Kraft in den Pedalen" },
         reifen:   { name: "Profil",   icon: "🛞", text: "Mehr Profil – hält besser am Hang" },
@@ -913,7 +919,7 @@ FF.CONFIG = {
       tankSekunden: 38, luftsteuerung: 2.2, cwA: 1.4, abtrieb: 0, matschFest: 0.4,
       akku: true, leerlauf: 0.05, balance: 1.6,       // balance: die Beine halten den Körper ruhig (sonst Wheelie beim Anfahren)
       lauf: { schritt: 4.4, standanteil: 0.55, standPhase: 0.08,   // Version 64: kürzere, roboterhafte Schritte; 55 % der Zeit steht ein Fuß, dazwischen beide am Boden
-               huefte: [0, -0.7], oberschenkel: 1.25, unterschenkel: 1.25, hub: 0.5, hopMax: 1.2, zug: 16,
+               huefte: [0, -0.7], oberschenkel: 1.25, unterschenkel: 1.25, hub: 0.5, loopBeine: 0.5, loopMagnet: 10, loopTempo: 7, hopMax: 1.2, zug: 16,
               /* Version 61: Bremse = Füße in den Boden rammen und rutschen (rutsch m/s²), Anfahren rutscht durch (unter
                  anlaufTempo m/s greifen die Füße nur zu anlaufGrip), Gas + Bremse = Sprung (sprungV hoch, sprungVor nach vorn) */
               rutsch: 7.5, durchdreh: 1.8, anlaufGrip: 0.4, anlaufTempo: 4.5,
@@ -990,6 +996,10 @@ FF.CONFIG = {
     allrad:   { name: "Allrad",   icon: "4×4", stufen: 1, text: "Alle Räder treiben an",       faktor: 1, preisMal: 9 }
   },
   /* Wirkung pro Upgrade-Stufe */
+  /* Teure Fahrzeuge kommen schon getunt aus dem Laden (Version 77): ab diesem Preis sind Motor und Tank
+     gleich auf der genannten Stufe. Sonst wäre ein ausgebauter Flitzer besser als jedes neue Auto. */
+  startUpgrades: [ { ab: 20000, stufe: 2 }, { ab: 10000, stufe: 1 } ],
+
   upgradeWirkung: {
     motorDrehmoment: 0.15,     // +15 % Drehmoment je Stufe
     motorTempo: 0.07,          // +7 % Höchstgeschwindigkeit je Stufe
@@ -1338,7 +1348,7 @@ FF.CONFIG = {
       gelaende: { amp: 12.0, welle: 34, holperAmp: 0.25, holperWelle: 6, trend: 0.03,
                   maxAuf: 35, maxAb: 46, schanzen: 1.0, buckel: 0.6, steil: 1.0, taeler: 1.2, berg: 1.6, sprung: 1.2, wellen: 1.6, klippe: 0.8, rampe: 1.0, kuppe: 1.4, stufe: 1.0, wildBasis: 0.5,
                   abstandElemente: 24 },
-      tankAbstand: 350, muenzAbstand: 21,
+      tankAbstand: 280, muenzAbstand: 21,
       level: [ { laenge: 760, seed: 1001 }, { laenge: 980, seed: 1002 }, { laenge: 1200, seed: 1003 }, { laenge: 1420, seed: 1004 } ]
     },
     {
@@ -1661,7 +1671,7 @@ FF.CONFIG = {
                   maxAuf: 33, maxAb: 46, schanzen: 1.6, buckel: 0.6, steil: 1.3, taeler: 0.8, berg: 1.5, sprung: 1.8, wellen: 0.6, klippe: 2.0, rampe: 1.0, kuppe: 1.2, stufe: 1.0,
                   luecke: 0.9, wildBasis: 0.6,
                   abstandElemente: 24 },
-      tankAbstand: 320, muenzAbstand: 21,
+      tankAbstand: 260, muenzAbstand: 21,
       level: [ { laenge: 900, seed: 2401 }, { laenge: 1180, seed: 2402 }, { laenge: 1440, seed: 2403 }, { laenge: 1700, seed: 2404 } ]
     },
     {
@@ -2283,6 +2293,13 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "77", titel: "Alle Fahrzeuge neu abgestimmt", punkte: [
+      "🚀 Mondmobil, Flieger, Monster-Max, Kettenwagen, Moped, Bus und Feuerkutsche haben mehr im Tank, und die meisten kippen seltener um",
+      "🎁 Teure Fahrzeuge ab 10.000 Münzen kommen schon getunt aus dem Laden. Hast du eins davon, ist es jetzt auch getunt",
+      "🤖 Der Lauf-Mech hat jetzt Magnetfüße: Damit läuft er durch jeden Looping",
+      "🛹 E-Skateboard mit größeren Rädern, E-Scooter mit mehr Kraft, das Einrad ist flotter",
+      "🤸 Der Pogo-Stab verzeiht, wenn du nicht ganz genau im Takt tippst",
+      "⛽ Im Gebirge und im Achterbahn-Park stehen die Kanister dichter" ] },
     { version: "76", titel: "Online: immer etwas Neues", punkte: [
       "🌍 Online wird jetzt jedes Mal eine andere Welt ausgelost. Was ihr gerade erst hattet, kommt so schnell nicht wieder",
       "🎰 Beim Zufallsauto genauso: nie zweimal hintereinander das gleiche",

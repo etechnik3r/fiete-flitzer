@@ -32,6 +32,20 @@ var FF = globalThis.FF = globalThis.FF || {};
      ------------------------------------------------------------------------- */
   function neuesFahrzeug(f) { return { gekauft: f.preis === 0, upgrades: {}, farbe: f.farbe, muster: "keins" }; }
 
+  /* Teure Fahrzeuge kommen getunt aus dem Laden (config.startUpgrades). Gilt auch für früher gekaufte;
+     eigene höhere Stufen bleiben. Aufgerufen beim Kaufen und beim Laden. */
+  function startUpgrades(f, fs) {
+    if (!fs || !fs.gekauft) return fs;
+    if (!fs.upgrades || typeof fs.upgrades !== "object") fs.upgrades = {};
+    var st = startStufe(f);
+    ["motor", "tank"].forEach(function (u) { if (st && f.upgrades.indexOf(u) >= 0) fs.upgrades[u] = Math.max(fs.upgrades[u] || 0, st); });
+    return fs;
+  }
+  function startStufe(f) {
+    var S = C.startUpgrades.filter(function (s) { return f.preis >= s.ab; })[0];
+    return S ? S.stufe : 0;
+  }
+
   function neuesProfil() {
     var p = {
       muenzen: C.startMuenzen,
@@ -102,7 +116,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         if (typeof d[k] === "object") Object.keys(d[k]).forEach(function (kk) { ziel[k][kk] = d[k][kk]; });
       } else ziel[k] = d[k];
     });
-    C.fahrzeuge.forEach(function (f) { if (!ziel.fahrzeuge[f.id]) ziel.fahrzeuge[f.id] = neuesFahrzeug(f); });
+    C.fahrzeuge.forEach(function (f) { ziel.fahrzeuge[f.id] = startUpgrades(f, ziel.fahrzeuge[f.id] || neuesFahrzeug(f)); });
     var frisch = neuesProfil();
     ["farben", "muster", "outfits", "freigeschaltet", "spuren", "felgen", "beifahrerListe"].forEach(function (k) { if (!Array.isArray(ziel[k])) ziel[k] = frisch[k]; });
     if (ziel.felgen.indexOf("standard") < 0) ziel.felgen.unshift("standard");
@@ -364,7 +378,7 @@ var FF = globalThis.FF = globalThis.FF || {};
             if (version >= 6 && fa && fa.id === "eigene") fs.eigeneFarbe = zahlHex(r.feld(24));
             if (version >= 6 && fa && fa.id === "verlauf") fs.verlauf = { a: zahlHex(r.feld(24)), b: zahlHex(r.feld(24)), r: r.bit() ? "ou" : "vh" };
           } else if (f && f.preis === 0) fs.gekauft = true;
-          if (f) p.fahrzeuge[f.id] = fs;
+          if (f) p.fahrzeuge[f.id] = startUpgrades(f, fs);
         }
         p.farben = r.maske(nFarben, C.farben); p.muster = r.maske(nMuster, C.muster);
         p.outfits = r.maske(nOutfits, C.outfits);
@@ -422,7 +436,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   }
 
   FF.Spielstand = {
-    neuesFahrzeug: neuesFahrzeug, neuesProfil: neuesProfil, neuerSpielstand: neuerSpielstand,
+    neuesFahrzeug: neuesFahrzeug, startUpgrades: startUpgrades, startStufe: startStufe, neuesProfil: neuesProfil, neuerSpielstand: neuerSpielstand,
     uebernimmProfil: uebernimmProfil, weltIndex: weltIndex, lade: lade, alsText: alsText,
     codeErzeugen: codeErzeugen, codeLesen: codeLesen, EIGEN_WAHL: EIGEN_WAHL, neuesEigen: neuesEigen
   };

@@ -3802,8 +3802,10 @@
     var def = C.fahrzeuge[garageIndex], fs = P.fahrzeuge[def.id], name = kindDef(S.aktiv).name;
     $("fz-name").textContent = def.emoji + " " + def.name;
     $("fz-nummer").textContent = "▦ Alle Autos · " + (garageIndex + 1) + " / " + C.fahrzeuge.length;
-    $("fz-text").textContent = def.text;
-    $("fz-werte").innerHTML = werteBalken(def, fs.upgrades).map(function (b) {
+    // Noch nicht gekauft: gleich die Stufen zeigen, mit denen es aus dem Laden kommt (config.startUpgrades)
+    var upg = fs.gekauft ? fs.upgrades : FF.Spielstand.startUpgrades(def, { gekauft: true, upgrades: {} }).upgrades;
+    $("fz-text").textContent = def.text + (!fs.gekauft && FF.Spielstand.startStufe(def) ? " Kommt schon getunt aus dem Laden!" : "");
+    $("fz-werte").innerHTML = werteBalken(def, upg).map(function (b) {
       return '<span class="fz-wert-name">' + b[0] + '</span><span class="fz-wert-balken"><span style="width:' +
              Math.round(klemme(b[1], 0.05, 1) * 100) + '%"></span></span>';
     }).join("");
@@ -3821,7 +3823,7 @@
     // Tuning
     var ul = $("upgrade-liste"), html = "";
     def.upgrades.forEach(function (key) {
-      var U = C.upgrades[key], stufe = fs.upgrades[key] || 0, voll = stufe >= U.stufen;
+      var U = C.upgrades[key], stufe = upg[key] || 0, voll = stufe >= U.stufen;
       if (key === "tank" && def.akku) U = { name: "Akku", icon: "🔋", text: "Größerer Akku – weiter fahren", stufen: U.stufen };
       if (key === "tank" && def.puste) U = { name: "Puste", icon: "💨", text: "Mehr Puste – weiter laufen", stufen: U.stufen };
       if (key === "motor" && def.propeller) U = { name: "Propeller", icon: "🌀", text: "Größerer Propeller – schiebt kräftiger", stufen: U.stufen };
@@ -4012,7 +4014,7 @@
       popover(def.emoji + " " + kindDef(S.aktiv).name + " fährt jetzt mit dem " + def.name + "!", 1800);
       return;
     }
-    kaufe(def.preis, function () { fs.gekauft = true; P.fahrzeug = def.id; stickerNachtragen(); }, $("fz-aktion"));
+    kaufe(def.preis, function () { fs.gekauft = true; FF.Spielstand.startUpgrades(def, fs); P.fahrzeug = def.id; stickerNachtragen(); }, $("fz-aktion"));
   });
 
   /* =========================================================================

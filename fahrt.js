@@ -65,7 +65,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     (w.glieder || []).forEach(function (g) {                               // Kettenwagen: Federung-Upgrade wirkt auf die Kabinenfeder
       if (g.feder) { g.feder.daempfung += U.federDaempfung * fe; g.feder.weg *= 1 + U.federWeg * fe; }
     });
-    if (w.wanne) w.wanne.schub *= 1 + 0.6 * U.motorDrehmoment * m;          // Badewanne: Motor-Upgrade = kräftigerer Strahl
+    if (w.wanne) {                                                          // Badewanne: Motor-Upgrade = kräftigerer, schnellerer Strahl
+      w.wanne.schub *= 1 + 0.6 * U.motorDrehmoment * m;
+      w.wanne.vmax *= 1 + U.motorTempo * m;
+    }
     if (w.zauber) {                                                         // Teppich: Zauberkraft, Stoffqualität
       w.zauber.schub *= 1 + 0.6 * U.motorDrehmoment * m;
       w.zauber.vmax *= 1 + U.motorTempo * m;
@@ -618,7 +621,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (w.zauber) this.teppichSchritt(h);
     if (w.luftkissen) this.luftkissenSchritt(h);
     if (w.pogo) this.pogoSchritt(h);
-    if (w.lauf) { this.mechRutschSprung(h); this.mechHaftung(h); }
+    if (w.lauf) { this.mechBeine(h); this.mechRutschSprung(h); this.mechHaftung(h); }
     if (this.gelaende.dyn.length) { var self = this; this.gelaende.dynSchritt(h, fz, function (t, d) { self.melde(t, d); }); }
     var vVor = Math.hypot(fz.chassis.vx, fz.chassis.vy);
     FF.Physik.schritt(fz, this.gelaende, this.welt, h);
@@ -911,12 +914,12 @@ var FF = globalThis.FF = globalThis.FF || {};
         if (losgelassen) M -= C.w * J * UK.kreiselRuhe * w.kreisel;
         else if (steuer * C.w < 0) M *= 1 + UK.kreisel * w.kreisel;          // Gegensteuern wirkt stärker
       }
-    } else if ((w.stabilisator || w.balance) && st.radKontakte > 0) {
+    } else if ((w.stabilisator || w.balance) && st.radKontakte > 0 && (!this.imLooping || w.segway)) {   // im Looping nicht: sonst hielte die Balance das Fahrzeug waagerecht (Mech: siehe mechHaftung)
       // Stabilisator (Leicht) bzw. Gleichgewichtssinn (Skateboard: das Kind balanciert)
       var d = normWinkel(C.a - Math.atan(this.gelaende.steigungBei(C.x)) + (w.lauf ? 0.1 * this.gas - 0.16 * (fz.mech ? fz.mech.rutsch : 0) : 0));   // Mech: beim Laufen leicht nach vorn gebeugt, beim Rutschen zurückgelehnt
       // Beim Skateboard lehnt sich das Kind kräftig vor: früher und stärker (bis 28 rad/s²),
       // so bleibt das Brett bergauf auch mit Gas meist unten – nur steil muss man kurz lupfen
-      var balanciert = w.balance && !w.stabilisator;
+      var balanciert = !!w.balance;      // auch bei „Leicht“ (bis Version 76 war die Hilfe dort schwächer als bei „Normal“)
       var frei = balanciert ? 0.1 : 0.4, stab = Math.max(w.stabilisator || 0, w.balance || 0), grenze = balanciert ? 28 : 12;
       if (Math.abs(d) > frei) {
         var M2 = (-(d - Math.sign(d) * frei) * 20 - C.w * (balanciert ? 7 : 3)) * J * stab;
@@ -974,12 +977,13 @@ var FF = globalThis.FF = globalThis.FF || {};
   Fahrt.prototype.pogoSchritt = function (h) {
     var W = this.werte.pogo, KC = W.kette, fz = this.fz, C = fz.chassis, st = fz.status, boden = st.radKontakte > 0, w = this.werte;
     if (boden) this.pogoStand = (this.pogoStand || 0) + h; else if (this.pogoWarBoden) this.pogoStand = this.pogoStand || 0;
+    if (this.gas > 0.3) this.pogoGasZuletzt = this.zeit;           // ein Tipp gilt noch 0,2 s nach (Version 77): kleine Ungenauigkeit verzeihen
     if (this.gas < 0.3) { this.pogoLuftLos = true; this.pogoGasSeit = 0; } else this.pogoGasSeit = (this.pogoGasSeit || 0) + h;   // wie lange das Gas schon gedrückt ist
     // Schubs: wenn die Feder nach der Landung durchgefedert hat (pogoStand ≥ 0,28 s) oder beim Abheben, höchstens einmal je Hüpfer
     var abgehoben = this.pogoWarBoden && !boden;
     if (this.zustand === "fahrt" && !this.pogoGeschubst && (abgehoben || (boden && this.pogoStand >= 0.28))) {
       this.pogoGeschubst = true;
-      var muede = this.tank <= 0, gas = muede ? 0 : this.gas, br = this.bremse;
+      var muede = this.tank <= 0, gas = muede ? 0 : this.zeit - this.pogoGasZuletzt < 0.2 ? 1 : this.gas, br = this.bremse;
       // Takt-Kette: Gas nach dem Loslassen wieder drücken = Treffer
       var vorher = this.pogoKette, treffer = gas > 0.3 && (this.pogoLuftLos || this.pogoGasSeit < 0.4);   // frisch gedrückt (bei kurzen Prellern reicht das) oder zwischendurch losgelassen
       if (muede || br > 0.3) this.pogoKette = 0;
@@ -1072,9 +1076,36 @@ var FF = globalThis.FF = globalThis.FF || {};
      benutzen: Am Boden wird die Aufwärtsgeschwindigkeit auf das begrenzt, was der Hang verlangt (+ lauf.hopMax),
      und in den ersten 0,45 s nach dem Verlust des Kontakts drücken die Beine ihn mit zusätzlicher Beschleunigung
      (lauf.zug m/s²) nach unten – echte Sprünge (große Schanzen, hohes Tempo) bleiben möglich. */
+  /* Vor und im Looping geht der Mech in die Knie (lauf.loopBeine, Version 77): Mit langen Beinen kippt er in der Röhre um. */
+  Fahrt.prototype.mechBeine = function (h) {
+    var Ls = this.gelaende.loopings, x = this.fz.chassis.x, tief = !!this.imLooping;
+    if (!Ls.length) return;
+    for (var i = 0; i < Ls.length && !tief; i++) tief = !Ls[i].fertig && x > Ls[i].xc - 9 && x < Ls[i].xc + 1.5;
+    var mal = tief ? this.werte.lauf.loopBeine : 1;
+    this.fz.raeder.forEach(function (R) {
+      if (R.L0lang === undefined) R.L0lang = R.L0;
+      R.L0 += Math.max(-2.5 * h, Math.min(2.5 * h, R.L0lang * mal - R.L0));
+    });
+  };
   Fahrt.prototype.mechHaftung = function (h) {
     var L = this.werte.lauf, fz = this.fz, C = fz.chassis, boden = fz.status.radKontakte > 0;
     if (this.zustand !== "fahrt") return;
+    var Lo = this.imLooping && this.gelaende.aktiverLoop;
+    if (Lo) {                                                            // Looping (Version 77): Magnetfüße drücken an die Röhre, mit Gas läuft er mindestens loopTempo
+      this.mechLuft = 0;
+      var px = Math.sin(Lo.phi), py = -Math.cos(Lo.phi), vt = -C.vx * py + C.vy * px;
+      var ax = px * L.loopMagnet, ay = py * L.loopMagnet;
+      if (this.gas > 0.3 && this.tank > 0 && boden && Lo.summe > 0.1 && vt < L.loopTempo) { ax += -py * 18; ay += px * 18; }
+      C.vx += ax * h; C.vy += ay * h; fz.raeder.forEach(function (R) { R.k.vx += ax * h; R.k.vy += ay * h; });
+      // Beide Füße an der Röhre: Der Körper dreht mit der Bahn mit (als Ganzes, sonst drückt er einen Fuß weg)
+      if (Lo.summe > 0.1) {
+        var rx = C.x - Lo.xc, ry = C.y - Lo.yc, om = vt / Math.max(1, Math.sqrt(rx * rx + ry * ry)) - 8 * Math.max(-0.5, Math.min(0.5, normWinkel(C.a - Lo.phi)));
+        var dw = (om - C.w) * Math.min(1, 25 * h);
+        C.w += dw;
+        fz.raeder.forEach(function (R) { R.k.vx -= dw * (R.k.y - C.y); R.k.vy += dw * (R.k.x - C.x); });
+      }
+      return;
+    }
     if (this.mechSprungZeit > 0) { this.mechLuft = 1; return; }          // beim Sprung nicht festhalten
     if (boden) {
       this.mechLuft = 0;
@@ -1094,7 +1125,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   Fahrt.prototype.mechSchritt = function () {
     var L = this.werte.lauf, fz = this.fz, C = fz.chassis, gel = this.gelaende, st = fz.status;
     var M = fz.mech || (fz.mech = { fuesse: [{ x: C.x, y: 0, luft: 0 }, { x: C.x, y: 0, luft: 0 }], zaehler: Math.floor(2 * C.x / L.schritt) });
-    var boden = st.radKontakte > 0, v = st.vorwaerts;
+    var boden = st.radKontakte > 0, v = st.vorwaerts, Lo = this.imLooping && gel.aktiverLoop;
     // Sprung: Beine nicht mehr nach dem Weg, sondern fest am Körper – leicht angewinkelt nach vorn gestreckt, zur weichen Landung bereit
     var hoeheUeber = C.y - gel.hoeheBei(C.x), nah = Math.max(0, Math.min(1, (3.4 - hoeheUeber) / 1.4));
     var jetztLuft = M.sprung && !boden;
@@ -1106,7 +1137,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     M.anlauf = (M.anlauf || 0) + (an - (M.anlauf || 0)) * 0.04;
     var h = FF.CONFIG.physik.schrittweite;
     if (M.q === undefined || Math.abs(C.x - M.xAlt) > 3) M.q = C.x / L.schritt;           // Start / Wiederaufsetzen: Phase neu
-    else M.q += (C.x - M.xAlt) / L.schritt + M.anlauf * L.durchdreh * h;
+    else M.q += (Lo ? (this.gas > 0.3 || v > 0.5 ? Math.max(-0.2, normWinkel(Lo.phi - (M.phiAlt === undefined ? Lo.phi : M.phiAlt))) * Lo.R : 0) : C.x - M.xAlt) / L.schritt + M.anlauf * L.durchdreh * h;
+    M.phiAlt = Lo ? Lo.phi : undefined;
     M.xAlt = C.x;
     // Stehen: ohne Gas und Tempo nimmt der Mech beide Füße nebeneinander auf den Boden (kein Fuß in der Luft)
     var steht = this.zustand !== "ende" && boden && this.gas < 0.05 && Math.abs(v) < 0.6 && !(M.rutsch > 0.05) && !lb;
@@ -1127,6 +1159,10 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (stb > 0) { rel += stb * ((i ? -0.38 : 0.38) - rel); hub *= 1 - stb; }   // Stehen: unter den Hüften
       var fx = C.x + rel, fy = gel.hoeheBei(fx) + 0.1 + hub * (boden ? 1 : 0.5);
       var fw = Math.atan(gel.steigungBei(fx)) + (sw >= 0 ? -0.3 * Math.sin(2 * Math.PI * sw) : 0);   // Fußplatte folgt dem Hang, beim Schwung leicht gekippt
+      if (Lo) {                                                                // Looping: Die Magnetfüße stehen auf der Röhre
+        var th = Lo.phi + 0.6 * rel / Lo.R, rr = Lo.R - 0.1 - hub, sanft = Math.max(0, Math.min(1, Lo.summe / 0.5)) * Math.max(0, Math.min(1, (2 * Math.PI - Lo.summe) / 0.5));
+        fx += sanft * (Lo.xc + Math.sin(th) * rr - fx); fy += sanft * (Lo.yc - Math.cos(th) * rr - fy); fw += sanft * normWinkel(th - fw);
+      }
       if (lb > 0) {                                                            // Luft-Haltung in Körper-Koordinaten (Hüfte bei y = −0,72)
         var lx = (i ? 0.75 : 1.2) + 0.15 * nah, ly = -2.05 - 0.3 * nah;
         var ex = C.x + ca * lx - sa * ly, ey = C.y + sa * lx + ca * ly;
