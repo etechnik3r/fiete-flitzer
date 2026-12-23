@@ -340,7 +340,7 @@
   /* =========================================================================
      4) KAMERA
      ========================================================================= */
-  var roehrenZoom = 1;
+  var roehrenZoom = 1, jagdAnker = 0;
   var kopfLage = 0;                         // Kopfüberwelt: 0 = normal, 1 = kopfüber (weich dazwischen beim Umklappen)
   function kameraNachfuehren(dt, sofort) {
     var Kc = C.kamera, ch = fahrt.fz.chassis;
@@ -358,7 +358,10 @@
     // Chemiewelt: im oder kurz vor einem Behälter auch, damit man ihn ganz sieht (Wände, Spiegel, Ausgang)
     var beiBecken = false, BK = fahrt.gelaende.becken;
     for (var bi = 0; bi < BK.length; bi++) if (ch.x > BK[bi].xl - 10 && ch.x < BK[bi].xr + 2) { beiBecken = true; break; }
-    roehrenZoom += ((fahrt.roehre ? 0.78 : beiBecken ? 0.72 : 1) - roehrenZoom) * (sofort ? 1 : Math.min(1, dt * 1.5));
+    var gejagt = fahrt.jagd && !fahrt.jagd.frei;             // Pharaonenland: weiter weg, damit man die Steinkugel hinter sich sieht
+    jagdAnker += ((gejagt ? 0.12 : 0) - jagdAnker) * (sofort ? 1 : Math.min(1, dt * 2));
+    kamera.ankerX += jagdAnker;
+    roehrenZoom += ((gejagt ? 0.7 : fahrt.klavier ? 0.88 : fahrt.roehre ? 0.78 : beiBecken ? 0.72 : 1) - roehrenZoom) * (sofort ? 1 : Math.min(1, dt * 1.5));
     kamera.s *= roehrenZoom;
     if (fahrt.zugHinten) {                       // Dampf-Lok: etwas weiter weg und weniger voraus, damit der ganze Zug ins Bild passt
       kamera.s *= quer ? 0.94 : 0.84;
@@ -920,6 +923,8 @@
       case "salto": case "looping": rucken(0, [15, 30, 15]); break;
       case "ziel": rucken(0, [30, 60, 30, 60, 80]); break;
       case "katapult": rucken(5, 40); break;
+      case "kugelLandet": rucken(7, 60); break;               // Pharaonenland
+      case "kugelBruch": case "erwischt": rucken(6, 50); break;
       case "boost": rucken(3, 30); break;
       case "feder": case "boing": rucken(3, 20); break;
       case "decke": case "wippe": rucken(2 + 3 * (e.staerke || 0.5), 20); break;
@@ -931,6 +936,21 @@
   }
 
   function setzeAusdruck(a, dauer) { ausdruck = a; ausdruckBis = zeit + (dauer || 1.5); }
+
+  /* Musikwelt: Bass und Hi-Hat im Takt der Equalizer-Säulen. Pharaonenland: Die Kugel grollt, je näher desto lauter */
+  var taktSchlag = -1, grollBis = 0;
+  function weltKlang() {
+    if (fahrt.imTanz && fahrt.zustand === "fahrt") {
+      var ts = Math.floor(fahrt.zeit * 4 * fahrt.welt.equalizer.takt);
+      if (ts !== taktSchlag) { taktSchlag = ts; FF.Klang.spiele("bumm", ts % 2); }
+    }
+    var J = fahrt.jagd;
+    if (J && J.gelandet && zeit > grollBis) {
+      grollBis = zeit + 0.32;
+      FF.Klang.spiele("kugelRollt", Math.round(J.naehe * 4) / 4);
+      if (J.naehe > 0.75 && !J.frei) rucken(1.6, 0);
+    }
+  }
 
   function verarbeiteEreignisse() {
     var E = fahrt.ereignisse, ch = fahrt.fz.chassis, en = energie(fahrt.def);
@@ -1150,6 +1170,14 @@
             if (ersteMale("tipp-batterie", 2)) { tipp("🎇 Die Batterie schießt dich hoch – und feuert eine Salve ab! Lange fliegen gibt ein großes Feuerwerk.", 4500, "Wumms!"); spruchBis = zeit + 3; }
             break;
           }
+          if (tStil === "trommel") {                      // Musikwelt: große Trommel
+            FF.Klang.spiele("trommel");
+            schwebeText(e.x, e.y + 2.2, "Bumm! 🥁", "#ffe27a", true);
+            funkeln(e.x, e.y + 0.8, "#ffe27a", 8);
+            setzeAusdruck("freude", 2.5);
+            if (ersteMale("tipp-trommel", 2)) { tipp("🥁 Bumm! In der Luft mit Gas und Bremse die Nase gerade halten", 4500, "Bumm!"); spruchBis = zeit + 3; }
+            break;
+          }
           if (tStil === "taste") {                        // Datenwelt: Enter-Knopf
             FF.Klang.spiele("enter");
             schwebeText(e.x, e.y + 2.2, "Enter! ⏎", "#9ff6ff", true);
@@ -1213,6 +1241,67 @@
           break;
         case "surfEnde":
           if (e.dauer >= 2) schwebeText(ch.x, ch.y + 1.8, "🌊 " + e.dauer.toFixed(1).replace(".", ",") + " s gesurft", "#bff1ff");
+          break;
+        case "klavier":                  // Musikwelt: Klavierstraße beginnt
+          schwebeText(e.x + 3, e.y + 3.4, "🎵 " + e.lied, "#ffe27a", true);
+          if (ersteMale("tipp-klavier", 3)) { tipp("🎹 Bleib im Scheinwerfer: Ist er hinter dir, Gas weg. Ist er vor dir, Gas geben!", 5200, "Bleib im Scheinwerfer!"); spruchBis = zeit + 3; }
+          break;
+        case "taste":                    // eine Note gespielt
+          FF.Klang.spiele("note", e.note + (e.licht ? 200 : 0));
+          var fn = FF.Musik.TON_FARBE[e.note % 12];
+          partikel.neu({ art: "note", x: e.x + 0.6, y: e.y + 0.6, vx: ch.vx * 0.5 + (Math.random() - 0.5) * 2, vy: 3 + Math.random() * 1.5, t: 0, dauer: 1.1, r0: e.licht ? 0.6 : 0.42, farbe: fn, reibung: 0.8, w: 0, dreh: (Math.random() - 0.5) * 2 });
+          if (e.licht) funkeln(e.x + 0.5, e.y + 0.3, fn, 3);
+          plopp($("hud-muenzen"));
+          break;
+        case "klavierEnde":
+          FF.Klang.spiele("applaus", e.stufe);
+          bonusText((e.stufe === 2 ? "👏 Bravo! +" : e.stufe === 1 ? "🎶 Schön gespielt! +" : "🎵 +") + e.bonus, "#ffe27a");
+          if (e.stufe === 2) { meldung("Bravo! 👏"); konfettiWelt(ch.x, ch.y + 1, 16); setzeAusdruck("freude", 2.5); if (zeit > spruchBis) { FF.Klang.sprich("Bravo!"); spruchBis = zeit + 2; } }
+          break;
+        case "equalizer":                // Musikwelt: Equalizer-Straße beginnt
+          schwebeText(e.x + 2, e.y + 3, "Wumm! Wumm! 🔊", "#5dffa8", true);
+          setzeAusdruck("freude", 2);
+          break;
+        case "jagd":                     // Pharaonenland: durchs Tor, die Kugel fällt
+          FF.Klang.spiele("gong");
+          meldung("🪨 Die Kugel kommt!");
+          setzeAusdruck("staunen", 2);
+          if (ersteMale("tipp-jagd", 3)) { tipp("🪨 Gib Gas bis zum grünen Tor! Dann gehört dir der ganze Schatz.", 4800, "Schnell! Die Kugel kommt!"); spruchBis = zeit + 3; }
+          break;
+        case "kugelLandet":
+          FF.Klang.spiele("kugelLandet");
+          for (var kl = 0; kl < 14; kl++) partikel.neu({ art: "sand", x: e.x + (Math.random() - 0.5) * 3, y: e.y + 0.2, vx: (Math.random() - 0.5) * 9, vy: 1 + Math.random() * 4, t: 0, dauer: 0.9, r0: 0.3 + Math.random() * 0.4, schwer: 0.4, reibung: 1.5 });
+          break;
+        case "schatz":
+          FF.Klang.spiele("schatz", e.schatz / fahrt.welt.jagd.schatz);
+          break;
+        case "entkommen":
+          FF.Klang.spiele("stern");
+          bonusText("🏺 Schatz gerettet! +" + e.bonus, "#ffd23f");
+          meldung("Entkommen! 🎉");
+          konfettiWelt(ch.x, ch.y + 1, 16);
+          setzeAusdruck("freude", 2.5);
+          plopp($("hud-muenzen"));
+          if (zeit > spruchBis) { FF.Klang.sprich("Entkommen!"); spruchBis = zeit + 2; }
+          break;
+        case "kugelBruch": case "erwischt":   // am Rettungstor zerschellt / Auto eingeholt: zerfällt zu Sand
+          FF.Klang.spiele(e.typ === "erwischt" ? "sand" : "kugelBruch");
+          for (var kb = 0; kb < 26; kb++) {
+            var stk = kb % 2 && e.typ !== "erwischt";
+            partikel.neu({ art: stk ? "klotz" : "sand", x: e.x + (Math.random() - 0.5) * e.r * 1.6, y: e.y + (Math.random() - 0.5) * e.r * 1.6, vx: 2 + (Math.random() - 0.3) * 8, vy: 1 + Math.random() * 6, t: 0, dauer: 1.1 + Math.random() * 0.4,
+              r0: stk ? 0.3 + Math.random() * 0.5 : 0.35 + Math.random() * 0.5, farbe: ["#a89070", "#c6b08c", "#8d7a63"][kb % 3], schwer: stk ? 1 : 0.35, reibung: stk ? 0.2 : 1.3, w: Math.random() * 6, dreh: (Math.random() - 0.5) * 12 });
+          }
+          if (e.typ === "erwischt") {
+            schwebeText(e.x + 2, e.y + 2, "Puff! Nur Sand 😄", "#ffe9b0", true);
+            if (e.bonus) bonusText("🏺 Halber Schatz +" + e.bonus, "#ffd23f");
+            setzeAusdruck("staunen", 1.5);
+          }
+          break;
+        case "pyramide":                 // oben auf der Pyramide
+          FF.Klang.spiele("stern");
+          schwebeText(e.x, e.y + 2.4, "Ganz oben! ☀️", "#ffd23f", true);
+          funkeln(e.x, e.y, "#ffe27a", 12);
+          setzeAusdruck("freude", 2);
           break;
         case "ratsche":                  // Aufzieh-Flitzer: die Feder wird gespannt, der Ton steigt (e.stand 0 … 1)
           FF.Klang.spiele("ratsche", Math.round(e.stand * 8));
@@ -1744,9 +1833,22 @@
     var pk = fahrt.werte.pogo && fahrt.werte.pogo.kette, thh = $("takt-hinweis");   // Pogo-Stab: Takt-Anzeige
     var trit = !!fahrt.werte.tritt;                                                    // Einrad: Trittfrequenz-Anzeige (fünf Punkte)
     var feder = !!fahrt.werte.aufzieh;                                                 // Aufzieh-Flitzer: Spannung der Feder (fünf Punkte)
-    var see = fahrt.imMeer && fahrt.zustand === "fahrt";                                // Surf-Bucht: Auf dem Wasser zeigt dieselbe Leiste, was zu tun ist
+    var spiel75 = fahrt.zustand !== "fahrt" ? null : fahrt.klavier && fahrt.licht && !(pk || trit || feder) ? "licht" : fahrt.jagd && fahrt.jagd.gelandet && !fahrt.jagd.frei && !(pk || trit || feder) ? "jagd" : null;   // Musikwelt: Scheinwerfer, Pharaonenland: Kugel (Pogo, Einrad und Aufzieh-Flitzer behalten ihre eigene Anzeige)
+    var see = !!spiel75 || fahrt.imMeer && fahrt.zustand === "fahrt";                                // Surf-Bucht: Auf dem Wasser zeigt dieselbe Leiste, was zu tun ist
     if (thh.hidden === (!!pk || trit || feder || see)) thh.hidden = !(pk || trit || feder || see);
-    if (see) {
+    if (spiel75) {
+      var li = spiel75 === "licht", vorL = fahrt.lichtVor, kn = li ? (fahrt.imLicht ? 5 : Math.max(0, 5 - Math.round(Math.abs(vorL) / 2.5))) : Math.ceil(fahrt.jagd.naehe * 5);
+      var kText = li ? (fahrt.imLicht ? "Im Licht! ×3 ✨" : vorL < 0 ? "Zu schnell – Gas weg!" : "Schneller – ins Licht!") : fahrt.jagd.naehe > 0.7 ? "GAS! Sie ist gleich da!" : "Weg hier!  Schatz: " + fahrt.jagd.schatz;
+      if (erzwingen || hudCache.takt !== "k" + kn + kText) {
+        hudCache.takt = "k" + kn + kText;
+        $("takt-punkte").querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("an", i < kn); });
+        thh.classList.toggle("voll", li && fahrt.imLicht);
+        thh.classList.toggle("gefahr", !li && fahrt.jagd.naehe > 0.7);
+        $("takt-icon").textContent = li ? "🎹" : "🪨";
+        $("takt-text").textContent = kText;
+      }
+    } else if (see) {
+      thh.classList.remove("gefahr");
       var faehrt = fahrt.surft || fahrt.surfZeit > 0, frei = fahrt.gasWeg > 0.1;
       var sn = faehrt ? Math.min(5, Math.floor(fahrt.surfZeit) + 1) : Math.ceil(fahrt.welleNah * 5);
       var wText = !frei ? "Gas LOSLASSEN!" : faehrt ? "Du surfst! " + Math.floor(fahrt.surfZeit) + " s" : "Gleich kommt die Welle …";
@@ -1767,7 +1869,8 @@
         $("takt-text").textContent = fText;
       }
     }
-    if (see) { /* Surf-Leiste steht schon */ } else if (trit) {
+    if (!spiel75) thh.classList.remove("gefahr");
+    if (see) { /* Leiste steht schon */ } else if (trit) {
       var tn = Math.round(fahrt.tritt * 5), tkey2 = "t" + tn;
       if (erzwingen || hudCache.takt !== tkey2) {
         hudCache.takt = tkey2;
@@ -4009,6 +4112,8 @@
     if (w.eis) m.push("🧊 Glatteis");
     if (w.weihnachtsmann) m.push("🎅 Weihnachtsmann");
     if (w.brandung) m.push("🏄 Wellen zum Surfen");
+    if (w.klavier) m.push("🎹 Klavierstraßen spielen Lieder", "🔊 Equalizer-Straßen");
+    if (w.jagd) m.push("🪨 Flucht vor der Steinkugel", "🔺 Pyramiden");
     if (w.feuerwerk) m.push("🎆 Feuerwerk nach jedem Sprung");
     if (g.raketenstart) m.push("🚀 Riesenraketen");
     if (w.objekte && w.objekte.saeule) m.push("🏛️ Säulen");
@@ -4468,6 +4573,7 @@
           if (geist && geist.fremd && geist.obj.vorhersage && (ergebnisAusInfo() || (online && online.weg))) geist.obj.vorhersage = 0;   // der andere ist fertig/weg: nicht weiterschätzen
           if (geist) { geist.obj.setzeZeit(fahrt.zeit); if (geist.fremd) geistGlaetten(dt); geistVergleich(); }
         }
+        weltKlang();
         verarbeiteEreignisse();
         if (!fahrt) return;
         fahrEffekte(dt);

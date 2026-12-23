@@ -38,14 +38,14 @@ var THEMA = {
   mars: ["mond", "kettenwagen"], station: ["eauto", "renner"], glas: ["renner", "flitzer"], bausteine: ["traktor", "monster"],
   gebirge: ["traktor", "kettenwagen"], geister: ["sofa", "bus"], katapult: ["flitzer", "seifenkiste"], bauernhof: ["traktor", "moped"],
   obstgarten: ["scooter", "skateboard"], roehren: ["skateboard", "renner"], kopfueber: ["renner", "flitzer"], helden: ["flitzer", "renner"],
-  schleim: ["badewanne", "monster"], wolken: ["flugzeug", "teppich"], zirkus: ["moped", "scooter"], daten: ["eauto", "renner"], weihnacht: ["schlitten", "raupe"], silvester: ["flitzer", "renner"], surf: ["flitzer", "aufzieh"],
+  schleim: ["badewanne", "monster"], wolken: ["flugzeug", "teppich"], zirkus: ["moped", "scooter"], daten: ["eauto", "renner"], weihnacht: ["schlitten", "raupe"], silvester: ["flitzer", "renner"], surf: ["flitzer", "aufzieh"], musik: ["flitzer", "bus"], aegypten: ["monster", "flitzer"],
   chemie: ["badewanne", "wasserstoff"]
 };
 
 /* Punkte für Ereignisse im Fenster */
 var PUNKTE = { salto: 7, looping: 7, roehre: 5, roehrenLoop: 3, katapult: 6, boing: 4, zelle: 6, umdrehen: 6, schwebe: 4,
                stroh: 5, scheune: 1, objekt: 1.5, platsch: 1, obst: 1.2, katze: 2, wind: 0.5, band: 1, luftsprung: 1.5, landung: 0.3,
-               portal: 9, ladebalkenFertig: 4, ladebalken: 2 };
+               portal: 9, ladebalkenFertig: 4, ladebalken: 2, taste: 0.5, klavierEnde: 5, equalizer: 5, kugelLandet: 6, entkommen: 8, pyramide: 5 };
 var DECKEL = { objekt: 5, platsch: 3, obst: 4, landung: 1.5, luftsprung: 3 };
 
 function zufallAus(seed) { var s = seed % 2147483646 + 1; return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }

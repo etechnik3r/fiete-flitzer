@@ -2126,6 +2126,81 @@ FF.CONFIG = {
                   abstandElemente: 14 },
       tankAbstand: 200, muenzAbstand: 22,
       level: [ { laenge: 820, seed: 3901 }, { laenge: 1080, seed: 3902 }, { laenge: 1340, seed: 3903 }, { laenge: 1600, seed: 3904 } ]
+    },
+    {
+      /* Musikwelt (Version 75): Die Straße ist ein Klavier. Tasten: gelaende.js baueKlavier, Spielen und
+         Scheinwerfer: fahrt.js klavierSchritt, Equalizer: gelaende.js tanzSchritt, Bild: musik.js. */
+      id: "musik", name: "Musikwelt", emoji: "🎹", hinweis: "Deine Räder spielen echte Lieder!",
+      schwerkraft: 9.81, grip: 1.0, rollwiderstand: 0.02, abprall: 0.08, luftdichte: 1.2,
+      farben: {
+        himmel: ["#2b1a6b", "#ff8fb8"], berge: ["#7a4bb8", "#4b2a86"],
+        boden: ["#6a3f9e", "#2f1a55"], oberflaeche: "#ff6fb5", kante: "#ffe27a", punkte: "#a36be0"
+      },
+      klavier: {
+        meter: 2.9,              // so breit [m] ist eine Taste je Schlag der Note
+        tempo: [5, 10], anteil: 0.62,   // Tempo des Scheinwerfers: 62 % vom Höchsttempo des Fahrzeugs, 5 … 10 m/s
+        traege: 1.6,             // so schnell [s] geht das Licht vom Tempo des Autos auf das Liedtempo
+        radius: 5.5,             // so weit [m] neben der Mitte ist man noch im Licht
+        warten: 11,              // weiter [m] läuft das Licht nicht weg
+        hoeheMax: 4,             // höher [m] über der Straße erreicht man keine Taste
+        muenzen: 1, imLicht: 3,  // Münzen je Note, im Licht mehr
+        schluss: [5, 15, 40],    // am Ende: gespielt, schön (ab 40 % im Licht), Bravo (ab 75 %)
+        // Noten als MIDI-Nummer:Schläge (60 = c', 1 Schlag ohne Angabe). Alle Lieder sind gemeinfrei.
+        lieder: [
+          { name: "Alle meine Entchen", teile: ["60 62 64 65 67:2 67:2 69 69 69 69 67:3", "69 69 69 69 67:3 65 65 65 65 64:2 64:2 67 67 67 67 60:3"] },
+          { name: "Bruder Jakob", teile: ["60 62 64 60 60 62 64 60 64 65 67:2 64 65 67:2", "67:0.5 69:0.5 67:0.5 65:0.5 64 60 67:0.5 69:0.5 67:0.5 65:0.5 64 60 60 55 60:2 60 55 60:2"] },
+          { name: "Hänschen klein", teile: ["67 64 64:2 65 62 62:2 60 62 64 65 67 67 67:2", "67 64 64:2 65 62 62:2 60 64 67 67 60:3"] },
+          { name: "Ode an die Freude", teile: ["64 64 65 67 67 65 64 62 60 60 62 64 64:1.5 62:0.5 62:2", "64 64 65 67 67 65 64 62 60 60 62 64 62:1.5 60:0.5 60:2"] }
+        ]
+      },
+      equalizer: {
+        lang: 52,                // so lang [m] ist eine Equalizer-Straße (± 15 %)
+        hoehe: [1.3, 1.5, 1.7, 1.9],   // Hub der Säulen [m] je Level
+        laenge: 13,              // Abstand der Buckel [m]
+        takt: 0.5                // Schläge auf und ab pro Sekunde [Hz]
+      },
+      sonne: "keine", wetter: "noten", wolkenStil: "wenige", trampolinStil: "trommel",
+      tipp: ["🎹 Fahr über die Klaviertasten, dann spielst du ein Lied! Bleib im Scheinwerfer: Dort gibt es dreimal so viele Münzen.", "Fahr über die Tasten und spiel ein Lied! Bleib im Scheinwerfer!"],
+      deko: ["@notenschluessel:2.6", "@lautsprecher:2.2", "@note:1.5", "@trompete:1.3", "@mikrofon:1.7", "@gitarre:2.1", "@note:1.2", "@trommel:1.2",
+             "@lautsprecher:1.7", "@geige:1.8", "@note:1.8", "@notenstaender:1.5"],
+      beiwerk: ["@note:0.6", "@note:0.5"], kulisse: ["konzerthalle", "orgel", "publikum"],
+      gelaende: { amp: 6.0, welle: 44, holperAmp: 0.12, holperWelle: 7, trend: 0.0,
+                  maxAuf: 28, maxAb: 38, schanzen: 1.6, buckel: 0.6, steil: 0.5, taeler: 0.7, berg: 0.6, sprung: 1.2, wellen: 0.9, klippe: 0.3, rampe: 0.7, kuppe: 0.6, stufe: 0.3,
+                  trampolin: 1.4, klavier: 0.01, equalizer: 0.01, abwechselnd: ["equalizer", "klavier"], abwechselndJedes: 2, wildBasis: 0.2,
+                  abstandElemente: 12 },
+      tankAbstand: 200, muenzAbstand: 22,
+      level: [ { laenge: 820, seed: 4001 }, { laenge: 1080, seed: 4002 }, { laenge: 1340, seed: 4003 }, { laenge: 1600, seed: 4004 } ]
+    },
+    {
+      /* Pharaonenland (Version 75): Verfolgungsjagd mit einer riesigen Steinkugel (fahrt.js jagdSchritt) und
+         große Pyramiden, über die man fährt (gelaende.js, Element pyramide). Bild: aegypten.js. */
+      id: "aegypten", name: "Pharaonenland", emoji: "🏺", hinweis: "Schnell weg – die Steinkugel rollt dir nach!",
+      schwerkraft: 9.81, grip: 0.95, rollwiderstand: 0.03, abprall: 0.05, luftdichte: 1.2,
+      farben: {
+        himmel: ["#ff9a4a", "#ffe9b0"], berge: ["#e0a45c", "#c98440"],
+        boden: ["#e8bd74", "#a8703a"], oberflaeche: "#f7d894", kante: "#fff0c4", punkte: "#b9854a"
+      },
+      jagd: {
+        radius: 2.2,             // Steinkugel [m]
+        abstand: 9,              // so weit [m] hinter dem Auto fällt sie herunter
+        anteil: 0.68,            // Tempo: 68 % vom Höchsttempo des Fahrzeugs …
+        tempoMin: 4, tempoMax: 13,         // … in diesen Grenzen [m/s]
+        stufe: [0.85, 0.95, 1.03, 1.1],    // je Level schneller
+        fern: 7, nah: 3, gnade: 0.86,      // Gummiband: ab 7 m Abstand so schnell wie das Auto (die Kugel bleibt im Bild), unter 3 m langsamer
+        schatz: 6, entkommen: 20,          // Münzen je 10 m und am rettenden Tor
+        schubs: 2.5                        // so stark [m/s] schubst sie beim Einholen
+      },
+      sonne: "sonne", wetter: "staub", wolkenStil: "wenige",
+      tipp: ["🪨 Hinter dem Tor rollt eine riesige Steinkugel los! Gib Gas und rette dich bis zum nächsten Tor – dann gehört dir der ganze Schatz.", "Achtung, die Steinkugel! Gib Gas bis zum nächsten Tor!"],
+      deko: ["@palme:3.6", "@tempelsaeule:3.0", "@obelisk:3.8", "@krug:0.9", "@sphinx:1.9", "@palme:3.0", "@kamel:2.0", "🪲:0.45", "@tempelsaeule:2.3",
+             "@krug:0.7", "@katzenstatue:1.6", "@palme:2.6", "@steinblock:0.9"],
+      beiwerk: ["@stein:0.3", "@krug:0.5", "@gras:0.3"], kulisse: ["pyramiden", "pyramiden", "tempel"],
+      gelaende: { amp: 6.5, welle: 48, holperAmp: 0.15, holperWelle: 7, trend: 0.0,
+                  maxAuf: 28, maxAb: 38, schanzen: 1.5, buckel: 0.6, steil: 0.6, taeler: 0.8, berg: 0.5, sprung: 1.2, wellen: 1.0, klippe: 0.4, rampe: 0.7, kuppe: 0.6, stufe: 0.5,
+                  verfolgung: 0.01, pyramide: 0.01, abwechselnd: ["pyramide", "verfolgung"], abwechselndJedes: 2, wildBasis: 0.2,
+                  abstandElemente: 16 },
+      tankAbstand: 195, muenzAbstand: 22,
+      level: [ { laenge: 820, seed: 4101 }, { laenge: 1080, seed: 4102 }, { laenge: 1340, seed: 4103 }, { laenge: 1600, seed: 4104 } ]
     }
   ],
 
@@ -2187,10 +2262,10 @@ FF.CONFIG = {
     { id: "drei148",     gruppe: "level", emoji: "✨", name: "Perfektionist",   wie: "148 Level mit 3 Sternen",        art: "sterne3", ab: 148 },
     { id: "welten5",     gruppe: "level", emoji: "🗺️", name: "Entdecker",       wie: "5 Welten geschafft (Level 3)",   art: "welten", ab: 5 },
     { id: "welten15",    gruppe: "level", emoji: "🧭", name: "Weltenbummler",   wie: "15 Welten geschafft",            art: "welten", ab: 15 },
-    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 39 Welten geschafft",       art: "welten", ab: 39 },
+    { id: "welten37",    gruppe: "level", emoji: "👑", name: "Weltenkönig",     wie: "Alle 41 Welten geschafft",       art: "welten", ab: 41 },
     { id: "profi3",      gruppe: "level", emoji: "🔥", name: "Profi",           wie: "3 Profi-Level geschafft",        art: "profi", ab: 3 },
     { id: "profi15",     gruppe: "level", emoji: "☄️", name: "Superprofi",      wie: "15 Profi-Level geschafft",       art: "profi", ab: 15 },
-    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 39 Profi-Level",            art: "profi", ab: 39 },
+    { id: "profi37",     gruppe: "level", emoji: "🏆", name: "Profi-Champion",  wie: "Alle 41 Profi-Level",            art: "profi", ab: 41 },
     { id: "autos5",      gruppe: "garage", emoji: "🚜", name: "Fuhrpark",        wie: "5 Fahrzeuge in der Garage",      art: "fahrzeuge", ab: 5 },
     { id: "autos15",     gruppe: "garage", emoji: "🚌", name: "Autohaus",        wie: "15 Fahrzeuge in der Garage",     art: "fahrzeuge", ab: 15 },
     { id: "autos26",     gruppe: "garage", emoji: "🛸", name: "Sammler",         wie: "Alle 27 Fahrzeuge",              art: "fahrzeuge", ab: 27 },
@@ -2206,6 +2281,11 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "75", titel: "Musikwelt und Pharaonenland", punkte: [
+      "🎹 Musikwelt: Fahr über die Klaviertasten und du spielst echte Lieder. Bleibst du im Scheinwerfer, gibt es dreimal so viele Münzen",
+      "🔊 Dazu Straßen aus tanzenden Equalizer-Säulen und Trampoline als Riesentrommeln",
+      "🪨 Pharaonenland: Hinter dem Tempeltor rollt eine riesige Steinkugel los. Schaffst du es bis zum grünen Tor, gehört dir der ganze Schatz",
+      "🔺 Und du kannst über Pyramiden fahren, ganz oben wartet ein Diamant" ] },
     { version: "74", titel: "Kein Kanister geht mehr verloren", punkte: [
       "⛽ Wer im Sprung über einen Kanister fliegt, bekommt ihn trotzdem – so bleibt auch ein Auto mit starkem Motor nicht mehr mit leerem Tank liegen",
       "🛁 Kippt die Badewanne um, läuft nicht mehr das ganze Wasser aus" ] },

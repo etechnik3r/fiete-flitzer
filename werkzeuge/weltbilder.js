@@ -35,7 +35,7 @@ server.listen(0, "127.0.0.1", async function () {
   page.on("pageerror", function (e) { fehler.push(e.message); });
   await page.addInitScript(function () { window.FF_OHNE_COUNTDOWN = true; });
   await page.goto("http://127.0.0.1:" + server.address().port + "/");
-  await page.addStyleTag({ content: "#hud,#pedale,#extras,#tipp,#meldung,#ampel,#hochkant-hinweis,.konfetti-ebene,.popover{display:none!important}" });
+  await page.addStyleTag({ content: "#hud,#pedale,#extras,#tipp,#meldung,#ampel,#hochkant-hinweis,#takt-hinweis,.konfetti-ebene,.popover{display:none!important}" });
   await page.waitForTimeout(500);
   var welten = await page.evaluate(function () { return FF.CONFIG.welten.map(function (w) { return w.id; }); });
   for (var wi = 0; wi < welten.length; wi++) {
@@ -53,6 +53,8 @@ server.listen(0, "127.0.0.1", async function () {
       if (g.roehren.length) kandidaten.push(g.roehren[0].x - 8);
       if (gel_schleim(g)) kandidaten.push(g.trampoline[0].x0 - 9);
       if (g.welt.datenstrom && g.baender.length) kandidaten.push(g.baender[0].x0 - 3);
+      if (g.klaviere.length) kandidaten.push(g.klaviere[0].x0 + 6);                     // Musikwelt: auf den Tasten
+      if (g.jagden.length) kandidaten.push(g.jagden[0].x0 + 8);                        // Pharaonenland: gleich fällt die Kugel
       if (g.brandung.length) kandidaten.push(g.brandung[0].x0 + 28);
       if (g.zellen.length) kandidaten.push(g.zellen[1] ? g.zellen[1].x - 9 : g.zellen[0].x - 9);
       if (g.scheunen.length) kandidaten.push(g.scheunen[0].x0 - 21);
@@ -78,7 +80,7 @@ server.listen(0, "127.0.0.1", async function () {
       f.fz.chassis.vx = v; f.fz.raeder.forEach(function (R) { R.k.vx = v; });
       FF.spiel.setzeEingabe(!g.brandung.length, false);
     }, wi);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(welten[wi] === "aegypten" ? 3200 : 1500);
     await page.evaluate(function () { FF.spiel.setzeEingabe(false, false); });
     await page.screenshot({ path: path.join(AUS, welten[wi] + ".jpg"), type: "jpeg", quality: 72 });
     console.log("✓ " + welten[wi]);

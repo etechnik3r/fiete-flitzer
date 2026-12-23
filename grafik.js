@@ -3545,6 +3545,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       } else if (p.art === "tropfen") {
         ctx.fillStyle = p.farbe;
         ctx.beginPath(); ctx.arc(X, Y, p.r0 * K.s * (1 - u * 0.4), 0, Math.PI * 2); ctx.fill();
+      } else if (p.art === "sand") {                          // Pharaonenland: Sandwolke
+        ctx.fillStyle = i % 2 ? "#f0d49c" : "#d9b272";
+        ctx.beginPath(); ctx.arc(X, Y, p.r0 * K.s * (0.6 + u * 0.9), 0, Math.PI * 2); ctx.fill();
+      } else if (p.art === "note") {                          // Musikwelt: bunte Note fliegt aus der Taste
+        ctx.save(); ctx.translate(X, Y); ctx.rotate(p.w || 0);
+        var nr = p.r0 * K.s; ctx.fillStyle = p.farbe; ctx.strokeStyle = p.farbe; ctx.lineWidth = nr * 0.22; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.ellipse(0, 0, nr * 0.5, nr * 0.38, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(nr * 0.42, -nr * 0.1); ctx.lineTo(nr * 0.42, -nr * 1.7); ctx.quadraticCurveTo(nr * 1.05, -nr * 1.4, nr * 0.95, -nr * 0.8); ctx.stroke();
+        ctx.restore();
       } else if (p.art === "scherbe") {                       // Glasscherbe: Dreieck, dreht sich
         var sr = p.r0 * K.s;
         ctx.save(); ctx.translate(X, Y); ctx.rotate(p.w || 0);
@@ -3776,6 +3785,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       if (sz.feuerwerk && welt.feuerwerk) sz.feuerwerk.zeichneFern(ctx, K);          // Silvesterwelt: fernes Feuerwerk über der Stadt
       W.zeichneWolken(ctx, K, welt, z);
       sz.wetter.zeichne(ctx, K, sz.dt, z, true);
+      if (welt.klavier) FF.Musik.zeichneBuehne(ctx, K, z);                         // Musikwelt: Bühnenlicht
       if (welt.brandung) FF.Surf.zeichneHorizont(ctx, K, gel, welt, z);           // Surf-Bucht: offenes Meer statt Berge
       else W.zeichneBerge(ctx, K, welt, z, gel);
     }
@@ -3790,6 +3800,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (gel.reifen.length) W.zeichneReifen(ctx, K, gel, z);
     if (gel.brandung.length) FF.Surf.zeichneMeer(ctx, K, gel, welt, "hinten", f.zeit, z, b[2], b[3], f.surft);
     if (gel.dyn.length) W.zeichneZirkus(ctx, K, gel, z);
+    if (gel.klaviere.length || gel.tanz.length) FF.Musik.zeichneStrassen(ctx, K, gel, f.zeit, b[2], b[3]);
+    if (f.licht) FF.Musik.zeichneLicht(ctx, K, f, z);
+    if (gel.pyramiden.length) FF.Aegypten.zeichnePyramiden(ctx, K, gel, z, b[2], b[3]);
+    if (gel.jagden.length) FF.Aegypten.zeichneTore(ctx, K, gel, "hinten", z, b[2], b[3]);
     if (gel.portale.length) W.zeichnePortale(ctx, K, gel, z);
     if (gel.pfuetzen.length) W.zeichneWasser(ctx, K, gel, welt, z, b[2], b[3]);
     if (gel.trampoline.length) W.zeichneTrampoline(ctx, K, gel, f.zeit);
@@ -3841,6 +3855,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (gel.becken.length) W.zeichneBecken(ctx, K, gel, welt, "vorn", z);
     if (gel.roehren.length) W.zeichneRoehren(ctx, K, gel, welt, "vorn", z);
     if (gel.scheunen.length) W.zeichneScheunen(ctx, K, gel, "vorn");
+    if (f.jagd) FF.Aegypten.zeichneKugel(ctx, K, f.jagd, gel, z);
+    if (gel.jagden.length) FF.Aegypten.zeichneTore(ctx, K, gel, "vorn", z, b[2], b[3]);
     if (gel.zellen.length) W.zeichneZellen(ctx, K, gel, "vorn", b[2], b[3]);
     if (gel.brandung.length) FF.Surf.zeichneMeer(ctx, K, gel, welt, "vorn", f.zeit, z, b[2], b[3]);
     sz.partikel.zeichne(ctx, K);

@@ -197,6 +197,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.boostLadung = 0; this.boostZeit = 0;
     this.tritt = 0; this.gasA = 0; this.trittWar = false; this.trittZeit = 0;   // Einrad: Trittfrequenz (0…1), Antriebs-Gas, Gas war im letzten Schritt gedrückt, Zeit seit dem letzten Tipp
     this.surfZeit = 0; this.surfLos = 0; this.surfSek = 0; this.surfBeste = 0; this.surft = false; this.imMeer = false; this.gasWeg = 0; this.welleNah = 0;   // Surf-Bucht (surfSchritt)
+    this.klavier = null; this.licht = null; this.imLicht = false; this.imTanz = false;   // Musikwelt (klavierSchritt)
+    this.jagd = null; this.entkommen = 0; this.erwischt = 0;                             // Pharaonenland (jagdSchritt)
     this.spann = 0; this.schuss = 0; this.gasT = 0; this.losT = 0; this.vollZeit = 0; this.haemmern = 0; this.letzterDruck = -9;   // Aufzieh-Flitzer (federAntrieb)
     this.federZieht = false; this.kurbelt = false; this.kriecht = false;
     this.pogoKette = 0; this.pogoLuftLos = false;   // Pogo-Stab: Takt-Kette (0…max) und „Gas seit dem letzten Hüpfer losgelassen?“
@@ -550,6 +552,9 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (w.tritt) this.trittSchritt(h, eingabe); else this.gasA = this.gas;
     if (w.aufzieh) this.gasA = this.kurbelt ? this.gas : 0;             // Puste kostet nur das Aufziehen
     if (this.gelaende.brandung.length) this.surfSchritt(h);
+    if (this.gelaende.tanz.length) this.tanzPruefen();
+    if (this.gelaende.klaviere.length) this.klavierSchritt(h);
+    if (this.gelaende.jagden.length) this.jagdSchritt(h);
     if (this.zustand === "hilfe") { this.hilfeSchritt(h); return; }
     if (this.katapult) { this.katapultSchritt(h, eingabe); return; }
     if (this.roehre) { this.imBecken = null; this.roehrenSchritt(h, eingabe); return; }
@@ -647,6 +652,10 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
     if (this.gelaende.startrampen.length && this.zustand === "fahrt" && !this.ritt) this.pruefeStartrampen();
+    for (var pyi = 0; pyi < this.gelaende.pyramiden.length; pyi++) {           // Pharaonenland: oben auf der Pyramide
+      var PY = this.gelaende.pyramiden[pyi];
+      if (!PY.oben && C.x > PY.xa && C.x < PY.xb + 6 && this.zustand === "fahrt") { PY.oben = true; this.melde("pyramide", { x: C.x, y: C.y }); }
+    }
     if (this.gelaende.scheunen.length) this.pruefeScheunen();
     if (this.gelaende.roehren.length && this.zustand === "fahrt") this.pruefeRoehren();
     if (this.gelaende.portale.length && this.zustand === "fahrt") this.pruefePortale();
@@ -1069,7 +1078,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (this.mechSprungZeit > 0) { this.mechLuft = 1; return; }          // beim Sprung nicht festhalten
     if (boden) {
       this.mechLuft = 0;
-      var sl = this.gelaende.steigungBei(C.x), lim = C.vx * sl + L.hopMax + (this.gelaende.brandung.length ? this.gelaende.flaechenTempo(C.x) : 0);   // Surf-Bucht: die Welle hebt mit
+      var sl = this.gelaende.steigungBei(C.x), lim = C.vx * sl + L.hopMax + (this.gelaende.brandung.length || this.gelaende.tanz.length ? this.gelaende.flaechenTempo(C.x) : 0);   // Surf-Bucht: die Welle hebt mit
       if (isFinite(lim) && Math.abs(sl) < 0.45 && C.vy > lim) { var d = C.vy - lim; C.vy -= d; fz.raeder.forEach(function (R) { R.k.vy -= d; }); }
     } else {
       this.mechLuft = (this.mechLuft || 0) + h;
@@ -1525,6 +1534,115 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
   };
 
+  /* Musikwelt, Equalizer-Straße: Boden im Takt bewegen */
+  Fahrt.prototype.tanzPruefen = function () {
+    var gel = this.gelaende, x = this.fz.chassis.x, drin = false;
+    gel.tanzSchritt(this.zeit, x);
+    for (var i = 0; i < gel.tanz.length; i++) if (x > gel.tanz[i].x0 && x < gel.tanz[i].x1) {
+      drin = true;
+      if (!gel.tanz[i].drin && this.zustand === "fahrt") { gel.tanz[i].drin = true; this.melde("equalizer", { x: x, y: this.fz.chassis.y }); }
+    }
+    this.imTanz = drin;
+  };
+
+  /* Musikwelt, Klavierstraße: Jede Taste, über die das Auto fährt (höchstens hoeheMax über der Straße), spielt
+     ihre Note. Ein Scheinwerfer fährt im Tempo des Liedes voraus: Er übernimmt am Anfang das Tempo des Autos und
+     geht weich auf das Liedtempo. Noten im Licht zählen mehr und klingen voller. Wer das Licht verliert, bekommt es
+     wieder: Es läuft höchstens warten m weg. Wirkt nur auf Münzen und Klang, nie auf die Physik. */
+  Fahrt.prototype.klavierSchritt = function (h) {
+    var KW = this.welt.klavier, C = this.fz.chassis, L = this.gelaende.klaviere, S = null;
+    for (var i = 0; i < L.length; i++) if (C.x > L[i].x0 && C.x < L[i].x1 + 1.5) { S = L[i]; break; }
+    if (this.klavier && this.klavier !== S) { this.klavier = null; this.licht = null; this.imLicht = false; }
+    if (!S || S.fertig || this.zustand !== "fahrt") return;
+    var vLied = Math.max(KW.tempo[0], Math.min(KW.tempo[1], KW.anteil * this.werte.motor.vmax));
+    if (!this.klavier) {
+      this.klavier = S; this.licht = { x: C.x, v: Math.max(vLied * 0.8, C.vx) };
+      if (!S.begonnen) { S.begonnen = true; this.melde("klavier", { x: C.x, y: C.y, lied: S.lied, teil: S.teil }); }
+    }
+    var li = this.licht, vor = li.x - C.x;
+    var soll = vor > KW.warten ? Math.min(vLied, Math.max(0, C.vx)) : vor < -KW.warten ? Math.max(vLied, C.vx) : vLied;
+    li.v += (soll - li.v) * Math.min(1, h / KW.traege);
+    if (Math.abs(vor) > KW.warten + 2) li.x = C.x + (vor > 0 ? 1 : -1) * (KW.warten + 2);
+    li.x = Math.min(S.x1, li.x + li.v * h);
+    this.lichtVor = li.x - C.x;                                           // für die Anzeige: + = Licht ist voraus
+    this.imLicht = Math.abs(this.lichtVor) < KW.radius;
+    while (S.i < S.tasten.length && C.x >= S.tasten[S.i].x0) {
+      var T = S.tasten[S.i++];
+      if (C.y - this.gelaende.hoeheBei(C.x) > KW.hoeheMax) continue;       // drübergeflogen: Note fehlt
+      T.an = this.zeit; T.licht = this.imLicht;
+      if (this.imLicht) S.treffer++;
+      var b = this.imLicht ? KW.imLicht : KW.muenzen;
+      this.bonus += b;
+      this.melde("taste", { x: T.x0, y: C.y, note: T.note, laenge: (T.x1 - T.x0) / KW.meter, licht: this.imLicht, bonus: b });
+    }
+    if (S.i >= S.tasten.length && C.x >= S.x1) {
+      S.fertig = true;
+      var q = S.treffer / S.tasten.length, sterne = q >= 0.75 ? 2 : q >= 0.4 ? 1 : 0, bon = KW.schluss[sterne];
+      this.bonus += bon;
+      this.melde("klavierEnde", { x: C.x, y: C.y, quote: q, stufe: sterne, bonus: bon });
+      this.klavier = null; this.licht = null; this.imLicht = false;
+    }
+  };
+
+  /* Pharaonenland, Verfolgungsjagd: Hinter dem ersten Tor fällt eine riesige Steinkugel auf die Strecke und rollt
+     dem Auto nach. Ihr Grundtempo hängt vom Fahrzeug ab (fair für alle), ein Gummiband hält sie in der Nähe: weit weg
+     rollt sie schneller, direkt hinter dem Auto langsamer. Je 10 m Vorsprung wächst der Schatz; am zweiten Tor
+     zerschellt sie und man bekommt ihn ganz. Holt sie das Auto ein, zerfällt sie zu Sand: Der halbe Schatz ist weg,
+     sonst passiert nichts. Die Kugel ist rein kinematisch (kein Kontakt in der Physik). */
+  Fahrt.prototype.jagdSchritt = function (h) {
+    var JW = this.welt.jagd, gel = this.gelaende, C = this.fz.chassis, L = gel.jagden, J = this.jagd, i;
+    if (!J) {
+      if (this.zustand !== "fahrt") return;
+      for (i = 0; i < L.length; i++) if (!L[i].benutzt && C.x > L[i].x0 && C.x < L[i].x0 + 20) {
+        L[i].benutzt = true;
+        var xk = C.x - JW.abstand - (this.zugHinten || 0);
+        this.jagd = { ort: L[i], x: xk, r: JW.radius, y: gel.hoeheBei(xk) + JW.radius + 9, vy: 0, v: 0, w: 0, t: 0, schatz: 0, meter: 0, naehe: 0, frei: false };
+        this.melde("jagd", { x: C.x, y: C.y });
+        break;
+      }
+      return;
+    }
+    J.t += h;
+    // Kugel: erst fallen, dann rollen
+    var boden = gel.hoeheBei(J.x) + J.r;
+    if (!J.gelandet) {
+      J.vy -= 1.6 * 9.81 * h; J.y += J.vy * h;
+      if (J.y <= boden) { J.y = boden; J.gelandet = true; this.melde("kugelLandet", { x: J.x, y: J.y - J.r }); }
+      else return;
+    }
+    var heck = 1.2 + (this.zugHinten || 0), lueckeK = C.x - heck - (J.x + J.r);
+    var vFair = Math.min(JW.tempoMax, Math.max(JW.tempoMin, JW.anteil * this.werte.motor.vmax)) * JW.stufe[this.stufe];
+    var soll = J.frei ? Math.max(J.v, vFair)
+             : lueckeK > JW.fern ? Math.max(vFair, C.vx + (lueckeK - JW.fern) * 1.2)          // abgehängt: bleibt im Bild
+             : lueckeK < JW.nah ? vFair * JW.gnade : vFair;                                    // direkt dahinter: es bleibt eine Chance
+    J.v += (soll - J.v) * Math.min(1, h * (soll > J.v ? 3 : 1.8));
+    J.x += J.v * h; J.w -= J.v * h / J.r;
+    J.y = gel.hoeheBei(J.x) + J.r;
+    J.naehe = Math.max(0, Math.min(1, 1 - lueckeK / (JW.fern * 1.6)));
+    if (J.frei) {
+      if (J.x + J.r > J.ort.x1) { this.melde("kugelBruch", { x: J.x, y: J.y, r: J.r }); this.jagd = null; }
+      return;
+    }
+    if (C.x > J.ort.x0 + (J.meter + 1) * 10) {
+      J.meter++; J.schatz += JW.schatz;
+      this.melde("schatz", { x: C.x, y: C.y, schatz: J.schatz });
+    }
+    if (C.x >= J.ort.x1) {
+      J.frei = true; this.entkommen++;
+      J.schatz += JW.entkommen; this.bonus += J.schatz;
+      this.melde("entkommen", { x: C.x, y: C.y, bonus: J.schatz });
+      return;
+    }
+    if (this.zustand !== "fahrt" || lueckeK <= 0) {
+      this.erwischt++;
+      var rest = Math.floor(J.schatz / 2);
+      this.bonus += rest;
+      this.melde("erwischt", { x: J.x, y: J.y, r: J.r, bonus: rest });
+      if (this.zustand === "fahrt") FF.Physik.stoss(this.fz, JW.schubs, 1.2);
+      this.jagd = null;
+    }
+  };
+
   /* Pfützen: Räder, die ins Wasser tauchen, spritzen (Ereignis "platsch") und
      bremsen das Auto: a = bremse · v² · Eintauchtiefe (Mittel über alle Räder).
      Die Bremse wirkt auf Karosserie und Räder gleich (wie die Schwerkraft). */
@@ -1875,7 +1993,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       return;
     }
     if (u < 1) {                                   // sanft absetzen
-      if (hf.yBoden === undefined || this.gelaende.meerBei(hf.x) > 0) {      // Surf-Bucht: das Wasser hebt und senkt sich weiter
+      if (hf.yBoden === undefined || this.gelaende.meerBei(hf.x) > 0 || this.gelaende.tanzBei(hf.x, 0)) {      // Surf-Bucht: das Wasser hebt und senkt sich weiter
         FF.Physik.setzeAufBoden(fz, this.gelaende, hf.x, hf.a1);
         hf.yBoden = fz.chassis.y;
       }

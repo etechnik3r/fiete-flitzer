@@ -1056,6 +1056,43 @@ var FF = globalThis.FF = globalThis.FF || {};
         ton(520 * Math.pow(1.122, kn * 2), 0, 0.09, "triangle", 0.1, 700 * Math.pow(1.122, kn * 2)); ton(1040 * Math.pow(1.122, kn * 2), 0.05, 0.12, "sine", 0.06);
         if (kn >= 5) ton(1568, 0.1, 0.18, "sine", 0.07);
         break;
+      case "note":                     // Musikwelt: Klaviertaste (wert = MIDI-Nummer; + 200 = im Scheinwerfer, dann mit Begleitung)
+        var voll = wert >= 200, mi = voll ? wert - 200 : wert, fm = 440 * Math.pow(2, (mi - 69) / 12);
+        ton(fm, 0, 0.75, "triangle", 0.2); ton(fm * 2, 0, 0.4, "sine", 0.07); ton(fm * 3, 0, 0.16, "sine", 0.03); rauschen(0, 0.02, 0.03, 3000);
+        if (voll) {                                                    // Akkord dazu: F für F und A, G für D und H, sonst C
+          var ak = { 5: [41, 57, 60], 9: [41, 57, 65], 2: [43, 59, 67], 11: [43, 55, 62] }[mi % 12] || [36, 55, 64];
+          ak.forEach(function (m, ai) { ton(440 * Math.pow(2, (m - 69) / 12), 0, ai ? 0.5 : 0.7, "sine", ai ? 0.045 : 0.12); });
+        }
+        break;
+      case "applaus":                  // Musikwelt: Lied zu Ende, wert = 0 … 2
+        var kl = 14 + 14 * (wert || 0);
+        for (var ap = 0; ap < kl; ap++) rauschen(0.03 * ap + ((ap * 53) % 17) * 0.004, 0.05, 0.05 + 0.02 * ((ap * 7) % 3), 1800 + ((ap * 131) % 1500));
+        if (wert > 0) [523, 659, 784, 1047].forEach(function (f, i) { ton(f, i * 0.09, 0.35, "triangle", 0.11); });
+        break;
+      case "trommel":                  // Musikwelt: große Trommel
+        ton(130, 0, 0.45, "sine", 0.34, 48); rauschen(0, 0.09, 0.14, 1200); ton(65, 0.02, 0.5, "triangle", 0.12, 40);
+        break;
+      case "bumm":                     // Equalizer: Bassschlag und Hi-Hat, wert 0/1
+        if (wert) rauschen(0, 0.05, 0.035, 7000); else { ton(95, 0, 0.22, "sine", 0.2, 45); rauschen(0, 0.03, 0.04, 900); }
+        break;
+      case "gong":                     // Pharaonenland: Tempelgong, die Jagd beginnt
+        [98, 147, 233, 311].forEach(function (f, i) { ton(f, 0, 1.5 - i * 0.25, "sine", 0.13 - i * 0.025); }); rauschen(0, 0.3, 0.06, 1500);
+        break;
+      case "kugelLandet":
+        ton(60, 0, 0.6, "sine", 0.38, 28); rauschen(0, 0.5, 0.26, 420); rauschen(0.08, 0.35, 0.1, 1600);
+        break;
+      case "kugelRollt":               // tiefes Grollen, wert = Nähe 0 … 1
+        rauschen(0, 0.42, 0.06 + 0.14 * (wert || 0), 170 + 130 * (wert || 0)); ton(42 + 10 * (wert || 0), 0, 0.36, "triangle", 0.06 + 0.08 * (wert || 0), 36);
+        break;
+      case "kugelBruch":
+        ton(80, 0, 0.5, "sine", 0.3, 30); for (var kb = 0; kb < 9; kb++) rauschen(kb * 0.05, 0.12, 0.2 - kb * 0.017, 900 - kb * 60);
+        break;
+      case "sand":                     // Kugel zerfällt zu Sand: weiches Puff
+        rauschen(0, 0.7, 0.16, 2200); ton(220, 0, 0.3, "sine", 0.08, 90);
+        break;
+      case "schatz":                   // Jagd: wieder 10 m geschafft (wert = Meter/10, steigt)
+        ton(660 * Math.pow(2, Math.min(12, wert || 0) / 12), 0, 0.14, "triangle", 0.09);
+        break;
       case "surf":                     // Surf-Bucht: jede Sekunde auf der Welle eine Stufe höher (Dur-Tonleiter), dazu Rauschen
         var sfN = Math.max(1, Math.min(8, wert || 1)), sfT = [0, 2, 4, 5, 7, 9, 11, 12][sfN - 1], sf = 523 * Math.pow(2, sfT / 12);
         ton(sf, 0, 0.16, "triangle", 0.13); ton(sf * 1.5, 0.07, 0.22, "sine", 0.07); rauschen(0, 0.35, 0.05, 1800);

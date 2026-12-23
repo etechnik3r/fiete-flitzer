@@ -70,7 +70,7 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
 
 ## 🧩 Spielidee
 
-- **39 Welten × 4 Level** mit wachsender Länge, dazu je Welt ein
+- **41 Welten × 4 Level** mit wachsender Länge, dazu je Welt ein
   **Endlos-Modus ♾️** („Wie weit kommst du?“, alle 500 m ein Bonus):
   🌼 Blumenwiese · 🏜️ Sandwüste · 🚧 Baustelle · ❄️ Schneeberge ·
   🌙 Mondlandschaft · 🍭 Bonbon-Land · 🌴 Dschungel · 🦕 Urzeit · 🌋 Vulkaninsel ·
@@ -78,7 +78,7 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   🌧️ Pfützenland · 🌻 Riesengarten · 🍂 Herbststurm · 🐠 Meeresgrund · 🦉 Nachtwald ·
   🧸 Spielzeugfabrik · 🪐 Roter Planet · 🛸 Raumstation · 🔷 Glaswelt ·
   🧱 Klemmbaustein-Land · ⛰️ Gebirge · 👻 Geisterwelt · 🏰 Katapultwelt ·
-  🐷 Bauernhof · 🍎 Obstplantage · 🌀 Röhrenwelt · 🙃 Kopfüberwelt · 🦸 Superheldenwelt · 🟢 Schleimwelt · ☁️ Wolkeninseln · 🎪 Zirkus · 💾 Datenwelt · ⚗️ Chemiewelt · 🎄 Weihnachtswelt · 🎆 Silvesterwelt · 🏄 Surf-Bucht.
+  🐷 Bauernhof · 🍎 Obstplantage · 🌀 Röhrenwelt · 🙃 Kopfüberwelt · 🦸 Superheldenwelt · 🟢 Schleimwelt · ☁️ Wolkeninseln · 🎪 Zirkus · 💾 Datenwelt · ⚗️ Chemiewelt · 🎄 Weihnachtswelt · 🎆 Silvesterwelt · 🏄 Surf-Bucht · 🎹 Musikwelt · 🏺 Pharaonenland.
   Level 4 ist ein freiwilliges **🔥 Profi-Level**: Die nächste Welt öffnet
   sich schon nach Level 3, und dort führt der große Knopf in die neue Welt.
   Das Profi-Level gibt es als zweiten Knopf.
@@ -361,6 +361,20 @@ oben links ohne Kasten und lassen sich in den Einstellungen ausschalten.
   - Münzen, Kanister und Schilder schwimmen mit, dazu Bojen, Boote, Bälle und Gummienten (`welt.brandung.deko`).
   - Robotertest (Upgrades je 1, Normal): Der Profi kommt mit allen 27 Fahrzeugen in allen 4 Leveln ins Ziel (108 von 108).
     Gesurft werden 62–99 % der Zeit auf dem Wasser, auch mit Einrad und Lauf-Mech (Version 71: 0–74 %).
+- **🎹 Musikwelt** (Version 75, Welt 40, Seeds 4001–4004): eine Konzertbühne bei Nacht, das Bild steht in `musik.js`.
+  - **Klavierstraße** (`klavier`, `gelaende.baueKlavier`): eine Taste je Note, Breite nach Notenlänge. Jede Taste klingt beim
+    ersten Überfahren (Ereignis `taste`, Klang `note`), die Lieder stehen in `welt.klavier.lieder` (gemeinfrei). Der
+    **Scheinwerfer** wandert mit dem Lied. Im Licht zählt jede Note dreifach und bekommt eine Begleitung (`fahrt.klavierSchritt`).
+    Die Straße ist flach, sie ändert nichts an der Physik.
+  - **Equalizer-Straße** (`equalizer`, `gelaende.tanzSchritt`): eine stehende Welle als bewegte Fahrfläche, wie das Meer der
+    Surf-Bucht nur von Ort und Fahrtzeit abhängig (`flaechenTempo`), also für Geist und Online-Gegner gleich.
+  - **Trommeln** sind Trampoline mit `trampolinStil: "trommel"`.
+- **🏺 Pharaonenland** (Version 75, Welt 41, Seeds 4101–4104): Wüste mit Tempeln, das Bild steht in `aegypten.js`.
+  - **Verfolgungsjagd** (`verfolgung`, `fahrt.jagdSchritt`): Hinter dem Tempeltor fällt eine Steinkugel herunter und rollt dem
+    Auto nach. Sie passt ihr Tempo an Fahrzeug und Abstand an (`welt.jagd`: `anteil`, `fern`, `nah`, `gnade`), darum bleibt sie im
+    Bild. Je 10 m wächst der Schatz, am grünen Tor gibt es ihn ganz. Wer eingeholt wird, bekommt die Hälfte, die Kugel
+    zerfällt zu Sand. Sie berührt das Auto nie, man kann durch sie also nicht verlieren.
+  - **Pyramiden** (`pyramide`) kann man überfahren, oben liegt immer ein Diamant.
 - **⚗️ Chemiewelt** (Version 50): ein riesiges Chemielabor mit Fliesenboden (bunte
   Kleckse), Laborregalen und Glaskolben als Kulisse (`labor`, `kolben`), Deko:
   **Erlenmeyerkolben** (`@kolben`, bunte Flüssigkeit, Korken oder Dampf) und
@@ -1277,6 +1291,8 @@ Nur der große grüne Knopf (oder Enter/Leertaste) startet das Spiel.
 | `grafik.js` | Zeichnen: Fahrzeuge mit Fiete und Jonte (Körper und Outfit; den Kopf malt `kinder.js`), Münzen, Kanister, Ziel, Geist, Partikel, Kräfte-Pfeile, Tacho und der Ablauf einer Szene |
 | `grafik-welt.js` | Zeichnen der Welt: Himmel, Hintergrund-Ebenen mit Silhouetten, Höhlendecke, Boden, Pfützen, Hüpfpilze, Wetter, Nacht |
 | `surf.js` | Surf-Bucht: Meer am Horizont, Wellen mit Schaum, Surfbrett unter jedem Fahrzeug |
+| `musik.js` | Musikwelt: Bühnenlicht, Klaviertasten, Equalizer-Säulen, Scheinwerfer mit Dirigent, Trommel |
+| `aegypten.js` | Pharaonenland: Pyramiden, Tempeltore, Steinkugel |
 | `feuerwerk.js` | Silvesterwelt: Raketen und Bomben, fernes Feuerwerk, Stadt mit Turmuhr, Startrampe, Rakete auf dem Auto, Fallschirm, Feuerwerks-Batterie |
 | `spielstand.js` | Profile, Laden alter Spielstände, Spielstand-Code (ohne Browser, in Node testbar) |
 | `editor.js` | Strecken-Editor (noch versteckt, Entwickler-Bereich) |

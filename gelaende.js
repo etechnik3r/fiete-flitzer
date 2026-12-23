@@ -363,7 +363,9 @@ var FF = globalThis.FF = globalThis.FF || {};
                   wippenkette: (g.wippenkette || 0) * (0.7 + wild), podeste: (g.podeste || 0) * (0.7 + wild),
                   becken: (g.becken || 0) * (0.7 + wild),
                   ladebalken: (g.ladebalken || 0) * (0.7 + wild), portal: (g.portal || 0) * (0.7 + wild),
-                  raketenstart: (g.raketenstart || 0) * (0.7 + wild), brandung: (g.brandung || 0) * (0.7 + wild) },
+                  raketenstart: (g.raketenstart || 0) * (0.7 + wild), brandung: (g.brandung || 0) * (0.7 + wild),
+                  klavier: (g.klavier || 0) * (0.7 + wild), equalizer: (g.equalizer || 0) * (0.7 + wild),
+                  verfolgung: (g.verfolgung || 0) * (0.7 + wild), pyramide: (g.pyramide || 0) * (0.7 + wild) },
       // Bauernhof: Scheunen gleichmäßig über das Level verteilt (nicht zufällig)
       scheuneAbstand: g.scheunen ? (this.endlos ? 150 : (optionen.laenge - 150) / g.scheunen) : 0,
       scheunenAnzahl: g.scheunen || 0,
@@ -452,6 +454,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.wolken = [];              // {x0, x1, y, schanze, sink, last, …} – nach x sortiert
     this.dyn = [];                 // bewegliche Fahrflächen (Zirkus): Seilbrücken, Wippen, Hochseile, Klapprampen (dynSchritt)
     this.brandung = [];            // Surf-Bucht: Meeresstücke {x0, x1, …} mit laufenden Wellen (brandungSchritt), nach x sortiert
+    this.klaviere = [];            // Musikwelt: Klavierstraßen {x0, x1, tasten:[{x0, x1, noten, …}], lied, teil} (fahrt.js klavierSchritt)
+    this.tanz = [];                // Musikwelt: Equalizer-Straßen {x0, x1, ruhe, …}, deren Boden im Takt auf und ab geht (tanzSchritt)
+    this.jagden = [];              // Pharaonenland: Verfolgungsjagden {x0, x1, benutzt, …} (fahrt.js jagdSchritt)
+    this.pyramiden = [];           // Pharaonenland: große Pyramiden, über die man fährt {x0, x1, xs, H, …} (Grafik, Gipfel-Bonus)
     this.reifen = [];              // Zirkus: Feuerreifen (nur Grafik, Münzen hindurch)
     this.hBild = welt.becken && welt.becken.kolben ? [] : null;   // Boden für die Grafik, wenn die Fahrfläche (h) davon abweicht (Brücke über der Manege)
     this.stufe = this.endlos ? 1 : optionen.stufe;
@@ -477,7 +483,8 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* ---------- Bau-Elemente ---------- */
   var TYPEN = ["schanze", "buckel", "steil", "tal", "berg", "sprung", "wellen", "klippe", "rampe", "kuppe", "stufe",
                "looping", "luecke", "trampolin", "band", "schwebe", "katapult", "scheune", "seil", "wippe", "hochseil", "klapprampe", "wippenkette", "podeste", "becken",
-               "ladebalken", "portal", "raketenstart", "brandung"];
+               "ladebalken", "portal", "raketenstart", "brandung",
+               "klavier", "equalizer", "verfolgung", "pyramide"];
 
   Gelaende.prototype.neuesElement = function (xs) {
     var p = this.p, r = this.rnd, f = this.fortschritt(xs);
@@ -505,6 +512,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (typ === "becken" && !this.endlos && xs + 100 > this.ziel) typ = "buckel";   // Behälter nie hinter dem Ziel
     if ((typ === "portal" && xs + 120 > this.ziel || typ === "ladebalken" && xs + 70 > this.ziel || typ === "raketenstart" && xs + 110 > this.ziel) && !this.endlos) typ = "buckel";
     if (typ === "brandung" && !this.endlos && xs + this.welt.brandung.lang + 60 > this.ziel) typ = "schanze";   // Meer nie über das Ziel hinaus
+    // Musikwelt und Pharaonenland: nichts davon ragt über das Ziel hinaus
+    if (!this.endlos && (typ === "klavier" && xs + 100 > this.ziel || typ === "equalizer" && xs + 95 > this.ziel)) typ = "schanze";
+    if (!this.endlos && typ === "verfolgung" && xs + 205 > this.ziel) typ = "pyramide";
+    if (!this.endlos && typ === "pyramide" && xs + 95 > this.ziel) typ = "schanze";
     if (p.scheuneAbstand && xs - this.scheuneEnde >= p.scheuneAbstand * 0.72 && (this.endlos || (xs + 60 < this.ziel && this.scheunen.length < p.scheunenAnzahl))) typ = "scheune";
     var stark = Math.min(1.5, f + 0.2) * (0.85 + 0.3 * p.wild);   // Elemente wachsen mit Strecke und Level
 
@@ -517,6 +528,42 @@ var FF = globalThis.FF = globalThis.FF || {};
       el.Lflach = el.La + el.Lm + 6; el.Lo = 14;
       el.xe = xs + el.Lflach + el.Lo;
       this.brandung.push({ x0: xs + el.La, x1: xs + el.La + el.Lm, i0: -1 });
+    } else if (typ === "klavier") {
+      this.baueKlavier(el, xs);
+    } else if (typ === "equalizer") {
+      // Musikwelt: Equalizer-Straße. Der Boden besteht aus Säulen, die im Takt auf und ab gehen (tanzSchritt)
+      el.flach = true;
+      el.La = 8; el.Lm = this.welt.equalizer.lang * (0.85 + 0.3 * r());
+      el.Lflach = el.La + el.Lm + 16; el.Lo = 14;
+      el.xe = xs + el.Lflach + el.Lo;
+      this.tanz.push({ x0: xs + el.La, x1: xs + el.La + el.Lm, i0: -1, drin: false });
+    } else if (typ === "verfolgung") {
+      // Pharaonenland: Schlucht mit runden Hügeln zwischen zwei Toren. Hinter dem ersten Tor löst
+      // sich eine riesige Steinkugel und rollt dem Auto hinterher (fahrt.js jagdSchritt)
+      el.flach = true;
+      el.La = 14; el.huegel = [];
+      var sH = el.La + 16, nH = 3 + (p.wild > 0.5 ? 1 : 0);
+      for (var kH = 0; kH < nH; kH++) {
+        var hu = { s: sH, P: 17 + 6 * r(), A: (1.0 + 0.8 * r()) * (0.8 + 0.3 * p.wild) };
+        el.huegel.push(hu); sH += hu.P + 5 + 5 * r();
+      }
+      el.Lj = sH + 4 - el.La;
+      el.Lflach = el.La + el.Lj + 16; el.Lo = 14;
+      el.xe = xs + el.Lflach + el.Lo;
+      this.jagden.push({ x0: xs + el.La, x1: xs + el.La + el.Lj, benutzt: false, fertig: false });
+      this.sperrzonen.push([xs + el.La - 1, xs + el.La + 1.5], [xs + el.La + el.Lj - 1, xs + el.La + el.Lj + 1.5]);
+    } else if (typ === "pyramide") {
+      // Pharaonenland: eine große Pyramide mit goldener Spitze, gerade Flanken wie in echt
+      el.flach = true;
+      el.La = 10;
+      el.H = (6.0 + 1.6 * r()) * (0.8 + 0.3 * p.wild);
+      el.tU = Math.tan(Math.min(p.maxAuf * 0.92, 27 * GRAD));
+      el.tD = Math.tan(30 * GRAD);
+      el.Lp = 1.8;
+      el.sA = el.La + el.H / el.tU; el.sB = el.sA + el.Lp; el.sE = el.sB + el.H / el.tD;
+      el.Lflach = el.sE + 10; el.Lo = 14;
+      el.xe = xs + el.Lflach + el.Lo;
+      this.pyramiden.push({ x0: xs + el.La, xa: xs + el.sA, xb: xs + el.sB, x1: xs + el.sE, H: el.H, y: null, oben: false, platziert: false });
     } else if (typ === "schanze") {
       el.L = 7 + r() * 5;                        // Anlauf-Rampe
       el.H = (1.0 + r() * 1.3) * Math.min(1.4, f + 0.2);
@@ -1127,7 +1174,20 @@ var FF = globalThis.FF = globalThis.FF || {};
       case "roehre":
       case "raketenstart":
       case "brandung":
+      case "klavier":
+      case "equalizer":
         return 0;                                   // nur ebener Boden – Scheune und Röhre stehen in scheunen/roehren
+      case "verfolgung":
+        for (var ih = 0; ih < el.huegel.length; ih++) {
+          var hu = el.huegel[ih], uh = (s - hu.s) / hu.P;
+          if (uh > 0 && uh < 1) { var sih = Math.sin(Math.PI * uh); return hu.A * sih * sih; }
+        }
+        return 0;
+      case "pyramide":
+        if (s < el.La) return 0;
+        if (s < el.sA) return (s - el.La) * el.tU;
+        if (s < el.sB) return el.H + 0.35 * Math.sin(Math.PI * (s - el.sA) / el.Lp);
+        return Math.max(0, el.H - (s - el.sB) * el.tD);
       case "ladebalken":
         var sl2 = s - el.La;                        // Papierkorb-Grube unter der Ladebalken-Brücke
         if (sl2 < 0 || sl2 > el.G) return 0;
@@ -1271,7 +1331,76 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
     this.dynAnlegen();
     if (this.brandung.length) this.brandungAnlegen();
+    if (this.tanz.length) this.tanzAnlegen();
     this.platziereInhalte(this.xEnde() - 40);
+  };
+
+  /* =========================================================================
+     MUSIKWELT (Version 75)
+     Klavierstraße: ebene Straße aus Tasten. Jede Taste ist eine Note des Liedes, ihre Breite ist
+     die Dauer der Note (welt.klavier.meter je Schlag). Wer gleichmäßig fährt, spielt das Lied richtig.
+     Equalizer-Straße: stehende Welle, nur vom Ort und der Fahrtzeit abhängig (Geist und Online gleich):
+         y(x, t) = Ruhe + A · Rand(x) · (1 + sin(2π·x/L) · sin(ω·t)) / 2
+     ========================================================================= */
+  Gelaende.prototype.baueKlavier = function (el, xs) {
+    var KW = this.welt.klavier, LL = KW.lieder;
+    var nr = this.klavierNr = (this.klavierNr || 0) + 1;                       // Endlos: alle Lieder reihum
+    var lied = LL[(this.endlos ? Math.floor((nr - 1) / 2) : this.stufe) % LL.length], teil = (nr - 1) % lied.teile.length;
+    el.flach = true;
+    el.La = 10;
+    var x = xs + el.La, T = [];
+    lied.teile[teil].split(" ").forEach(function (n) {
+      var q = n.split(":"), b = (+q[1] || 1) * KW.meter;
+      T.push({ x0: x, x1: x + b, note: +q[0], an: -9 });
+      x += b;
+    });
+    this.klaviere.push({ x0: xs + el.La, x1: x, tasten: T, lied: lied.name, teil: teil, i: 0, treffer: 0, begonnen: false, fertig: false });
+    el.Lflach = x - xs + 6; el.Lo = 14;
+    el.xe = xs + el.Lflach + el.Lo;
+  };
+  var RAND_TANZ = 7;
+  Gelaende.prototype.tanzAnlegen = function () {
+    for (var n = 0; n < this.tanz.length; n++) {
+      var Z = this.tanz[n];
+      if (Z.i0 >= 0 || Z.x1 + 1 > this.xEnde()) continue;
+      if (!this.hBild) this.hBild = this.h.slice();
+      Z.i0 = Math.ceil((Z.x0 - this.x0) / this.dx); Z.i1 = Math.floor((Z.x1 - this.x0) / this.dx);
+      Z.ruhe = this.h.slice(Z.i0, Z.i1 + 1);
+    }
+  };
+  /* Höhe der Säulen über der Straße (tempo = true: ∂y/∂t) */
+  Gelaende.prototype.tanzBei = function (x, t, tempo) {
+    for (var i = 0; i < this.tanz.length; i++) {
+      var Z = this.tanz[i];
+      if (x <= Z.x0 || x >= Z.x1) continue;
+      var E = this.welt.equalizer, om = E.takt * 2 * Math.PI;
+      var A = E.hoehe[this.stufe] / 2 * glatt(0, RAND_TANZ, Math.min(x - Z.x0, Z.x1 - x)), s = Math.sin(2 * Math.PI * (x - Z.x0) / E.laenge);
+      return tempo ? A * s * om * Math.cos(om * t) : A * (1 + s * Math.sin(om * t));
+    }
+    return 0;
+  };
+  /* Wie brandungSchritt: Boden um das Auto jeden Schritt, weiter weg und die Münzen darauf jeden vierten */
+  Gelaende.prototype.tanzSchritt = function (t, x) {
+    this.tanzZeit = t;
+    this.tanzNr = ((this.tanzNr || 0) + 1) % 4;
+    var weit = this.tanzNr === 1, xa = x - (weit ? 45 : 20), xb = x + (weit ? 60 : 12), nah = false, n, i;
+    for (n = 0; n < this.tanz.length; n++) {
+      var Z = this.tanz[n];
+      if (Z.i0 < 0 || Z.x1 < xa || Z.x0 > xb) continue;
+      nah = true;
+      i = Math.max(Z.i0, Math.floor((xa - this.x0) / this.dx));
+      for (var bis = Math.min(Z.i1, Math.ceil((xb - this.x0) / this.dx)); i <= bis; i++) this.h[i] = Z.ruhe[i - Z.i0] + this.tanzBei(this.x0 + i * this.dx, t);
+    }
+    if (!weit || !nah) return;
+    var L = [this.muenzen, this.tanks, this.raketen, this.schilder];
+    for (n = 0; n < L.length; n++) for (i = 0; i < L[n].length; i++) {
+      var o = L[n][i];
+      if (o.x < xa || o.x > xb || o.weg) continue;
+      var dy = this.tanzBei(o.x, t);
+      if (!dy && o.yRuhe === undefined) continue;
+      if (o.yRuhe === undefined) o.yRuhe = o.y;
+      o.y = o.yRuhe + dy;
+    }
   };
 
   /* =========================================================================
@@ -1316,6 +1445,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       var w = this.wolkeBei(x);
       return !w ? 0 : w.last ? -w.rate : w.sink > 0 ? this.welt.wolken.heben : 0;
     }
+    if (this.tanz.length) return this.tanzBei(x, this.tanzZeit || 0, true);
     var m = this.meerBei(x), B = this.welt.brandung;
     return m ? -B.hoehe * m * Math.PI * B.tempo / B.laenge * Math.sin(2 * Math.PI * (x - B.tempo * this.wellenZeit) / B.laenge) : 0;
   };
@@ -2191,6 +2321,15 @@ var FF = globalThis.FF = globalThis.FF || {};
       }
     }
 
+    // Pyramiden: auf der goldenen Spitze liegt immer ein Diamant, an der Flanke hinauf Goldmünzen
+    for (i = 0; i < this.pyramiden.length; i++) {
+      var py = this.pyramiden[i];
+      if (py.platziert || py.x1 > bis - 5) continue;
+      py.platziert = true;
+      py.y = this.hoeheBei(py.x0 - 1);
+      this.neueMuenze((py.xa + py.xb) / 2, this.hoeheBei((py.xa + py.xb) / 2) + 1.4, 100);
+    }
+
     // Schwebe-Säulen: Münzen hoch oben im Bogen, in der Mitte ein Diamant
     for (i = 0; i < this.schwebezonen.length; i++) {
       var zs = this.schwebezonen[i];
@@ -2282,6 +2421,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     while (this.dyn.length && this.dyn[0].b < xHinten) this.dyn.shift();
     while (this.reifen.length && this.reifen[0].x < xHinten) this.reifen.shift();
     while (this.brandung.length && this.brandung[0].x1 < xHinten) this.brandung.shift();
+    while (this.klaviere.length && this.klaviere[0].x1 < xHinten - 20) this.klaviere.shift();
+    while (this.tanz.length && this.tanz[0].x1 < xHinten) this.tanz.shift();
+    while (this.jagden.length && this.jagden[0].x1 < xHinten - 40) this.jagden.shift();
+    while (this.pyramiden.length && this.pyramiden[0].x1 < xHinten) this.pyramiden.shift();
     while (this.portale.length && this.portale[0].x2 < xHinten) this.portale.shift();
     while (this.startrampen.length && this.startrampen[0].x < xHinten) this.startrampen.shift();
     while (this.roehren.length && this.roehren[0].x + this.roehren[0].span < xHinten) this.roehren.shift();

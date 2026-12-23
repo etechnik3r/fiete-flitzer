@@ -525,7 +525,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     }
     var band = gel.baender && gel.baender.length > 0;
     var meer = gel.brandung && gel.brandung.length > 0;           // Surf-Bucht: Wasser hebt und senkt sich, die Räder rutschen
-    var hebt = meer || gel.wolken && gel.wolken.length > 0;       // Boden, der sich bewegt: Wellen, sinkende Wolken (Version 73)
+    var hebt = meer || gel.wolken && gel.wolken.length > 0 || gel.tanz && gel.tanz.length > 0;       // Boden, der sich bewegt: Wellen, sinkende Wolken (Version 73)
     var eis = gel.eisfelder && gel.eisfelder.length > 0;          // Weihnachtswelt: Glatteis
     for (i = 0; i < nR; i++) {
       R = RR[i]; k = R.k; ko = R.kontakt;

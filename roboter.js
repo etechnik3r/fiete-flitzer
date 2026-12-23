@@ -57,6 +57,10 @@ var FF = globalThis.FF = globalThis.FF || {};
     function eingabe(f, dt) {
       var e = eingabeRoh(f, dt);
       if (f.gelaende.brandung.length && f.gelaende.meerBei(f.fz.chassis.x) > 0.4 && f.fz.status.radKontakte > 0) return { gas: false, bremse: false };   // Surf-Bucht: Gas weg, die nächste Welle nimmt das Auto mit
+      if (f.klavier && f.licht && !inDerLuft(f.fz.status) && !f.werte.tritt && !f.werte.aufzieh) {      // Musikwelt: im Scheinwerfer bleiben
+        if (f.lichtVor < -4 && f.fz.status.vorwaerts > f.licht.v) return { gas: false, bremse: true };
+        if (f.lichtVor < -0.5 || f.fz.status.vorwaerts > f.licht.v + 2.5) return { gas: false, bremse: false };
+      }
       if (f.werte.aufzieh && !(e.bremse && !inDerLuft(f.fz.status))) return e.gas || inDerLuft(f.fz.status) ? federFahrt(f, laedt) : e;
       if (f.werte.tritt && e.gas && !e.bremse && !inDerLuft(f.fz.status)) {
         tippUhr = (tippUhr + dt) % TIPP_PERIODE;

@@ -271,6 +271,8 @@ button { font: inherit; color: inherit; }
 .takt-punkte i { display: block; width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); transition: background 0.12s, transform 0.12s; }
 .takt-punkte i.an { background: #ffd23f; transform: scale(1.15); }
 .takt-hinweis.voll .takt-punkte i.an { background: #5dffa8; }
+.takt-hinweis.gefahr { background: rgba(170, 35, 30, 0.88); }
+.takt-hinweis.gefahr .takt-punkte i.an { background: #ff8a5a; }
 .takt-hinweis.treffer { animation: taktPuls 0.25s ease-out; }
 @keyframes taktPuls { 0% { transform: translateX(-50%) scale(1.14); } 100% { transform: translateX(-50%) scale(1); } }
 /* Landefenster: Gas-Pedal blinkt kurz mit „👆“, wenn der Stab gerade aufsetzt (Metronom für den Takt) */

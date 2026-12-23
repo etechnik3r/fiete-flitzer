@@ -1877,6 +1877,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         ctx.beginPath(); ctx.arc(sx(K, t.x0 + (t.x1 - t.x0) * 0.35), sy(K, basis + t.H * 0.55), (t.x1 - t.x0) * 0.22 * K.s, 1.15 * Math.PI, 1.45 * Math.PI); ctx.stroke();
         continue;
       }
+      if (gel.welt.trampolinStil === "trommel" && FF.Musik) { FF.Musik.zeichneTrommel(ctx, K, t, basis, top, dt); continue; }   // Musikwelt (musik.js)
       if (gel.welt.trampolinStil === "batterie" && FF.Feuerwerk) {   // Silvesterwelt: Feuerwerks-Batterie (feuerwerk.js)
         FF.Feuerwerk.prototype.zeichneBatterie(ctx, K, t, basis, top, dt);
         continue;
@@ -1919,7 +1920,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     this.art = art; this.teile = []; this.bursts = []; this.naechster = 0.6; this.letztesX = null; this.letztesY = null;
     if (!art) return;
     // Wenige Teilchen: Sie liegen vor dem Auto und sollen nicht ablenken
-    var n = { sterne: 70, feuerwerk: 40, schnee: 20, schleim: 12, binaer: 26, glitzer: 18, regen: 46, laub: 22, blasen: 18, gluehwuermchen: 16, marsstaub: 26, adler: 3, fledermaeuse: 7 }[art] || 14;
+    var n = { sterne: 70, feuerwerk: 40, schnee: 20, noten: 12, schleim: 12, binaer: 26, glitzer: 18, regen: 46, laub: 22, blasen: 18, gluehwuermchen: 16, marsstaub: 26, adler: 3, fledermaeuse: 7 }[art] || 14;
     for (var i = 0; i < n; i++) {
       this.teile.push({ x: Math.random() * (K.b || 800), y: (art === "gluehwuermchen" ? 0.4 + 0.35 * Math.random() : Math.random()) * (K.h || 400), p: Math.random() * 6.28, g: 0.5 + Math.random() });
     }
@@ -1951,6 +1952,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       else if (art === "funken") { t.y -= (30 + 30 * t.g) * dt; t.x += Math.sin(zeit * 2 + t.p) * 10 * dt - dx * 0.6; }
       else if (art === "staub") { t.y += Math.sin(zeit * 0.7 + t.p) * 6 * dt; t.x += (-14 - 10 * t.g) * dt - dx * 0.8; }
       else if (art === "glitzer") { t.y += Math.sin(zeit * 0.5 + t.p) * 5 * dt - 3 * dt; t.x += Math.cos(zeit * 0.4 + t.p) * 4 * dt - dx * 0.7; }
+      else if (art === "noten") { t.y -= (14 + 12 * t.g) * dt; t.x += Math.sin(zeit * 0.9 + t.p) * 14 * dt - dx * 0.6; }
       else if (art === "regen") { t.y += (620 + 260 * t.g) * dt; t.x += -90 * dt - dx * 0.9; }
       else if (art === "schleim") { t.y += (70 + 70 * t.g) * dt; t.x += -dx * 0.6; }
       else if (art === "binaer") { t.y += (35 + 45 * t.g) * dt; t.x += -dx * 0.6; }
@@ -2004,6 +2006,10 @@ var FF = globalThis.FF = globalThis.FF || {};
       } else if (art === "staub") {
         ctx.fillStyle = "rgba(196,150,92," + (0.22 + 0.18 * t.g) + ")";
         ctx.beginPath(); ctx.arc(t.x, t.y, 1.5 + 2.2 * t.g, 0, Math.PI * 2); ctx.fill();
+      } else if (art === "noten") {                          // Musikwelt: kleine bunte Noten steigen auf
+        ctx.font = "bold " + Math.round(13 + 8 * t.g) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = ["rgba(255,226,122,0.6)", "rgba(255,160,210,0.6)", "rgba(150,220,255,0.6)"][i % 3];
+        ctx.fillText(i % 2 ? "\u266A" : "\u266B", t.x, t.y + Math.sin(zeit * 2 + t.p) * 3);
       } else if (art === "binaer") {                         // Datenwelt: Einsen und Nullen rieseln herab und wechseln ab und zu
         var ziffer = (i + Math.floor(zeit * 0.9 + t.p * 3)) % 2 ? "1" : "0";
         ctx.font = "bold " + Math.round(10 + 7 * t.g) + "px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";

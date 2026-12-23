@@ -581,6 +581,171 @@
       for (i = 0; i < 5; i++) { var w2 = -Math.PI / 2 + i * Math.PI * 2 / 5; for (var k = 1; k <= 3; k++) { g.beginPath(); g.arc(Math.cos(w2) * u * 0.17 * k, Math.sin(w2) * u * 0.17 * k, u * 0.04, 0, Math.PI * 2); g.fill(); } }
       g.restore();
     } },
+    /* ----- Musikwelt (Version 75) ----- */
+    note: { breite: 0.8, sinken: -0.12, male: function (g, u, R) {
+      var f = ["#ff5f7a", "#ffb52e", "#4fcf5a", "#2fb4ef", "#a86bff"][Math.floor(R() * 5)], zwei = R() < 0.5;
+      g.save(); g.rotate((R() - 0.5) * 0.3); g.strokeStyle = f; g.fillStyle = f; g.lineCap = "round"; g.lineWidth = u * 0.07;
+      var kopf = function (x, y) { g.beginPath(); g.ellipse(x, y, u * 0.17, u * 0.13, -0.35, 0, Math.PI * 2); g.fill(); };
+      if (zwei) {
+        kopf(-u * 0.26, -u * 0.14); kopf(u * 0.24, -u * 0.22);
+        g.beginPath(); g.moveTo(-u * 0.12, -u * 0.18); g.lineTo(-u * 0.12, -u * 0.86); g.moveTo(u * 0.38, -u * 0.26); g.lineTo(u * 0.38, -u * 0.94); g.stroke();
+        g.lineWidth = u * 0.14; g.lineCap = "butt"; g.beginPath(); g.moveTo(-u * 0.155, -u * 0.82); g.lineTo(u * 0.415, -u * 0.9); g.stroke();
+      } else {
+        kopf(-u * 0.1, -u * 0.14);
+        g.beginPath(); g.moveTo(u * 0.04, -u * 0.18); g.lineTo(u * 0.04, -u * 0.93); g.quadraticCurveTo(u * 0.34, -u * 0.76, u * 0.26, -u * 0.46); g.stroke();
+      }
+      g.fillStyle = "rgba(255,255,255,0.45)"; g.beginPath(); g.ellipse(zwei ? -u * 0.31 : -u * 0.15, -u * 0.18, u * 0.05, u * 0.03, -0.4, 0, Math.PI * 2); g.fill();
+      g.restore();
+    } },
+    notenschluessel: { breite: 0.7, sinken: 0.02, male: function (g, u) {
+      var weg = function () {
+        g.beginPath(); g.moveTo(-u * 0.03, -u * 0.3);
+        g.bezierCurveTo(-u * 0.16, -u * 0.34, -u * 0.13, -u * 0.5, u * 0.03, -u * 0.49);
+        g.bezierCurveTo(u * 0.24, -u * 0.47, u * 0.23, -u * 0.17, u * 0.01, -u * 0.17);
+        g.bezierCurveTo(-u * 0.34, -u * 0.17, -u * 0.32, -u * 0.5, -u * 0.08, -u * 0.65);
+        g.bezierCurveTo(u * 0.17, -u * 0.8, u * 0.13, -u * 0.98, u * 0.05, -u * 0.98);
+        g.bezierCurveTo(-u * 0.06, -u * 0.98, -u * 0.07, -u * 0.82, -u * 0.03, -u * 0.62);
+        g.lineTo(u * 0.06, -u * 0.12); g.bezierCurveTo(u * 0.07, -u * 0.01, -u * 0.12, -u * 0.01, -u * 0.13, -u * 0.09);
+      };
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.strokeStyle = "#8a5a10"; g.lineWidth = u * 0.085; weg(); g.stroke();
+      g.strokeStyle = "#ffcf3a"; g.lineWidth = u * 0.055; weg(); g.stroke();
+      g.fillStyle = "#ffcf3a"; g.beginPath(); g.arc(-u * 0.11, -u * 0.1, u * 0.055, 0, Math.PI * 2); g.fill();
+    } },
+    trompete: { breite: 1.7, sinken: 0.02, male: function (g, u, R) {
+      g.save(); g.translate(0, -u * 0.5); g.rotate(-0.3 + (R() - 0.5) * 0.2);
+      var gr = g.createLinearGradient(0, -u * 0.4, 0, u * 0.4); gr.addColorStop(0, "#fff0a8"); gr.addColorStop(0.5, "#ffc62e"); gr.addColorStop(1, "#b9781a");
+      g.strokeStyle = "#e0a020"; g.lineWidth = u * 0.075; g.lineCap = "round";
+      g.beginPath(); g.moveTo(-u * 0.78, 0); g.lineTo(u * 0.35, 0); g.stroke();
+      g.beginPath(); g.moveTo(-u * 0.4, 0); g.lineTo(-u * 0.4, u * 0.14); g.quadraticCurveTo(-u * 0.4, u * 0.25, -u * 0.28, u * 0.25); g.lineTo(u * 0.12, u * 0.25); g.quadraticCurveTo(u * 0.24, u * 0.25, u * 0.24, u * 0.1); g.lineTo(u * 0.24, 0); g.stroke();
+      g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.018);
+      g.beginPath(); g.moveTo(u * 0.25, -u * 0.05); g.quadraticCurveTo(u * 0.55, -u * 0.06, u * 0.78, -u * 0.36); g.lineTo(u * 0.78, u * 0.36); g.quadraticCurveTo(u * 0.55, u * 0.06, u * 0.25, u * 0.05); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#8a5510"; g.beginPath(); g.ellipse(u * 0.78, 0, u * 0.07, u * 0.35, 0, 0, Math.PI * 2); g.fill();
+      for (var i = 0; i < 3; i++) { var x = -u * 0.22 + i * u * 0.14; g.fillStyle = gr; g.fillRect(x, -u * 0.2, u * 0.09, u * 0.42); g.fillStyle = "#fffdf0"; g.fillRect(x + u * 0.015, -u * 0.28, u * 0.06, u * 0.08); }
+      g.restore();
+    } },
+    trommel: { breite: 1.3, sinken: 0.06, male: function (g, u, R) {
+      var f = ["#e8443a", "#2f7de0", "#36b37e", "#9a5cf0"][Math.floor(R() * 4)], b = u * 0.5, gr = g.createLinearGradient(-b, 0, b, 0);
+      gr.addColorStop(0, hell(f, 0.3)); gr.addColorStop(0.5, f); gr.addColorStop(1, dunkel(f, 0.3));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(-b, -u * 0.7); g.lineTo(-b, -u * 0.1); g.quadraticCurveTo(0, u * 0.06, b, -u * 0.1); g.lineTo(b, -u * 0.7); g.closePath(); g.fill();
+      g.strokeStyle = "#ffe27a"; g.lineWidth = u * 0.03; g.beginPath(); for (var i = 0; i <= 6; i++) { var x = -b + 2 * b * i / 6; if (i) g.lineTo(x, i % 2 ? -u * 0.12 : -u * 0.62); else g.moveTo(x, -u * 0.62); } g.stroke();
+      g.strokeStyle = "#ffcf4a"; g.lineWidth = u * 0.07; g.beginPath(); g.moveTo(-b, -u * 0.1); g.quadraticCurveTo(0, u * 0.06, b, -u * 0.1); g.stroke();
+      g.fillStyle = "#fffaf0"; g.beginPath(); g.ellipse(0, -u * 0.7, b, u * 0.12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = "#c08a4a"; g.lineWidth = u * 0.045; g.lineCap = "round"; g.beginPath(); g.moveTo(-u * 0.05, -u * 0.74); g.lineTo(u * 0.5, -u * 0.98); g.moveTo(u * 0.05, -u * 0.72); g.lineTo(-u * 0.45, -u * 0.99); g.stroke();
+      g.fillStyle = "#e0ad6a"; g.beginPath(); g.arc(-u * 0.05, -u * 0.74, u * 0.05, 0, Math.PI * 2); g.arc(u * 0.05, -u * 0.72, u * 0.05, 0, Math.PI * 2); g.fill();
+    } },
+    lautsprecher: { breite: 0.72, sinken: 0.02, male: function (g, u, R) {
+      var b = u * 0.3, f = ["#ff6fb5", "#ffd23f", "#4fc3ff"][Math.floor(R() * 3)], gr = g.createLinearGradient(-b, 0, b, 0);
+      gr.addColorStop(0, "#4a4164"); gr.addColorStop(1, "#241c3a"); g.fillStyle = gr; g.fillRect(-b, -u, 2 * b, u); g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.015); g.strokeRect(-b, -u, 2 * b, u);
+      var box = function (y, r) {
+        g.fillStyle = "#17102a"; g.beginPath(); g.arc(0, y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = f; g.lineWidth = r * 0.16; g.stroke();
+        var k = g.createRadialGradient(-r * 0.2, -r * 0.2 + y, 0, 0, y, r * 0.75); k.addColorStop(0, "#8f86ab"); k.addColorStop(1, "#3a3154"); g.fillStyle = k; g.beginPath(); g.arc(0, y, r * 0.7, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#17102a"; g.beginPath(); g.arc(0, y, r * 0.24, 0, Math.PI * 2); g.fill();
+      };
+      box(-u * 0.3, u * 0.23); box(-u * 0.76, u * 0.15);
+      g.fillStyle = f; g.fillRect(-b * 0.85, -u * 0.075, b * 0.5, u * 0.025); g.fillStyle = "#5dffa8"; g.beginPath(); g.arc(b * 0.75, -u * 0.06, u * 0.018, 0, Math.PI * 2); g.fill();
+    } },
+    mikrofon: { breite: 0.5, sinken: 0.02, male: function (g, u, R) {
+      g.save(); g.strokeStyle = "#3a3350"; g.lineCap = "round"; g.lineWidth = u * 0.04;
+      g.beginPath(); g.moveTo(0, -u * 0.04); g.lineTo(0, -u * 0.72); g.moveTo(-u * 0.2, 0); g.lineTo(0, -u * 0.06); g.lineTo(u * 0.2, 0); g.stroke();
+      g.translate(0, -u * 0.74); g.rotate(R() < 0.5 ? 0.5 : -0.5); g.fillStyle = "#4d4568"; g.beginPath(); g.moveTo(-u * 0.035, u * 0.08); g.lineTo(-u * 0.065, -u * 0.1); g.lineTo(u * 0.065, -u * 0.1); g.lineTo(u * 0.035, u * 0.08); g.closePath(); g.fill();
+      var gr = g.createRadialGradient(-u * 0.04, -u * 0.2, 0, 0, -u * 0.17, u * 0.11); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#8b90a5"); g.fillStyle = gr; g.beginPath(); g.arc(0, -u * 0.17, u * 0.1, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffcf3a"; g.fillRect(-u * 0.075, -u * 0.12, u * 0.15, u * 0.035); g.restore();
+    } },
+    gitarre: { breite: 0.7, sinken: 0.03, male: function (g, u, R) {
+      var f = ["#e07b2e", "#d8433f", "#2f8fd0", "#c99a4a"][Math.floor(R() * 4)];
+      g.save(); g.rotate((R() - 0.5) * 0.25); g.fillStyle = "#6a4022"; g.fillRect(-u * 0.028, -u * 0.92, u * 0.056, u * 0.5); g.fillStyle = "#3c2412"; g.fillRect(-u * 0.05, -u, u * 0.1, u * 0.1);
+      var gr = g.createRadialGradient(-u * 0.08, -u * 0.32, u * 0.03, 0, -u * 0.22, u * 0.3); gr.addColorStop(0, hell(f, 0.45)); gr.addColorStop(1, dunkel(f, 0.15));
+      g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.015);
+      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-u * 0.3, 0, -u * 0.27, -u * 0.26, -u * 0.14, -u * 0.29); g.bezierCurveTo(-u * 0.22, -u * 0.46, -u * 0.08, -u * 0.5, 0, -u * 0.48); g.bezierCurveTo(u * 0.08, -u * 0.5, u * 0.22, -u * 0.46, u * 0.14, -u * 0.29); g.bezierCurveTo(u * 0.27, -u * 0.26, u * 0.3, 0, 0, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#33200f"; g.beginPath(); g.arc(0, -u * 0.29, u * 0.065, 0, Math.PI * 2); g.fill(); g.fillRect(-u * 0.07, -u * 0.12, u * 0.14, u * 0.025);
+      g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = Math.max(0.6, u * 0.005); g.beginPath(); for (var i = -1; i <= 1; i++) { g.moveTo(i * u * 0.015, -u * 0.11); g.lineTo(i * u * 0.015, -u * 0.95); } g.stroke(); g.restore();
+    } },
+    geige: { breite: 0.7, sinken: 0.03, male: function (g, u, R) {
+      g.save(); g.rotate((R() - 0.5) * 0.3); g.fillStyle = "#2a180c"; g.fillRect(-u * 0.022, -u * 0.88, u * 0.044, u * 0.6);
+      g.strokeStyle = "#5c3518"; g.lineWidth = u * 0.03; g.beginPath(); g.arc(u * 0.015, -u * 0.92, u * 0.035, 0, Math.PI * 1.6); g.stroke();
+      var gr = g.createRadialGradient(-u * 0.06, -u * 0.36, u * 0.02, 0, -u * 0.28, u * 0.32); gr.addColorStop(0, "#f0a357"); gr.addColorStop(1, "#8f431b"); g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.014);
+      g.beginPath(); g.moveTo(0, -u * 0.03); g.bezierCurveTo(-u * 0.24, -u * 0.02, -u * 0.22, -u * 0.22, -u * 0.13, -u * 0.25); g.quadraticCurveTo(-u * 0.08, -u * 0.31, -u * 0.13, -u * 0.37); g.bezierCurveTo(-u * 0.19, -u * 0.48, -u * 0.08, -u * 0.55, 0, -u * 0.53);
+      g.bezierCurveTo(u * 0.08, -u * 0.55, u * 0.19, -u * 0.48, u * 0.13, -u * 0.37); g.quadraticCurveTo(u * 0.08, -u * 0.31, u * 0.13, -u * 0.25); g.bezierCurveTo(u * 0.22, -u * 0.22, u * 0.24, -u * 0.02, 0, -u * 0.03); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = "#2a180c"; g.lineWidth = u * 0.012; g.beginPath(); g.moveTo(-u * 0.075, -u * 0.36); g.quadraticCurveTo(-u * 0.05, -u * 0.29, -u * 0.08, -u * 0.22); g.moveTo(u * 0.075, -u * 0.36); g.quadraticCurveTo(u * 0.05, -u * 0.29, u * 0.08, -u * 0.22); g.stroke();
+      g.fillStyle = "#2a180c"; g.fillRect(-u * 0.02, -u * 0.55, u * 0.04, u * 0.22); g.fillRect(-u * 0.025, -u * 0.17, u * 0.05, u * 0.11);
+      g.strokeStyle = "#d9b27a"; g.lineWidth = u * 0.022; g.lineCap = "round"; g.beginPath(); g.moveTo(u * 0.27, 0); g.lineTo(u * 0.2, -u * 0.82); g.stroke(); g.restore();
+    } },
+    notenstaender: { breite: 0.8, sinken: 0.02, male: function (g, u) {
+      g.strokeStyle = "#5a5270"; g.lineCap = "round"; g.lineWidth = u * 0.04; g.beginPath(); g.moveTo(-u * 0.2, 0); g.lineTo(0, -u * 0.12); g.lineTo(u * 0.2, 0); g.moveTo(0, -u * 0.1); g.lineTo(0, -u * 0.6); g.stroke();
+      g.save(); g.translate(0, -u * 0.55); g.rotate(-0.06); g.fillStyle = "#4a4164"; g.fillRect(-u * 0.36, -u * 0.02, u * 0.72, u * 0.05); g.fillStyle = "#fffdf4"; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.012);
+      g.beginPath(); g.rect(-u * 0.33, -u * 0.43, u * 0.32, u * 0.42); g.rect(u * 0.01, -u * 0.43, u * 0.32, u * 0.42); g.fill(); g.stroke();
+      g.strokeStyle = "rgba(60,50,90,0.45)"; g.beginPath(); for (var i = 0; i < 6; i++) { var y = -u * (0.08 + i * 0.055); g.moveTo(-u * 0.29, y); g.lineTo(-u * 0.05, y); g.moveTo(u * 0.05, y); g.lineTo(u * 0.29, y); } g.stroke();
+      g.fillStyle = "#2b1a4a"; [[-0.24, 0.12], [-0.16, 0.2], [-0.09, 0.3], [0.1, 0.33], [0.18, 0.22], [0.25, 0.14]].forEach(function (p) { g.beginPath(); g.ellipse(p[0] * u, -p[1] * u, u * 0.025, u * 0.018, -0.3, 0, Math.PI * 2); g.fill(); g.fillRect(p[0] * u + u * 0.018, -p[1] * u - u * 0.09, u * 0.009, u * 0.09); });
+      g.restore();
+    } },
+    /* ----- Pharaonenland (Version 75) ----- */
+    tempelsaeule: { breite: 0.6, sinken: 0.03, male: function (g, u, R) {
+      var f = "#e3b26a", b = u * 0.13, kaputt = R() < 0.35, h = u * (kaputt ? 0.72 : 0.86), gr = g.createLinearGradient(-b, 0, b, 0); gr.addColorStop(0, hell(f, 0.35)); gr.addColorStop(0.5, f); gr.addColorStop(1, dunkel(f, 0.35));
+      g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.012);
+      g.beginPath(); g.rect(-b * 1.5, -u * 0.06, b * 3, u * 0.06); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-b, -u * 0.06);
+      if (kaputt) { g.lineTo(-b, -h); g.lineTo(-b * 0.4, -h - u * 0.05); g.lineTo(0, -h + u * 0.03); g.lineTo(b * 0.5, -h - u * 0.02); g.lineTo(b, -h + u * 0.06); } else { g.lineTo(-b, -h); g.lineTo(b, -h); }
+      g.lineTo(b, -u * 0.06); g.closePath(); g.fill(); g.stroke();
+      if (!kaputt) { g.beginPath(); g.moveTo(-b, -h); g.quadraticCurveTo(-b * 1.1, -u * 0.93, -b * 1.8, -u); g.lineTo(b * 1.8, -u); g.quadraticCurveTo(b * 1.1, -u * 0.93, b, -h); g.closePath(); g.fill(); g.stroke(); }
+      [["#c0392b", 0.62], ["#2f7f9f", 0.57], ["#ffd23f", 0.52], ["#2f7f9f", 0.16]].forEach(function (s) { g.fillStyle = s[0]; g.fillRect(-b, -u * s[1], b * 2, u * 0.03); });
+      g.fillStyle = "rgba(120,70,25,0.7)";                             // Hieroglyphen: Auge, Welle, Vogel als einfache Zeichen
+      g.beginPath(); g.ellipse(0, -u * 0.43, b * 0.5, u * 0.022, 0, 0, Math.PI * 2); g.fill(); g.fillRect(-b * 0.5, -u * 0.36, b, u * 0.014); g.fillRect(-b * 0.5, -u * 0.33, b, u * 0.014);
+      g.beginPath(); g.moveTo(-b * 0.4, -u * 0.22); g.lineTo(0, -u * 0.29); g.lineTo(b * 0.4, -u * 0.22); g.closePath(); g.fill();
+    } },
+    obelisk: { breite: 0.4, sinken: 0.03, male: function (g, u) {
+      var gr = g.createLinearGradient(-u * 0.09, 0, u * 0.09, 0); gr.addColorStop(0, "#f7dca6"); gr.addColorStop(0.55, "#dca95f"); gr.addColorStop(0.56, "#b9803d"); gr.addColorStop(1, "#a06b2e");
+      g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.01);
+      g.beginPath(); g.rect(-u * 0.13, -u * 0.06, u * 0.26, u * 0.06); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-u * 0.09, -u * 0.06); g.lineTo(-u * 0.06, -u * 0.88); g.lineTo(u * 0.06, -u * 0.88); g.lineTo(u * 0.09, -u * 0.06); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(-u * 0.06, -u * 0.88); g.lineTo(0, -u); g.lineTo(u * 0.06, -u * 0.88); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "rgba(110,60,20,0.65)";
+      for (var i = 0; i < 6; i++) { var y = -u * (0.76 - i * 0.12); if (i % 3 === 0) { g.beginPath(); g.arc(0, y, u * 0.024, 0, Math.PI * 2); g.fill(); } else if (i % 3 === 1) { g.fillRect(-u * 0.028, y, u * 0.056, u * 0.012); g.fillRect(-u * 0.028, y + u * 0.025, u * 0.056, u * 0.012); } else { g.beginPath(); g.moveTo(-u * 0.03, y + u * 0.02); g.lineTo(0, y - u * 0.03); g.lineTo(u * 0.03, y + u * 0.02); g.closePath(); g.fill(); } }
+    } },
+    krug: { breite: 0.9, sinken: 0.05, male: function (g, u, R) {
+      var f = ["#c9693a", "#d98a4a", "#b5532e"][Math.floor(R() * 3)], gr = g.createLinearGradient(-u * 0.35, 0, u * 0.35, 0); gr.addColorStop(0, hell(f, 0.35)); gr.addColorStop(0.5, f); gr.addColorStop(1, dunkel(f, 0.35));
+      g.strokeStyle = dunkel(f, 0.25); g.lineWidth = u * 0.06; g.beginPath(); g.moveTo(-u * 0.13, -u * 0.86); g.quadraticCurveTo(-u * 0.42, -u * 0.85, -u * 0.3, -u * 0.58); g.moveTo(u * 0.13, -u * 0.86); g.quadraticCurveTo(u * 0.42, -u * 0.85, u * 0.3, -u * 0.58); g.stroke();
+      g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.02);
+      g.beginPath(); g.moveTo(-u * 0.15, 0); g.bezierCurveTo(-u * 0.5, -u * 0.3, -u * 0.38, -u * 0.68, -u * 0.12, -u * 0.74); g.lineTo(-u * 0.12, -u * 0.92); g.lineTo(u * 0.12, -u * 0.92); g.lineTo(u * 0.12, -u * 0.74); g.bezierCurveTo(u * 0.38, -u * 0.68, u * 0.5, -u * 0.3, u * 0.15, 0); g.closePath(); g.fill(); g.stroke();
+      g.save(); g.clip(); g.fillStyle = "#2f7f9f"; g.fillRect(-u, -u * 0.52, u * 2, u * 0.05); g.fillRect(-u, -u * 0.3, u * 2, u * 0.05); g.fillStyle = "#ffe2a0"; for (var i = -4; i < 5; i++) { g.beginPath(); g.moveTo(i * u * 0.1, -u * 0.32); g.lineTo(i * u * 0.1 + u * 0.05, -u * 0.44); g.lineTo(i * u * 0.1 + u * 0.1, -u * 0.32); g.fill(); } g.restore();
+      g.fillStyle = f; g.fillRect(-u * 0.17, -u, u * 0.34, u * 0.09); g.strokeRect(-u * 0.17, -u, u * 0.34, u * 0.09);
+    } },
+    sphinx: { breite: 2.1, sinken: 0.04, male: function (g, u) {
+      var gr = g.createLinearGradient(0, -u, 0, 0); gr.addColorStop(0, "#f9dfa6"); gr.addColorStop(0.6, "#e0ae66"); gr.addColorStop(1, "#b17a3c"); g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.016);
+      g.beginPath(); g.moveTo(-u * 0.9, 0); g.bezierCurveTo(-u * 1.02, -u * 0.4, -u * 0.75, -u * 0.55, -u * 0.45, -u * 0.46); g.lineTo(u * 0.05, -u * 0.5); g.lineTo(u * 0.55, -u * 0.5); g.lineTo(u * 0.5, -u * 0.2); g.lineTo(u * 1.0, -u * 0.18); g.quadraticCurveTo(u * 1.06, -u * 0.08, u * 1.0, 0); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-u * 0.9, -u * 0.12); g.quadraticCurveTo(-u * 0.55, -u * 0.42, -u * 0.38, 0); g.stroke();
+      // Kopf mit gestreiftem Kopftuch
+      var tuch = function () { g.beginPath(); g.moveTo(u * 0.02, -u * 0.42); g.quadraticCurveTo(u * 0.05, -u * 0.98, u * 0.34, -u); g.quadraticCurveTo(u * 0.62, -u * 0.98, u * 0.62, -u * 0.44); g.closePath(); };
+      tuch(); g.fillStyle = "#ffd23f"; g.fill(); g.save(); g.clip(); g.fillStyle = "#2f7f9f"; for (var i = 0; i < 6; i++) g.fillRect(-u * 0.1, -u * (0.95 - i * 0.1), u * 0.9, u * 0.045); g.restore(); tuch(); g.stroke();
+      g.fillStyle = "#f3cd8c"; g.beginPath(); g.ellipse(u * 0.37, -u * 0.67, u * 0.16, u * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = "#4d3018"; g.beginPath(); g.ellipse(u * 0.31, -u * 0.7, u * 0.03, u * 0.022, 0, 0, Math.PI * 2); g.ellipse(u * 0.44, -u * 0.7, u * 0.03, u * 0.022, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#4d3018"; g.beginPath(); g.arc(u * 0.38, -u * 0.62, u * 0.07, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+      g.strokeStyle = KONTUR; for (i = 0; i < 3; i++) { g.beginPath(); g.moveTo(u * (0.88 + i * 0.05), -u * 0.1); g.lineTo(u * (0.88 + i * 0.05), 0); g.stroke(); }
+    } },
+    kamel: { breite: 1.25, sinken: 0.01, male: function (g, u, R) {
+      var f = R() < 0.5 ? "#d69a55" : "#c98945"; g.strokeStyle = dunkel(f, 0.12); g.lineWidth = u * 0.075; g.lineCap = "round";
+      [-0.3, -0.18, 0.16, 0.28].forEach(function (x, i) { g.beginPath(); g.moveTo(x * u, -u * 0.48); g.lineTo((x + (i % 2 ? 0.02 : -0.02)) * u, -u * 0.03); g.stroke(); });
+      g.fillStyle = f; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.015);
+      g.beginPath(); g.moveTo(-u * 0.42, -u * 0.5); g.bezierCurveTo(-u * 0.42, -u * 0.7, -u * 0.28, -u * 0.68, -u * 0.22, -u * 0.74); g.quadraticCurveTo(-u * 0.14, -u * 0.92, -u * 0.05, -u * 0.7); g.quadraticCurveTo(u * 0.0, -u * 0.66, u * 0.05, -u * 0.7); g.quadraticCurveTo(u * 0.14, -u * 0.9, u * 0.22, -u * 0.68);
+      g.quadraticCurveTo(u * 0.36, -u * 0.6, u * 0.4, -u * 0.84); g.quadraticCurveTo(u * 0.42, -u * 0.98, u * 0.5, -u * 0.98); g.quadraticCurveTo(u * 0.66, -u * 0.94, u * 0.62, -u * 0.86); g.quadraticCurveTo(u * 0.54, -u * 0.83, u * 0.51, -u * 0.8); g.quadraticCurveTo(u * 0.5, -u * 0.45, u * 0.28, -u * 0.38); g.quadraticCurveTo(-u * 0.1, -u * 0.32, -u * 0.36, -u * 0.38); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#d8433f"; g.beginPath(); g.moveTo(-u * 0.06, -u * 0.72); g.lineTo(u * 0.06, -u * 0.72); g.lineTo(u * 0.1, -u * 0.46); g.lineTo(-u * 0.1, -u * 0.46); g.closePath(); g.fill(); g.fillStyle = "#ffd23f"; g.fillRect(-u * 0.1, -u * 0.5, u * 0.2, u * 0.035);
+      g.fillStyle = "#33200f"; g.beginPath(); g.arc(u * 0.505, -u * 0.915, u * 0.018, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#33200f"; g.beginPath(); g.moveTo(u * 0.57, -u * 0.865); g.lineTo(u * 0.62, -u * 0.875); g.stroke(); g.strokeStyle = dunkel(f, 0.2); g.lineWidth = u * 0.025; g.beginPath(); g.moveTo(-u * 0.42, -u * 0.55); g.quadraticCurveTo(-u * 0.52, -u * 0.45, -u * 0.47, -u * 0.32); g.stroke();
+    } },
+    katzenstatue: { breite: 0.7, sinken: 0.03, male: function (g, u) {
+      g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.014); g.fillStyle = "#c98f48"; g.beginPath(); g.rect(-u * 0.3, -u * 0.13, u * 0.6, u * 0.13); g.fill(); g.stroke();
+      var gr = g.createLinearGradient(-u * 0.2, 0, u * 0.2, 0); gr.addColorStop(0, "#4f5f7a"); gr.addColorStop(1, "#1d2638"); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(-u * 0.24, -u * 0.13); g.bezierCurveTo(-u * 0.27, -u * 0.4, -u * 0.12, -u * 0.5, -u * 0.09, -u * 0.62); g.lineTo(u * 0.1, -u * 0.62); g.bezierCurveTo(u * 0.17, -u * 0.45, u * 0.19, -u * 0.3, u * 0.19, -u * 0.13); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-u * 0.13, -u * 0.8); g.lineTo(-u * 0.14, -u); g.lineTo(-u * 0.03, -u * 0.87); g.lineTo(u * 0.05, -u * 0.87); g.lineTo(u * 0.16, -u); g.lineTo(u * 0.15, -u * 0.8); g.quadraticCurveTo(u * 0.17, -u * 0.62, u * 0.01, -u * 0.6); g.quadraticCurveTo(-u * 0.15, -u * 0.62, -u * 0.13, -u * 0.8); g.fill(); g.stroke();
+      g.fillStyle = "#ffd23f"; g.fillRect(-u * 0.11, -u * 0.6, u * 0.23, u * 0.05); g.beginPath(); g.arc(u * 0.01, -u * 0.52, u * 0.035, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(-u * 0.05, -u * 0.76, u * 0.026, u * 0.017, 0.2, 0, Math.PI * 2); g.ellipse(u * 0.075, -u * 0.76, u * 0.026, u * 0.017, -0.2, 0, Math.PI * 2); g.fill();
+    } },
+    steinblock: { breite: 1.4, sinken: 0.06, male: function (g, u, R) {
+      g.save(); g.rotate((R() - 0.5) * 0.2); var gr = g.createLinearGradient(0, -u, 0, 0); gr.addColorStop(0, "#f3d79c"); gr.addColorStop(1, "#c08c4a"); g.fillStyle = gr; g.strokeStyle = KONTUR; g.lineWidth = Math.max(1, u * 0.025);
+      g.beginPath(); g.moveTo(-u * 0.62, 0); g.lineTo(-u * 0.6, -u * 0.86); g.lineTo(-u * 0.48, -u * 0.93); g.lineTo(u * 0.55, -u * 0.9); g.lineTo(u * 0.62, -u * 0.74); g.lineTo(u * 0.6, 0); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = "rgba(110,65,25,0.7)"; g.lineWidth = u * 0.05; g.lineCap = "round"; g.beginPath();
+      if (R() < 0.5) { g.ellipse(0, -u * 0.48, u * 0.24, u * 0.13, 0, 0, Math.PI * 2); g.moveTo(-u * 0.32, -u * 0.62); g.quadraticCurveTo(0, -u * 0.82, u * 0.34, -u * 0.6); } else { g.arc(0, -u * 0.6, u * 0.12, 0, Math.PI * 2); g.moveTo(0, -u * 0.48); g.lineTo(0, -u * 0.16); g.moveTo(-u * 0.2, -u * 0.38); g.lineTo(u * 0.2, -u * 0.38); }
+      g.stroke(); g.restore();
+    } },
     /* ----- Surf-Bucht (Version 71) ----- */
     sonnenschirm: { breite: 1.25, sinken: 0.03, male: function (g, u, R) {
       var F = [["#ff5f5f", "#fff7ec"], ["#2fa8e0", "#fff7ec"], ["#ffb52e", "#fff7ec"], ["#ff7fb5", "#ffe27a"]][Math.floor(R() * 4)], n = 6;
