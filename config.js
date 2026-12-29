@@ -2298,6 +2298,12 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "79", titel: "Alles auf einen Blick", punkte: [
+      "🚗 Die Garage zeigt jetzt zuerst alle Fahrzeuge. Tipp auf eins von deinen, und du fährst damit",
+      "🔧 Werte, Tuning und Farbe findest du unter „Tunen“. Dort kannst du mit den Pfeilen weiterblättern",
+      "👕 Look, Outfit, Helm und Beifahrer haben eine eigene Seite: Tipp auf den Namen deines Kindes",
+      "🗺️ Viel mehr Welten passen auf den Bildschirm, mit allen Leveln und Sternen",
+      "📒 Das Sticker-Album öffnest du jetzt mit dem Knopf oben rechts neben dem Auto" ] },
     { version: "78", titel: "Helm auf!", punkte: [
       "⛑️ Auf Moped, E-Scooter, Einrad, Pogo-Stab und E-Skateboard tragen jetzt alle Kinder einen Helm",
       "🎨 Die Helmfarbe suchst du dir in den Einstellungen aus, jedes Kind seine eigene",
