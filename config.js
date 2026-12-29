@@ -210,6 +210,7 @@ FF.CONFIG = {
       upgrades: ["motor", "reifen", "federung", "tank", "kreisel", "spoiler", "bremse", "allrad"]
     },
     {
+      sturzhelm: true,                  // Ein- und Zweiräder und Bretter: das Kind trägt einen Helm (Version 78)
       id: "moped", name: "Hüpf-Moped", emoji: "🛵", preis: 3500, preisBasis: 160,
       text: "Leicht wie ein Floh – macht tolle Saltos, kippt aber schnell.",
       masse: 110, groesse: { laenge: 1.9, hoehe: 1.3 },
@@ -331,6 +332,7 @@ FF.CONFIG = {
     {
       /* E-Skateboard: Das Kind steht drauf (Schwerpunkt hoch, Kopf oben) – leicht,
          flott, sehr wendig in der Luft, aber wackelig. Akku im Brett. */
+      sturzhelm: true,                  // Ein- und Zweiräder und Bretter: das Kind trägt einen Helm (Version 78)
       id: "skateboard", name: "E-Skateboard", emoji: "🛹", preis: 8000, preisBasis: 200,
       text: "Elektro-Skateboard: Du stehst drauf! Flink und wendig – aber wackelig.",
       masse: 75, groesse: { laenge: 1.2, hoehe: 1.6 },
@@ -537,6 +539,7 @@ FF.CONFIG = {
              ausgestreckt), Hände hoch, Bein nach hinten – und steht vor der Landung
              wieder sicher auf dem Brett (nur Grafik, spiel.js stuntAktualisieren)
            • balanciert am Boden selbst (wie das Skateboard), lädt beim Bremsen */
+      sturzhelm: true,                  // Ein- und Zweiräder und Bretter: das Kind trägt einen Helm (Version 78)
       id: "scooter", name: "E-Scooter", emoji: "🛴", preis: 5000, preisBasis: 160,
       text: "Ein E-Scooter: zieht sofort los und ist super wendig – bei hohen Sprüngen machst du Stunts! Aber er fährt nicht besonders schnell.",
       masse: 68, groesse: { laenge: 1.3, hoehe: 1.7 },
@@ -838,6 +841,7 @@ FF.CONFIG = {
          Der Stab richtet sich in der Luft selbst zum Gelände aus: keine Saltos (und kein
          „Hoppla“ vom Kippen). Langsam (vmax 6 m/s = 22 km/h), dafür hüpft er durch Pfützen,
          Matsch und Schleim, ohne langsamer zu werden (matschFest 0,05). Kind-Kraft: Puste. */
+      sturzhelm: true,                  // Ein- und Zweiräder und Bretter: das Kind trägt einen Helm (Version 78)
       id: "pogo", name: "Pogo-Stab", emoji: "🤸", preis: 3500, preisBasis: 140,
       text: "Hüpf im Takt! Tipp das Gas bei jeder Landung – Treffer für Treffer wird der Pogo-Stab schneller. Wer das Gas nur festhält, hüpft gemütlich. Durch Pfützen und Matsch hüpft er, ohne langsamer zu werden. Dein Kind hat Puste statt Benzin.",
       masse: 55, groesse: { laenge: 0.7, hoehe: 1.5 },
@@ -869,6 +873,7 @@ FF.CONFIG = {
          Scooter, aber nicht so gut) und wackelt dabei sichtbar. Nicht besonders schnell
          (30 km/h) und nicht besonders kräftig (steile Hänge sind Arbeit), dafür steigt das große
          Rad über Stufen und Kanten und das Einrad ist in der Luft sehr wendig. Kind-Kraft: Puste. */
+      sturzhelm: true,                  // Ein- und Zweiräder und Bretter: das Kind trägt einen Helm (Version 78)
       id: "einrad", name: "Einrad", emoji: "🤹", preis: 2500, preisBasis: 130,
       text: "Ein Einrad! Zum Treten tippst du das Gas so schnell du kannst – je schneller du tippst, desto schneller fährt es. Wer das Gas nur festhält, kriecht nur. Das große Rad steigt über Kanten. Dein Kind hat Puste statt Benzin.",
       masse: 62, groesse: { laenge: 0.8, hoehe: 1.6 },
@@ -2293,6 +2298,10 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "78", titel: "Helm auf!", punkte: [
+      "⛑️ Auf Moped, E-Scooter, Einrad, Pogo-Stab und E-Skateboard tragen jetzt alle Kinder einen Helm",
+      "🎨 Die Helmfarbe suchst du dir in den Einstellungen aus, jedes Kind seine eigene",
+      "🏁 Pogo-Stab und Einrad bleiben nach dem Ziel stehen und fallen nicht mehr um. Auch alle anderen Fahrzeuge halten jetzt sauber auf den Rädern" ] },
     { version: "77", titel: "Alle Fahrzeuge neu abgestimmt", punkte: [
       "🚀 Mondmobil, Flieger, Monster-Max, Kettenwagen, Moped, Bus und Feuerkutsche haben mehr im Tank, und die meisten kippen seltener um",
       "🎁 Teure Fahrzeuge ab 10.000 Münzen kommen schon getunt aus dem Laden. Hast du eins davon, ist es jetzt auch getunt",

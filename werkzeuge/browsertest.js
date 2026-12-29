@@ -485,6 +485,22 @@ async function offline(browser) {
    INHALTE: Entwickler-Bereich, E-Auto, alle Level, Motorklänge
    ========================================================================= */
 async function inhalte(browser) {
+  // Helmfarbe (Version 78): je Kind in den Einstellungen, bleibt nach dem Neuladen; Pogo-Stab bleibt hinter dem Ziel stehen
+  var hp = await neueSeite(browser);
+  await weiterZu(hp, "fiete");
+  await hp.click("#knopf-einstellungen"); await hp.waitForTimeout(300);
+  await hp.click('[data-helm="#3cc35a"]'); await hp.click("#einstellungen-fertig");
+  await hp.reload(); await hp.waitForTimeout(500);
+  var helm = await hp.evaluate(function () { var s = FF.spiel.spielstand.spieler; return [s.fiete.helmfarbe, s.jonte.helmfarbe]; });
+  pruef(helm[0] === "#3cc35a" && helm[1] === "#e8413b", "Helmfarbe: gilt je Kind und bleibt gespeichert", helm);
+  await weiterZu(hp, "fiete");
+  await hp.evaluate(function () { var p = FF.spiel.profil; p.fahrzeuge.pogo.gekauft = true; p.fahrzeug = "pogo"; FF.spiel.starteFahrt(0, 0, false); });
+  await hp.waitForTimeout(300); await zumZiel(hp);
+  var steht = await warte(hp, function () { return FF.spiel.fahrt && FF.spiel.fahrt.nachZielZeit > 1.8; }, 8000);
+  var lage = await hp.evaluate(function () { var f = FF.spiel.fahrt; return { a: FF.normWinkel(f.fz.chassis.a), tipp: !document.getElementById("takt-hinweis").hidden }; });
+  pruef(steht && Math.abs(lage.a) < 0.4 && !lage.tipp && !hp.fehler.length, "Pogo-Stab steht hinter dem Ziel aufrecht, der Tipp-Hinweis ist weg", lage);
+  await hp.context().close();
+
   // Start-Ampel: 3 – 2 – 1 – LOS; vorher bewegt sich das Auto trotz Gas nicht
   var ap = await neueSeite(browser, { mitCountdown: true });
   await weiterZu(ap, "fiete");

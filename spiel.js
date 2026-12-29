@@ -171,7 +171,7 @@
     }
     var bf = C.beifahrer.filter(function (b) { return b.id === prof.beifahrer; })[0];
     return { farbe: lackWert, verlauf: verlauf, glanz: !!f.glanz, muster: fs.muster || "keins", outfit: outfitWert(prof.outfit), kind: kindMitLook(kindId),
-             felge: prof.felge || "standard", beifahrer: bf ? bf.emoji : "", spoiler: (fs.upgrades && fs.upgrades.spoiler) || 0 };
+             helm: prof.helmfarbe, felge: prof.felge || "standard", beifahrer: bf ? bf.emoji : "", spoiler: (fs.upgrades && fs.upgrades.spoiler) || 0 };
   }
 
   /* Kind als Bild (Brustbild oder nur Kopf) – gezeichnet mit denselben
@@ -1843,7 +1843,8 @@
     var feder = !!fahrt.werte.aufzieh;                                                 // Aufzieh-Flitzer: Spannung der Feder (fünf Punkte)
     var spiel75 = fahrt.zustand !== "fahrt" ? null : fahrt.klavier && fahrt.licht && !(pk || trit || feder) ? "licht" : fahrt.jagd && fahrt.jagd.t > 1.8 && !fahrt.jagd.frei && !(pk || trit || feder) ? "jagd" : null;   // Musikwelt: Scheinwerfer, Pharaonenland: Kugel (Pogo, Einrad und Aufzieh-Flitzer behalten ihre eigene Anzeige)
     var see = !!spiel75 || fahrt.imMeer && fahrt.zustand === "fahrt";                                // Surf-Bucht: Auf dem Wasser zeigt dieselbe Leiste, was zu tun ist
-    if (thh.hidden === (!!pk || trit || feder || see)) thh.hidden = !(pk || trit || feder || see);
+    var taktDa = (!!pk || trit || feder || see) && fahrt.zustand !== "ziel" && fahrt.zustand !== "ende";   // hinter dem Ziel ist nichts mehr zu tippen (Version 78)
+    if (thh.hidden === taktDa) thh.hidden = !taktDa;
     thh.classList.toggle("oben", !!spiel75);                 // Musikwelt/Pharaonenland: oben, damit Tasten und Pedale frei bleiben
     lichtSagen(spiel75 === "licht");
     if (spiel75) {
@@ -3029,7 +3030,7 @@
     return {
       name: k.name, kind: k.eigen ? "eigen" : k.id, look: lookVon(S.aktiv),
       eigen: E ? { geschlecht: E.geschlecht, haare: E.haare, haarfarbe: E.haarfarbe, augen: E.augen, haut: E.haut } : null,
-      outfit: P.outfit, felge: P.felge, beifahrer: P.beifahrer,
+      outfit: P.outfit, felge: P.felge, beifahrer: P.beifahrer, helm: P.helmfarbe,
       fz: P.fahrzeug, upg: upgSauber((P.fahrzeuge[P.fahrzeug] || {}).upgrades), lack: lackDaten(S.aktiv, fzId),
       zuletzt: onlineZuletzt(),                              // zuletzt gefahrene Welten und Autos: der Gastgeber lost sie nicht aus
       bereit: !!(online && online.bereit), erg: online && online.ich ? online.ich : null
@@ -3089,7 +3090,7 @@
     return {
       farbe: lackWert, verlauf: verlauf, glanz: !!f.glanz,
       muster: C.muster.some(function (m) { return m.id === L.muster; }) ? L.muster : "keins",
-      outfit: outfitWert(info.outfit), kind: fremdKind(info),
+      outfit: outfitWert(info.outfit), kind: fremdKind(info), helm: hexOk(info.helm) ? info.helm : null,
       felge: C.felgen.some(function (x) { return x.id === info.felge; }) ? info.felge : "standard",
       beifahrer: bf ? bf.emoji : "", spoiler: Math.max(0, Math.min(5, Math.floor(+L.spoiler) || 0))
     };
@@ -4041,6 +4042,34 @@
       b.classList.toggle("aktiv", !!S.einstellungen[b.dataset.schalter]);
     });
   }
+  /* Helmfarbe (Version 78): je Kind, gilt auf allen Fahrzeugen mit Sturzhelm (config.fahrzeuge[].sturzhelm) */
+  var HELM_FARBEN = [["#e8413b", "Rot"], ["#ff8a1f", "Orange"], ["#ffd23f", "Gelb"], ["#3cc35a", "Grün"], ["#1fc7c1", "Türkis"],
+                     ["#2f6fd6", "Blau"], ["#8e5bd8", "Lila"], ["#ff6fae", "Rosa"], ["#f4f6fb", "Weiß"], ["#2b2f3a", "Schwarz"]];
+  function helmWahlZeigen() {
+    var jetzt = P.helmfarbe, eigen = !HELM_FARBEN.some(function (f) { return f[0] === jetzt; });
+    $("helm-titel").textContent = "⛑️ " + genitiv(kindDef(S.aktiv).name) + " Helm";
+    $("helm-farben").innerHTML = HELM_FARBEN.map(function (f) {
+      return '<button type="button" class="eigen-farbe' + (f[0] === jetzt ? " aktiv" : "") + '" data-helm="' + f[0] + '" style="background:' + f[0] +
+             '" aria-label="Helmfarbe ' + f[1] + '" aria-pressed="' + (f[0] === jetzt) + '"></button>';
+    }).join("") + '<label class="eigen-farbwahl' + (eigen ? " aktiv" : "") + '" title="Eigene Farbe wählen">🎨<input type="color" id="helm-eigen" aria-label="Eigene Helmfarbe" value="' + jetzt + '"></label>';
+    helmBild();
+    $("helm-farben").querySelectorAll("[data-helm]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        FF.Klang.init(); FF.Klang.spiele("klick");
+        P.helmfarbe = b.dataset.helm; speichere(); helmWahlZeigen(); helmUebernehmen();
+      });
+    });
+    // beim Ziehen im Farbwähler nur das Bild neu malen, gespeichert wird beim Loslassen
+    $("helm-eigen").addEventListener("input", function () { if (hexOk(this.value)) { P.helmfarbe = this.value; helmBild(); } });
+    $("helm-eigen").addEventListener("change", function () { speichere(); helmWahlZeigen(); helmUebernehmen(); });
+  }
+  function helmBild() {
+    var c = $("helm-bild"), g = c.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(2, 2);
+    FF.Kinder.zeichneKopfbild(g, c.width / 2, c.height / 2, kindMitLook(S.aktiv), "freude", 0.4, null, P.helmfarbe);
+  }
+  function helmUebernehmen() { if (modus === "menue" && spielModus !== "duell" && aktiverTab === "fahren") baueFahrzeugLeiste(); }   // kleines Autobild oben
+
   function einstellungenAnwenden() {
     FF.Klang.setzeHandyTon(S.einstellungen.tonHandy);
     FF.Klang.setzeAn(S.einstellungen.ton);
@@ -4089,7 +4118,7 @@
     z.textContent = FF.Klang.tonZustand();
     setTimeout(function () { z.textContent = FF.Klang.tonZustand(); }, 700);   // resume() braucht einen Moment
   });
-  function oeffneEinstellungen() { FF.Klang.init(); FF.Klang.spiele("klick"); einstellungenAnzeigen(); codeAnzeigen(); oeffneModal("einstellungen"); }
+  function oeffneEinstellungen() { FF.Klang.init(); FF.Klang.spiele("klick"); einstellungenAnzeigen(); helmWahlZeigen(); codeAnzeigen(); oeffneModal("einstellungen"); }
 
   /* Spielstand-Code (spielstand.js): anzeigen, kopieren, teilen, eingeben */
   function codeAnzeigen() {

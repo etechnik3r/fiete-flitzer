@@ -841,16 +841,20 @@ var FF = globalThis.FF = globalThis.FF || {};
     var fz = this.fz, C = fz.chassis, st = fz.status, w = this.werte, J = C.J;
     var M = 0;
     var inDerLuft = st.radKontakte === 0 && !st.huellKontakt && !st.kopfKontakt && !st.anhaengerBoden;
+    // Hinter dem Ziel (Version 78): Das Kind balanciert weiter, bis die Fahrt zu Ende ist. Zurückgelehnt wird nur,
+    // solange noch gebremst wird – im Stand steht es gerade. Vorher war die Balance ab der Ziellinie aus:
+    // Pogo-Stab und Einrad klatschten nach jedem Ziel hin.
+    var imZiel = this.zustand === "ziel", bremsLehne = this.bremse * (imZiel ? Math.min(1, Math.abs(st.vorwaerts) / 4) : 1);
     if (w.pogo) {
       // Pogo-Stab: das Kind hält den Stab selbst gerade – am Boden zum Hang, in der Luft zur Landestelle
       // (etwas weiter vorn). Gas lehnt nach vorn, Bremse nach hinten. Keine Saltos.
       var PG = w.pogo, hang = Math.atan(this.gelaende.steigungBei(C.x + (inDerLuft ? Math.max(0, Math.min(2.5, C.vx * 0.35)) : 0)));
-      var soll = hang - PG.neigung * this.gas * (this.tank > 0 ? 1 : 0) + PG.neigung * 0.8 * this.bremse;
+      var soll = hang - PG.neigung * this.gas * (this.tank > 0 ? 1 : 0) + PG.neigung * 0.8 * bremsLehne;
       var dA = normWinkel(C.a - soll);
       // am Boden steht der Stab auf der Spitze wie ein umgekehrtes Pendel (Trägheit m·L² um die Spitze statt J)
       var Lp = -(fz.raeder[0].ankerY - fz.raeder[0].L0), Jp = inDerLuft ? J : J + C.m * Lp * Lp;
       M = Math.max(-Jp * 22, Math.min(Jp * 22, (-dA * 38 - C.w * 7) * Jp));
-      fz.zusatzMoment = this.zustand === "fahrt" ? M : 0;
+      fz.zusatzMoment = this.zustand === "fahrt" || imZiel ? M : 0;
       return;
     }
     if (w.aufzieh && inDerLuft && this.zustand === "fahrt" && this.bremse < 0.05) {
@@ -867,11 +871,11 @@ var FF = globalThis.FF = globalThis.FF || {};
       var hoch = normWinkel(C.a - hangB) - 0.06;
       if (hoch + C.w * 0.12 > 0 && hoch > -0.1 && hoch < 2) { fz.zusatzMoment = -J * Math.min(w.aufzieh.nase, Math.max(0, hoch * 90 + C.w * 14)); return; }
     }
-    if (w.segway && inDerLuft && this.zustand === "fahrt") {
+    if (w.segway && inDerLuft && (this.zustand === "fahrt" || imZiel)) {
       // Einrad in der Luft: das Kind streckt sich zur Landestelle aus (Soll = Hangwinkel dort), Gas/Bremse verstellen
       // den Soll-Winkel um bis zu ±0,5 rad (Nase hoch/runter) – wie ein Kreisel, aber ohne Saltos von allein
       var hangL = Math.atan(this.gelaende.steigungBei(C.x + Math.max(0, Math.min(3, C.vx * 0.4))));
-      var sollL = hangL + 0.5 * (this.gas - this.bremse) * (this.tank > 0 ? 1 : 0.4);
+      var sollL = hangL + (imZiel ? 0 : 0.5) * (this.gas - this.bremse) * (this.tank > 0 ? 1 : 0.4);
       fz.zusatzMoment = Math.max(-J * 16, Math.min(J * 16, (-normWinkel(C.a - sollL) * 16 - C.w * 3.5) * J));
       return;
     }
@@ -882,13 +886,19 @@ var FF = globalThis.FF = globalThis.FF || {};
       // Segway-Prinzip: Wer Gas gibt, LEHNT sich nach vorn (Soll-Winkel), erst dadurch zieht das Rad los
       // (setzeAntrieb: das Drehmoment wächst mit der Vorlage). Bremse = nach hinten lehnen.
       var SG = w.segway, hang0 = Math.atan(this.gelaende.steigungBei(C.x));
-      var lehne = SG ? (-SG.vor * this.gasA * (this.tank > 0 ? 1 : 0) * (1 - 0.6 * Math.max(0, Math.min(1, st.vorwaerts / w.motor.vmax))) + SG.zurueck * this.bremse) : 0;   // bei Reisetempo reicht eine leichte Vorlage
+      var lehne = SG ? (-SG.vor * this.gasA * (this.tank > 0 ? 1 : 0) * (1 - 0.6 * Math.max(0, Math.min(1, st.vorwaerts / w.motor.vmax))) + SG.zurueck * bremsLehne) : 0;   // bei Reisetempo reicht eine leichte Vorlage
       var dE = normWinkel(C.a - (hang0 + lehne));
       M = Math.max(-Je * 20, Math.min(Je * 20, (-dE * 40 * w.balance - C.w * 7) * Je));
-      fz.zusatzMoment = this.zustand === "fahrt" ? M : 0;
+      fz.zusatzMoment = this.zustand === "fahrt" || imZiel ? M : 0;
       return;
     }
-    if (this.zustand === "fahrt" && inDerLuft) {
+    if (imZiel && !this.imLooping) {
+      // Alle anderen Fahrzeuge: hinter dem Ziel hilft eine unsichtbare Hand, sauber auf den Rädern stehen zu bleiben
+      // (in der Luft zur Landestelle ausrichten, am Boden erst ab 0,1 rad Schräglage). Das Ziel ist geschafft, die Fahrt
+      // schon gewertet – umkippen soll hier niemand mehr (z. B. bei Vollbremsung auf dem Mond).
+      var dZ = normWinkel(C.a - Math.atan(this.gelaende.steigungBei(C.x + (inDerLuft ? Math.max(0, Math.min(5, C.vx * 0.4)) : 0)))), freiZ = inDerLuft ? 0 : 0.1;
+      if (Math.abs(dZ) > freiZ) M = Math.max(-J * 28, Math.min(J * 28, (-(dZ - Math.sign(dZ) * freiZ) * 24 - C.w * 7) * J));
+    } else if (this.zustand === "fahrt" && inDerLuft) {
       // Gas und Bremse zugleich: Gas hat Vorrang (wie am Boden). Früher (bis Version 35)
       // hoben sich beide auf (steuer = 0), und Stabilisator bzw. Luft-Kreisel hielten das
       // Auto dann ruhig, während am Boden Vollgas lief – mit beiden Pedalen gelang jeder

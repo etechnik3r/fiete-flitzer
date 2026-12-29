@@ -711,6 +711,11 @@ verschiedenen Takten und schätzt das Datenalter.
 | 🗝️ Aufzieh-Flitzer | 35.000 | Version 71. Blechspielzeug mit Schlüssel, **umgekehrtes Pedal** (`aufzieh` in config.js, `fahrt.federAntrieb`): Gas halten zieht die Feder in 0,9 s auf (das Auto rollt frei weiter, eine Sperrklinke hält es am Hang), loslassen treibt 1,6 s lang, Drehmoment nach der Spannung beim Loslassen. In der Luft bleibt die Spannung erhalten und das Schwungrad stellt das Auto zum Hang, nur die Bremse dreht es. Wer das Gas nur festhält oder hämmert, kriecht mit 30 % Tempo (Rutschkupplung). Puste kostet nur das Aufziehen, Rollen bringt sie zurück. Schlüssel und Spiralfeder im Türfenster zeigen `fz.spann`. Seit Version 72 drückt das Schwungrad auch am Boden die Nase herunter (`aufzieh.nase`), sonst stieg er ab Tuning-Stufe 3 beim Losschießen auf 85°; jetzt höchstens 6°. Gemessen (10 Welten, Level 1–3): Profi 29/30 mit 12,8 m/s (Flitzer 25/30 mit 11,0), Takt 0,8 s halten / 1,5 s los 29/30 mit 11,7, Dauergas 30/30 mit 6,8 |
 | 🤖 Lauf-Mech | 15.000 | Version 57, Version 58 größer, schneller und technischer. **Läuft wirklich**: Zwei hydraulische Beine (Oberschenkel 1,25 m, Unterschenkel 1,25 m, Knie nach vorn, Kolbenstange parallel, Knie mit Zahnrad, das mit dem Laufweg dreht), zweizehige Fußplatten folgen dem Hang. Kantiger Panzerrumpf mit Warnstreifen, Lüftungsgittern, Display-Gesicht, Auspuff mit Dampf, **drehende Radarschüssel**, blinkende Antenne, **Greifarm**, der gegenläufig zu den Beinen schwingt, Glaskuppel mit Streben. Die Beine werden aus dem **zurückgelegten Weg** berechnet (`fahrt.mechSchritt`, Schrittlänge 6 m, zwei Füße um eine halbe Periode versetzt): ein Fuß setzt auf und **bleibt stehen**, während der Körper darüber hinwegschreitet, schwingt dann mit 0,65 m Hub vor. Jeder Aufsetzer meldet `schritt` (Stampfen, Staub). Physik: zwei gefederte Stützpunkte (unsichtbare Füße, r 0,4) mit 0,8 m Federweg, 900 kg, `balance` 1,6 (beim Gasgeben leicht nach vorn gebeugt). **11,5 m/s = 41 km/h** (vorher 5,5), 3200 Nm, Akku 30 s. In der Luft träge (2,2). **Version 60: bleibt am Boden** (`fahrt.mechHaftung`): am Boden wird die Aufwärtsgeschwindigkeit auf das begrenzt, was der Hang verlangt (+ `hopMax` 1,2 m/s, nur bei Steigung unter 45 %), nach Kontaktverlust ziehen die Beine 0,45 s lang mit `zug` 16 m/s² nach unten, Dämpfung 0,9. Flugzeit auf 30 s Fahrt: ca. 0,5 s statt ca. 3 s. Akku 38 s. Profi-Roboter mit Upgrades „auto“: 140 von 148 Leveln. **Version 66: Sprung mit Ladezeit**: Nach der Landung lädt der Sprung 3 s (`sprungPause`, Ladebalken in der Sprung-Anzeige über dem Tacho), der Schub nach vorn ist 1,5 statt 3,15 m/s. Mit Gas + Bremse dauernd gehalten war der Mech vorher 2–52 % schneller als nur mit Gas, jetzt −3 bis +10 % (12 Level, alle Upgrades Stufe 3). In der Röhre zieht er die Beine ein (Version 65) |
 
+**Hinter dem Ziel (Version 78):** Die Balance von Pogo-Stab und Einrad war ab der Ziellinie aus, beide fielen nach
+praktisch jedem Ziel um. Jetzt balanciert das Kind bis zum Ende der Fahrt weiter, und auch alle anderen Fahrzeuge
+werden hinter dem Ziel aufrecht gehalten (`fahrt.setzeZusatzMoment`, `imZiel`). Auf Zeit und Wertung hat das keinen
+Einfluss. Test: 13.284 Zieldurchfahrten (alle Fahrzeuge und Level, schnell, langsam, im Sprung), keins kippt um.
+
 **Abstimmung (Version 77):** Grundlage waren 26.568 Roboterfahrten (alle Fahrzeuge, Welten und Level). Fast jede
 Fehlfahrt endet mit leerem Tank, und jedes Umkippen kostet 20 % davon. Darum bekamen die schwachen Fahrzeuge mehr
 `tankSekunden` und einen kleinen Wert `balance` (0,3–0,5: richtet das Fahrzeug am Boden sanft auf, 1,0 = Skateboard).
@@ -824,6 +829,10 @@ es kein Album; Siege zählen für das Album des Gewinners.
   Level 1–3, im Modus Leicht in 146. Mit Rückenwind Stufe 1 sind es 104, mit Stufe 2 135
   (`node werkzeuge/testfahrt.js --kind --rueckenwind 1`). Gezählt wird je Level im Profil
   (`level[…].fehl`), nicht im Spielstand-Code.
+- ⛑️ **Helm** (Version 78): Auf Moped, E-Scooter, Einrad, Pogo-Stab und E-Skateboard (`sturzhelm: true` in
+  `config.js`) trägt jedes Kind einen Sturzhelm (`kinder.js` `zeichneSturzhelm`). Er ersetzt Cap, Cowboy-Hut und
+  Dutt; in Welten mit Raum- oder Taucherhelm bleibt es bei der Glaskugel. Die Farbe gilt je Kind
+  (`profil.helmfarbe`, zehn Farben oder frei gewählt), steht im Spielstand-Code (Version 8) und geht online mit.
 - 🔊 Töne · 🗣️ Vorlesen (für Kinder, die noch nicht lesen) · ⏱️ Tacho und
   Drehzahlmesser: Skala in tausend U/min, in der Mitte die ganze Drehzahl
   („4.600 U/min“), darüber der Gang (Verbrenner, mit rotem Bereich),
@@ -1149,6 +1158,7 @@ node werkzeuge/testfahrt.js --fahrzeug moped --welt 3
 node werkzeuge/testfahrt.js --physik              # Physik-Plausibilitätstests
 node werkzeuge/testfahrt.js --geist               # Geisterrennen: Aufnahme, Wiedergabe, Sieger
 node werkzeuge/testfahrt.js --spielideen          # Pfützen, Hüpfpilze, Wind, Wasser, Matsch, Scheune, Obst, Röhren
+node werkzeuge/testfahrt.js --ziel                # hinter dem Ziel stehen bleiben (einzeln: --fahrzeug pogo)
 node werkzeuge/testfahrt.js --spielstand          # Spielstand-Code: hin und zurück, Tippfehler
 ```
 

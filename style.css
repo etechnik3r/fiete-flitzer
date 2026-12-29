@@ -1828,3 +1828,9 @@ button { font: inherit; color: inherit; }
 .fz-karte-preis { background: #fff; color: var(--ink); }
 .fz-karte-preis.reicht { background: #ffe9a8; }
 @media (max-width: 480px) { .fz-raster { grid-template-columns: repeat(2, 1fr); } }
+
+/* Helmfarbe in den Einstellungen (Version 78) ----------------------------------- */
+.helm-wahl { display: flex; align-items: center; gap: 14px; }
+.helm-bild { width: 84px; height: 84px; flex-shrink: 0; border-radius: 20px; background: linear-gradient(180deg, #e7f0fe, #f7faff); }
+.helm-farben { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.helm-farben .eigen-farbwahl.aktiv { box-shadow: 0 0 0 4px var(--accent); }

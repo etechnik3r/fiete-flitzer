@@ -607,8 +607,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     return (aussehen && aussehen.kind) || FF.CONFIG.kinder[0];
   }
 
-  function zeichneKind(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut) {
-    FF.Kinder.zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind || FF.CONFIG.kinder[0], wind || 0, zeit || 0, hut);
+  function zeichneKind(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut, helm) {
+    FF.Kinder.zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind || FF.CONFIG.kinder[0], wind || 0, zeit || 0, hut, helm);
   }
 
   /* Körpermaße des Kindes: schlanker = schmaler Oberkörper, größer = längerer
@@ -3256,7 +3256,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     var kopf = { x: kp.x, y: kp.y + kind.groesse, r: KOPF_R };
     var fahrer = function () {
       zeichneAnzug(ctx, o, tk, kopf, KOPF_R);
-      zeichneKind(ctx, kopf.x, kopf.y, KOPF_R, ausdruck, teile.raumhelm || taucherHelm, kind, Math.min(1, tempo / 12), zeit, o.hut);
+      zeichneKind(ctx, kopf.x, kopf.y, KOPF_R, ausdruck, teile.raumhelm || taucherHelm, kind, Math.min(1, tempo / 12), zeit, o.hut,
+                  def.sturzhelm ? aussehen.helm || FF.Kinder.HELM_FARBE : null);      // Ein- und Zweiräder: Sturzhelm
     };
     // Pose (E-Scooter-Stunts): das ganze Kind dreht sich um einen Punkt (z. B. den Lenkergriff)
     var mitPose = function (f) {

@@ -62,6 +62,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       felgen: ["standard"],
       beifahrer: "keiner",         // Tier, das mitfährt (config.beifahrer)
       beifahrerListe: ["keiner"],
+      helmfarbe: "#e8413b",        // Sturzhelm auf Ein- und Zweirädern (Version 78, Einstellungen)
       level: {},
       endlos: {},
       freigeschaltet: [],          // Welten (ids), die offen bleiben – z. B. aus alten Spielständen
@@ -128,6 +129,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     if (ziel.spuren.indexOf(ziel.spur) < 0) ziel.spur = "keine";
     if (typeof ziel.muenzen !== "number" || !isFinite(ziel.muenzen) || ziel.muenzen < 0) ziel.muenzen = 0;
     if (!ziel.fahrzeuge[ziel.fahrzeug] || !ziel.fahrzeuge[ziel.fahrzeug].gekauft) ziel.fahrzeug = "flitzer";
+    ziel.helmfarbe = hexOk(ziel.helmfarbe) ? ziel.helmfarbe.toLowerCase() : frisch.helmfarbe;
     if (ziel.outfits.indexOf(ziel.outfit) < 0) ziel.outfit = C.outfits[0].id;
     Object.keys(frisch.statistik).forEach(function (k) {             // Zähler: nur echte Zahlen ≥ 0
       var v = ziel.statistik[k]; if (typeof v !== "number" || !isFinite(v) || v < 0) ziel.statistik[k] = 0;
@@ -204,8 +206,9 @@ var FF = globalThis.FF = globalThis.FF || {};
      Spielstand-Code
      ------------------------------------------------------------------------- */
   var ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  var CODE_VERSION = 7;               // 2: Felgen/Beifahrer, 3: vier Upgrades, 4: eigener Charakter, 5: bis zu fünf eigene,
-                                      // 6: bis 63 Beifahrer, eigene Farbe und Farbverlauf (ältere Codes werden weiter gelesen)
+  var CODE_VERSION = 8;               // 2: Felgen/Beifahrer, 3: vier Upgrades, 4: eigener Charakter, 5: bis zu fünf eigene,
+                                      // 6: bis 63 Beifahrer, eigene Farbe und Farbverlauf, 7: zwölf Hautfarben und Brille,
+                                      // 8: Helmfarbe (ältere Codes werden weiter gelesen)
   /* Eigene Farben (Version 44): "#rrggbb" ↔ 24 Bit */
   function hexOk(t) { return typeof t === "string" && /^#[0-9a-f]{6}$/i.test(t); }
   function hexZahl(t) { return hexOk(t) ? parseInt(t.slice(1), 16) : 0; }
@@ -309,6 +312,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       });
       ["fahrten", "meter", "salti", "muenzen"].forEach(function (k) { w.zahl(p.statistik[k]); });
       w.zahl(S.duell.siege[kind.id]);
+      w.feld(hexZahl(p.helmfarbe), 24);
     });
     // Aussehen der eigenen Charaktere (ihre Profile stehen oben mit den Kindern)
     C.kinder.forEach(function (kind) {
@@ -401,6 +405,7 @@ var FF = globalThis.FF = globalThis.FF || {};
         }
         p.statistik = { fahrten: r.zahl(), meter: r.zahl(), salti: r.zahl(), muenzen: r.zahl() };
         var siege = r.zahl();
+        if (version >= 8) p.helmfarbe = zahlHex(r.feld(24));
         if (kind) {
           if (C.fahrzeuge[fzI]) p.fahrzeug = C.fahrzeuge[fzI].id;
           var sauber = neuesProfil(); uebernimmProfil(sauber, p);     // gleiche Prüfungen wie beim Laden

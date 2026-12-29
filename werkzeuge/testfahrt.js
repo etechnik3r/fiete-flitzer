@@ -18,6 +18,7 @@
      node werkzeuge/testfahrt.js --physik        Physik-Plausibilitätstests
      node werkzeuge/testfahrt.js --geist         Geisterrennen: Aufnahme, Wiedergabe, Sieger
      node werkzeuge/testfahrt.js --spielideen    Pfützen, Hüpfpilze, Wind, Wasser der neuen Welten
+     node werkzeuge/testfahrt.js --ziel          Hinter dem Ziel stehen bleiben: alle Fahrzeuge, alle Level (--fahrzeug pogo: nur eins)
      node werkzeuge/testfahrt.js --spielstand    Spielstand-Code: hin und zurück, Tippfehler erkennen
 
    Drei Roboter-Fahrer:
@@ -500,6 +501,34 @@ function spielideenTests() {
 }
 
 /* Spielstand-Code: alles kommt genau so zurück, Fehler werden erkannt */
+/* Hinter dem Ziel (Version 78): Kein Fahrzeug darf umkippen, bevor die Fahrt endet. Je Level drei Zielanfahrten:
+   schnell, langsam und im Sprung. Geprüft wird die Schräglage zum Boden am Ende der Fahrt. */
+function zielTests() {
+  var fehler = 0;
+  FF.CONFIG.fahrzeuge.forEach(function (fz) {
+    if (arg("fahrzeug", null) && fz.id !== fahrzeugId) return;
+    var n = 0, schief = [];
+    FF.CONFIG.welten.forEach(function (w, wi) {
+      for (var li = 0; li < w.level.length; li++) ["schnell", "langsam", "sprung"].forEach(function (art) {
+        var f = new FF.Fahrt({ weltIndex: wi, stufe: li, fahrzeugId: fz.id, upgrades: {}, schwierigkeit: "normal" }), g = f.gelaende, C = f.fz.chassis;
+        var x = g.ziel - (art === "langsam" ? 4 : 14), v = f.werte.motor.vmax * (art === "langsam" ? 0.3 : 0.9);
+        FF.Physik.setzePose(f.fz, x, g.hoeheBei(x) + (art === "sprung" ? 3 : 1), Math.atan(g.steigungBei(x)));
+        C.vx = v; f.fz.raeder.forEach(function (R) { R.k.vx = v; R.k.w = -v / R.r; });
+        for (var i = 0; i < 1800 && f.zustand !== "ende"; i++) {
+          f.aktualisiere(1 / 60, { gas: f.werte.tritt ? i % 10 < 5 : f.werte.pogo ? i % 40 < 20 : true, bremse: false }); f.ereignisse.length = 0;
+        }
+        if (f.grund !== "ziel") return;
+        n++;
+        var a = Math.abs(FF.normWinkel(C.a - Math.atan(g.steigungBei(C.x))));
+        if (!(a < 0.6)) schief.push(w.id + "-" + (li + 1) + " " + art + " " + Math.round(a * 180 / Math.PI) + "°");
+      });
+    });
+    var ok = n > 0 && !schief.length; if (!ok) fehler++;
+    console.log((ok ? "✓ " : "✗ ") + fz.name + ": " + n + " Zieldurchfahrten, " + schief.length + " umgekippt" + (schief.length ? " (" + schief.slice(0, 5).join(", ") + ")" : ""));
+  });
+  process.exit(fehler ? 1 : 0);
+}
+
 function spielstandTests() {
   var fehler = 0, C = FF.CONFIG, SP = FF.Spielstand;
   function pruefe(bed, text) { console.log((bed ? "✓ " : "✗ ") + text); if (!bed) fehler++; }
@@ -517,7 +546,7 @@ function spielstandTests() {
     });
     p.fahrzeug = "moped"; p.fahrzeuge.moped.gekauft = true;
     p.farben = C.farben.map(function (f) { return f.id; });
-    p.muster.push("sterne"); p.outfits.push("schild"); p.outfit = "schild"; p.look = ki ? "lang" : "cap";
+    p.muster.push("sterne"); p.outfits.push("schild"); p.outfit = "schild"; p.look = ki ? "lang" : "cap"; p.helmfarbe = ki ? "#2f6fd6" : "#12ab34";
     p.spuren.push("regenbogen"); p.spur = "regenbogen";
     p.felgen.push("gold", "neon"); p.felge = "neon"; p.beifahrerListe.push("dino", "axolotl", "waschbaer"); p.beifahrer = ki % 2 ? "waschbaer" : "axolotl";   // Index > 15: 6-Bit-Feld (Code-Version 6)
     C.welten.forEach(function (w, wi) {
@@ -556,6 +585,7 @@ function spielstandTests() {
 }
 
 if (arg("physik", false)) { physikTests(); process.exit(0); }
+if (arg("ziel", false)) zielTests();
 if (arg("spielstand", false)) { process.exit(spielstandTests() ? 1 : 0); }
 if (arg("spielideen", false)) { process.exit(spielideenTests() ? 1 : 0); }
 if (arg("geist", false)) { process.exit(geistTests() ? 1 : 0); }

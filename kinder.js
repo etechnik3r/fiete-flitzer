@@ -549,6 +549,42 @@ var FF = globalThis.FF = globalThis.FF || {};
     ctx.beginPath(); ctx.moveTo(-0.45, 1.3); ctx.quadraticCurveTo(-0.38, 1.5, -0.2, 1.55); ctx.stroke();
   }
 
+  /* Sturzhelm (Version 78): auf Ein- und Zweirädern (config.fahrzeuge[].sturzhelm). Sitzt statt Cap, Hut und Dutt auf dem Haar,
+     Augen und Brauen bleiben frei. farbe: "#rrggbb" (Einstellungen → Helmfarbe), Schatten und Glanz liegen halb durchsichtig darüber. */
+  var HELM_FARBE = "#e8413b";
+  function helmPfad(ctx) {
+    ctx.beginPath(); kurve(ctx, [
+      [1.06, 0.5, true], [1.08, 0.78], [0.88, 1.14], [0.48, 1.38], [-0.02, 1.46], [-0.54, 1.36],
+      [-0.98, 1.04], [-1.24, 0.56], [-1.26, 0.08, true], [-0.94, -0.02], [-0.6, 0.16], [-0.3, 0.42], [0.1, 0.5], [0.6, 0.5]
+    ], true);
+  }
+  function zeichneSturzhelm(ctx, farbe, lw, detail) {
+    var rand = "#2b2f3a";
+    // Kinnriemen: vom Ohr zum Kinn
+    ctx.strokeStyle = rand; ctx.lineWidth = lw * 1.1;
+    strich(ctx, [[-0.42, 0.28], [-0.2, -0.42], [0.2, -0.93]]);
+    strich(ctx, [[0.06, 0.46], [-0.06, -0.1], [-0.2, -0.42]]);
+    // Schale
+    helmPfad(ctx); ctx.fillStyle = farbe; ctx.fill();
+    ctx.save(); helmPfad(ctx); ctx.clip();
+    ctx.fillStyle = radial(ctx, 0.4, 1.0, 2.0, [[0, "rgba(255,255,255,0.38)"], [0.35, "rgba(255,255,255,0)"], [0.6, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.36)"]]);
+    ctx.fillRect(-1.6, -0.4, 3.2, 2.2);
+    // heller Streifen am unteren Rand
+    ctx.strokeStyle = "rgba(255,255,255,0.88)"; ctx.lineWidth = 0.13;
+    ctx.beginPath(); ctx.moveTo(1.2, 0.68); ctx.quadraticCurveTo(0.2, 0.76, -0.3, 0.62); ctx.quadraticCurveTo(-0.8, 0.36, -1.35, 0.26); ctx.stroke();
+    ctx.restore();
+    // Lüftungsschlitze
+    ctx.fillStyle = "rgba(25,28,40,0.8)";
+    [[0.56, 1.06, -0.55], [0.08, 1.16, -0.12], [-0.42, 1.04, 0.35]].forEach(function (s) {
+      ctx.beginPath(); ctx.ellipse(s[0], s[1], 0.19, 0.07, s[2], 0, Math.PI * 2); ctx.fill();
+    });
+    helmPfad(ctx); ctx.strokeStyle = rand; ctx.lineWidth = lw; ctx.stroke();
+    if (detail) {
+      ctx.globalAlpha = detail; ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = lw * 0.9;
+      strich(ctx, [[-0.3, 1.33], [0.1, 1.36], [0.45, 1.28]]); ctx.globalAlpha = 1;
+    }
+  }
+
   /* =========================================================================
      5) BRILLE – runde Gläser, kräftiger schwarzer Rahmen
      ========================================================================= */
@@ -605,8 +641,9 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* =========================================================================
      6) DER GANZE KOPF
      ========================================================================= */
-  function zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut) {
+  function zeichneKopf(ctx, x, y, r, ausdruck, raumhelm, kind, wind, zeit, hut, helm) {
     var A = aussehenVon(kind);
+    if (raumhelm) helm = null;                          // Raum- und Taucherhelm sind schon ein Helm
     wind = wind || 0; zeit = zeit || 0; ausdruck = ausdruck || "normal";
     ctx.save();
     ctx.translate(x, y);
@@ -624,17 +661,17 @@ var FF = globalThis.FF = globalThis.FF || {};
 
     if (A.frisur === "lang") haareLangHinten(ctx, A, wind, zeit, lw);
     if (A.frisur === "mittel") haareLangHinten(ctx, A, wind, zeit, lw, true);
-    if (A.frisur === "dutt") haareDutt(ctx, A, wind, lw, detail, "hinten");
+    if (A.frisur === "dutt" && !helm) haareDutt(ctx, A, wind, lw, detail, "hinten");
     zeichneGesicht(ctx, A, lw);
     if (A.frisur === "pony" || A.frisur === "mittel") {
       zeichneOhr(ctx, A, -0.14, -0.12, lw);
       haarePony(ctx, A, A.kappe ? wind * 0.4 : wind, zeit, lw, detail);
-      if (A.kappe) zeichneKappe(ctx, A.kappe, lw, detail);
+      if (A.kappe && !helm) zeichneKappe(ctx, A.kappe, lw, detail);
     } else {
       haarKappe(ctx, A, lw, detail, A.frisur === "lang" ? 1.07 : 1.04);
-      if (A.frisur === "dutt") haareDutt(ctx, A, wind, lw, detail, "vorne");
+      if (A.frisur === "dutt" && !helm) haareDutt(ctx, A, wind, lw, detail, "vorne");
       zeichneOhr(ctx, A, -0.13, -0.05, lw);
-      if (detail) haerchen(ctx, A, wind, zeit, lw, detail);
+      if (detail && !helm) haerchen(ctx, A, wind, zeit, lw, detail);
     }
     zeichneAugen(ctx, A, augen, ausdruck, lw);
     zeichneBrauen(ctx, A, brauen, ausdruck, lw);
@@ -643,7 +680,8 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Bäckchen
     ctx.fillStyle = A.wangen;
     ctx.beginPath(); ctx.arc(0.3, -0.3, 0.13, 0, Math.PI * 2); ctx.fill();
-    if (hut && !raumhelm) zeichneHut(ctx, hut, lw);        // unter einem Raum-/Taucherhelm gibt es keinen Hut
+    if (helm) zeichneSturzhelm(ctx, helm, lw, detail);
+    else if (hut && !raumhelm) zeichneHut(ctx, hut, lw);        // unter einem Raum-/Taucherhelm gibt es keinen Hut
     ctx.restore();
 
     if (raumhelm) {
@@ -658,13 +696,13 @@ var FF = globalThis.FF = globalThis.FF || {};
   /* Nur der Kopf, eingepasst in ein Rechteck b × h (Pixel, y nach unten).
      Fester Rahmen für alle Kinder, damit beide gleich groß erscheinen. */
   var RAHMEN = { links: -1.3, rechts: 1.42, oben: 1.38, unten: -1.3 };      // rechts: Schirm der Cap
-  function zeichneKopfbild(ctx, b, h, kind, ausdruck, zeit, hut) {
-    var R = hut ? { links: -1.55, rechts: 1.62, oben: 1.82, unten: -1.3 } : RAHMEN, bw = R.rechts - R.links, bh = R.oben - R.unten;
+  function zeichneKopfbild(ctx, b, h, kind, ausdruck, zeit, hut, helm) {
+    var R = helm ? { links: -1.4, rechts: 1.4, oben: 1.55, unten: -1.3 } : hut ? { links: -1.55, rechts: 1.62, oben: 1.82, unten: -1.3 } : RAHMEN, bw = R.rechts - R.links, bh = R.oben - R.unten;
     var s = Math.min(b / bw, h / bh);
     ctx.save();
     ctx.translate(b / 2 - (R.links + bw / 2) * s, h / 2 + (R.unten + bh / 2) * s);
     ctx.scale(1, -1);
-    zeichneKopf(ctx, 0, 0, s, ausdruck, false, kind, 0, zeit || 0, hut);
+    zeichneKopf(ctx, 0, 0, s, ausdruck, false, kind, 0, zeit || 0, hut, helm);
     ctx.restore();
   }
 
@@ -674,6 +712,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     aussehenVon: aussehenVon,
     zeichneKopf: zeichneKopf,
     zeichneKopfbild: zeichneKopfbild,
+    HELM_FARBE: HELM_FARBE,
     EIGEN_FARBEN: EIGEN_FARBEN, setzeEigenes: setzeEigenes
   };
 })();
