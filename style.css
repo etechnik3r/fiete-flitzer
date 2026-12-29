@@ -654,15 +654,6 @@ button { font: inherit; color: inherit; }
 .marke-logo-text span:first-child { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
 .marke-logo-text span:last-child { color: var(--gold); margin-left: -0.03em; }
 .marke-text { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
-.tabs { display: flex; gap: 6px; background: rgba(30, 44, 82, 0.08); padding: 4px; border-radius: 999px; }
-.tab {
-  border: none; border-radius: 999px;
-  padding: 6px 16px;
-  font-family: var(--font-display); font-size: 1.1rem; font-weight: 800;
-  color: var(--muted); background: transparent;
-  cursor: pointer;
-}
-.tab.aktiv { background: var(--surface); color: var(--ink); box-shadow: var(--sh-chip); }
 .top-rechts { display: flex; align-items: center; gap: 8px; }
 .konto-chip { font-size: 1.2rem; }
 
@@ -671,25 +662,17 @@ button { font: inherit; color: inherit; }
   -webkit-overflow-scrolling: touch;
   padding: 14px calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
 }
-.tab { white-space: nowrap; }
 @media (max-width: 560px) {
   .marke-text { display: none; }
-  .tab { padding: 6px 10px; font-size: 1rem; }
 }
 @media (max-width: 440px) {
-  .marke { display: none; }
   .top-bar { padding-left: 8px; padding-right: 8px; gap: 6px; }
-  .tab { padding: 5px 8px; font-size: 0.95rem; }
   .konto-chip { font-size: 1rem; padding-right: 8px; }
   .top-rechts { gap: 4px; }                      /* Platz für ❓ und ⚙️ */
-  .tab-wort { display: none; }                   /* Reiter nur mit Symbol, sonst passt ❓ ⚙️ nicht neben viele Münzen */
-  .tab { min-width: 48px; font-size: 1.15rem; }
 }
-@media (max-width: 360px) {                        /* sehr schmale Handys: Reiter nur mit Symbol */
+@media (max-width: 360px) {                        /* sehr schmale Handys */
   .konto-chip { font-size: 0.88rem; padding-left: 6px; padding-right: 6px; gap: 3px; }
   .top-bar { gap: 4px; }
-  .tab-wort { display: none; }
-  .tab { min-width: 48px; padding: 5px 10px; font-size: 1.15rem; }
 }
 
 /* Sticker-Album (Version 65). Fehlende Sticker sind grau, ihre Bedingung steht in voller
@@ -701,7 +684,7 @@ button { font: inherit; color: inherit; }
   background: var(--rot-deep); color: #fff;
   font-family: var(--font-body); font-size: 0.8rem; font-weight: 800; line-height: 22px;
 }
-/* Eine Zeile über den Welten: Kind, Auto, Garage und rechts der Sticker-Knopf (Version 79) */
+/* Eine Zeile über den Welten: Kind, Auto und rechts der Sticker-Knopf */
 .leiste-reihe { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .leiste-reihe[hidden] { display: none; }
 .leiste-reihe .fahrzeug-leiste { flex: 1; min-width: 0; padding: 4px; }
@@ -720,11 +703,10 @@ button { font: inherit; color: inherit; }
 .band-text b { font-size: 1rem; }
 .band-text small { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
 @media (max-width: 480px) {
-  .band-text b, .leiste-reihe .fahrzeug-leiste-titel { display: none; }
+  .band-text b { display: none; }
   .album-band { padding: 3px 10px 3px 6px; gap: 3px; }
   .leiste-reihe .fz-aktuell { flex: 1 1 auto; min-width: 0; }
   .leiste-reihe .fz-aktuell-text { min-width: 0; }
-  .fz-aktuell-emoji { display: none; }
   .leiste-reihe .fz-aktuell-name { font-size: 1rem; line-height: 1.1; white-space: normal; }   /* lange Namen in zwei Zeilen */
 }
 
@@ -771,7 +753,6 @@ button { font: inherit; color: inherit; }
   scrollbar-width: none;
 }
 .fahrzeug-leiste::-webkit-scrollbar { display: none; }
-.fahrzeug-leiste-titel { font-family: var(--font-display); font-size: 1rem; color: var(--muted); white-space: nowrap; margin-right: 2px; }
 .fz-chip {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   border: 3px solid transparent; border-radius: 999px;
@@ -782,16 +763,6 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .fz-chip .fz-emoji { font-size: 1.4rem; }
-.fiete-chip {
-  flex-shrink: 0;
-  width: 48px; height: 48px; padding: 0;
-  border: 3px solid var(--accent); border-radius: 50%;
-  background: linear-gradient(180deg, #e7f0fe, #ffffff);
-  box-shadow: var(--sh-chip);
-  cursor: pointer; overflow: hidden;
-}
-.fiete-chip img { display: block; width: 100%; height: 100%; }
-.fiete-chip:active { transform: scale(0.94); }
 .fz-chip.aktiv { border-color: var(--accent); background: #fff5e6; }
 .fz-chip.gesperrt { opacity: 0.5; }
 
@@ -1270,16 +1241,11 @@ button { font: inherit; color: inherit; }
   .wahl-paar img { width: 60px; }
   .wahl-name { font-size: 1.35rem; }
 }
-.fiete-chip.wechsel { position: relative; overflow: visible; }
-.fiete-chip.wechsel img { border-radius: 50%; }
 
 
 /* 14) GEISTERRENNEN: Lobby ------------------------------------------------------ */
 .duell { display: flex; flex-direction: column; gap: 10px; max-width: 980px; margin: 0 auto; }
 .duell-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.duell-kopf .fiete-chip { width: auto; height: 48px; padding: 0 6px; border-radius: 999px; display: inline-flex; gap: 0; }
-.duell-kopf .fiete-chip img { width: 38px; height: 38px; border-radius: 50%; }
-.duell-kopf .fiete-chip img + img { margin-left: -10px; }
 .duell-titel { font-family: var(--font-display); font-size: clamp(1.25rem, 4vw, 1.7rem); flex: 1; min-width: 200px; }
 .duell-stand { font-family: var(--font-display); font-size: 1.05rem; background: var(--surface); padding: 3px 12px; border-radius: 999px; box-shadow: var(--sh-chip); white-space: nowrap; }
 .duell-stand.gross { display: inline-block; font-size: 1.2rem; margin: 6px 0 2px; }
@@ -1411,9 +1377,8 @@ button { font: inherit; color: inherit; }
 
 
 /* 16) MINDESTGRÖSSE FÜR KINDERFINGER: jedes Bedienelement ≥ 44 × 44 px ------- */
-.marke, .tab, .chip, .rund-knopf.klein, .upgrade-kaufen, .muster-knopf, .fz-chip, .welt-chip { min-height: 44px; }
+.marke, .chip, .rund-knopf.klein, .upgrade-kaufen, .muster-knopf, .fz-chip, .welt-chip { min-height: 44px; }
 .rund-knopf.klein { width: 44px; }
-.tab { display: inline-flex; align-items: center; justify-content: center; }
 .hud .chip { min-height: 44px; }
 
 /* Hinweis nach einem App-Update (oben, verschwindet von selbst) */
@@ -1822,7 +1787,6 @@ button { font: inherit; color: inherit; }
   font-family: var(--font-display); font-size: 1.05rem; font-weight: 800;
 }
 .garage-knopf:active { transform: scale(0.96); }
-.garage-pfad { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 
 /* Gesichter der Kinder: eine Zeile, bei vielen Kindern seitlich schieben (Version 80) */
 .kinder-reihe { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: -6px -4px 6px; padding: 6px 4px; scrollbar-width: none; }
@@ -1841,9 +1805,9 @@ button { font: inherit; color: inherit; }
 /* Zu zweit: Tipp aufs Kind = Aussehen, Tipp aufs Auto = Garage */
 .duell-person { position: relative; border: 0; padding: 0; background: none; cursor: pointer; }
 .duell-person:active { transform: scale(0.95); }
-.duell-person::after, .fiete-chip.wechsel::after {
-  content: "👕"; position: absolute; right: -5px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; box-shadow: var(--sh-chip); font-size: 0.8rem; line-height: 22px; text-align: center;
+.duell-person::after {
+  content: "👕"; position: absolute; right: -7px; bottom: -4px; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid var(--accent); background: #fff5e6; font-size: 0.95rem; line-height: 24px; text-align: center;
 }
 .duell-kind-kopf { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .duell-kind-info { min-width: 0; }
@@ -1851,22 +1815,54 @@ button { font: inherit; color: inherit; }
 .duell-kind-info .fz-aktuell-text { min-width: 0; }
 .duell-kind-info .fz-aktuell-name { white-space: normal; text-align: left; }
 
-/* Kopfleiste mit drei Reitern: schmal steht das Wort klein unter dem Symbol, ❓ gibt es dann über die Einstellungen */
-@media (max-width: 760px) { .marke-text { display: none; } .tab { padding: 6px 11px; font-size: 1rem; } }
-@media (max-width: 560px) {
-  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 50px; min-height: 46px; padding: 2px 6px; font-size: 1.15rem; line-height: 1; }
-  .tab .tab-wort { display: block; font-size: 0.68rem; line-height: 1.1; }
-  .tabs { gap: 2px; border-radius: 26px; padding: 3px; }
+/* Kopfleiste (Version 81): Start = Logo, Unterseite = ein Zurück-Knopf und der Titel */
+.menue-zurueck {
+  min-height: 46px; padding: 4px 18px 4px 14px; border: 0; border-radius: 999px; flex-shrink: 0; cursor: pointer; white-space: nowrap;
+  background: linear-gradient(180deg, #3a6fd8, #2a55b0); color: #fff; box-shadow: var(--sh-chip);
+  font-family: var(--font-display); font-size: 1.1rem; font-weight: 800;
 }
-@media (max-width: 440px) { #knopf-anleitung { display: none; } }
-@media (max-width: 360px) { .tab .tab-wort { display: none; } .tab { min-width: 46px; } .fz-aktuell-hinweis { display: none; }
+.menue-zurueck:active { transform: scale(0.96); }
+.menue-titel { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menue-zurueck[hidden], .menue-titel[hidden], .marke[hidden] { display: none; }
+@media (max-width: 560px) { .menue-titel { display: none; } }
+
+/* Kind und Auto über den Leveln: gleiche Form, gleicher Hinweis – das ist gewählt, antippen zum Ändern */
+.wahl-kind img { width: 44px; height: 44px; border-radius: 50%; background: #e7f0fe; }
+.wahl-kind { min-width: 0; padding-left: 3px; }
+.wahl-kind .fz-aktuell-text { min-width: 0; }
+.wahl-kind .fz-aktuell-name { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .leiste-reihe .wahl-kind { flex: 0 1 auto; gap: 5px; padding-right: 10px; }
+  .leiste-reihe .wahl-kind .fz-aktuell-name { white-space: nowrap; max-width: 76px; }
+  .leiste-reihe .wahl-auto { gap: 6px; padding-right: 8px; }
+  .leiste-reihe .fahrzeug-leiste { gap: 6px; }
+}
+@media (max-width: 480px) {
+  .kinder-reihe { gap: 6px; }
+  .kinder-reihe .garage-kind { padding-right: 10px; gap: 4px; font-size: 1rem; }
+  .kinder-reihe .garage-kind img { width: 34px; height: 34px; }
+  .kinder-reihe .alle { padding-left: 10px; }
+  .leiste-reihe .fz-aktuell { min-height: 50px; }
+  .leiste-reihe .wahl-auto { gap: 4px; padding: 3px 7px 3px 4px; }
+  .leiste-reihe .wahl-auto canvas { width: 51px; height: 29px; flex-shrink: 0; }
+  .leiste-reihe .wahl-kind img { width: 40px; height: 40px; }
+  .leiste-reihe .wahl-kind { gap: 4px; padding-right: 8px; }
+  .leiste-reihe .wahl-auto .fz-aktuell-name { font-size: 0.82rem; }
+  .leiste-reihe .wahl-kind { flex-shrink: 0; }
+  .album-band .band-text { display: none; }      /* der Platz gehört Kind und Auto, den Stand zeigt das Album */
+  .album-band { padding: 3px 10px; }
+}
+@media (max-width: 380px) { .leiste-reihe .wahl-auto canvas { width: 44px; height: 25px; } }
+@media (max-width: 360px) {
+  #knopf-anleitung { display: none; }
+  .leiste-reihe .fz-aktuell-hinweis, .leiste-reihe .wahl-kind .fz-aktuell-text { display: none; }
+  .leiste-reihe .wahl-kind { padding: 3px; }
   .kinder-reihe { gap: 5px; }
-  .kinder-reihe .garage-kind { padding-right: 9px; gap: 4px; font-size: 1rem; }
+  .kinder-reihe .garage-kind { padding-right: 7px; gap: 3px; font-size: 0.95rem; }
+  .kinder-reihe .alle-bild { display: none; }
   .kinder-reihe .garage-kind img { width: 32px; height: 32px; }
   .kinder-reihe .alle { padding-left: 9px; }
   .leiste-reihe { gap: 4px; }
-  .leiste-reihe .fz-aktuell { padding: 3px 8px 3px 4px; gap: 5px; }
-  .leiste-reihe .fz-aktuell canvas { width: 57px; height: 32px; }
   .leiste-reihe .fz-aktuell-name { font-size: 0.82rem; }
   .album-band .band-text { display: none; }
   .album-band { padding: 3px 9px; }

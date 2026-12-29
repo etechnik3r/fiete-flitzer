@@ -2298,6 +2298,10 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "81", titel: "Zwei große Knöpfe", punkte: [
+      "🧒 Über den Leveln siehst du, wer fährt und mit welchem Auto. Tipp drauf, wenn du etwas ändern willst",
+      "◀ Oben links kommst du von überall wieder zurück",
+      "🧹 Die doppelten Knöpfe ganz oben sind weg" ] },
     { version: "80", titel: "Tipp drauf, was du ändern willst", punkte: [
       "👕 Neu: der Reiter Aussehen. Tipp auf dein Gesicht für Look, Outfit, Helm, Beifahrer und Spur",
       "🧒 Dort wechselst du auch das Kind: einfach auf das andere Gesicht tippen",
