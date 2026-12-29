@@ -41,7 +41,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=79">
+  <link rel="stylesheet" href="style.css?v=80">
 </head>
 
 <body>
@@ -239,7 +239,7 @@
 
 
   <!-- ========================================================================
-       MENÜ: Fahren (Welten + Level) und Garage (Fahrzeuge, Tuning, Farben)
+       MENÜ: Fahren (Welten + Level), Garage (Fahrzeuge, Tuning, Farben), Aussehen (Kind)
        ======================================================================== -->
   <div class="menue" id="menue" hidden>
     <header class="top-bar">
@@ -249,7 +249,8 @@
       </button>
       <nav class="tabs" role="tablist">
         <button type="button" class="tab aktiv" id="tab-knopf-fahren" data-tab="fahren" role="tab" aria-label="Fahren">🏁<span class="tab-wort"> Fahren</span></button>
-        <button type="button" class="tab" id="tab-knopf-garage" data-tab="garage" role="tab" aria-label="Garage">🔧<span class="tab-wort"> Garage</span></button>
+        <button type="button" class="tab" id="tab-knopf-garage" data-tab="garage" role="tab" aria-label="Garage">🚗<span class="tab-wort"> Garage</span></button>
+        <button type="button" class="tab" id="tab-knopf-aussehen" data-tab="aussehen" role="tab" aria-label="Aussehen">👕<span class="tab-wort"> Aussehen</span></button>
       </nav>
       <div class="top-rechts">
         <button type="button" class="chip konto-chip" id="konto" aria-label="Deine Münzen">
@@ -261,6 +262,8 @@
     </header>
 
     <main class="menue-inhalt">
+      <!-- Gesichter der Kinder: Kind wechseln (Aussehen, zu zweit auch Garage) -->
+      <div class="kinder-reihe" id="kinder-reihe" hidden></div>
       <!-- Welten + Level -->
       <section class="tab-seite" id="tab-fahren">
         <div class="leiste-reihe" id="leiste-reihe">
@@ -287,23 +290,14 @@
 
       <!-- Garage -->
       <section class="tab-seite" id="tab-garage" hidden>
-        <div class="garage-kinder" id="garage-kinder" hidden></div>
         <!-- Einstieg: alle Fahrzeuge auf einen Blick -->
         <div class="garage-alle" id="garage-alle">
-          <div class="garage-jetzt">
-            <canvas id="garage-jetzt-bild" width="156" height="88" aria-hidden="true"></canvas>
-            <span class="garage-jetzt-text"><small id="garage-jetzt-kind">Fiete fährt</small><b id="garage-jetzt-name">Flitzer</b></span>
-            <button type="button" class="garage-knopf haupt" data-ansicht="auto" id="garage-tunen">🔧 Tunen</button>
-            <button type="button" class="garage-knopf" data-ansicht="kind">👕 <span id="garage-kind-knopf">Fiete</span></button>
-          </div>
           <div id="garage-kacheln"></div>
         </div>
-        <!-- Eine Ebene tiefer: ein Fahrzeug (Werte, Tuning, Farbe) oder das Kind (Look, Outfit, Helm) -->
+        <!-- Eine Ebene tiefer: das große Auto mit Werten, Tuning, Farbe -->
         <div id="garage-detail" hidden>
           <nav class="garage-pfad" aria-label="Garage">
-            <button type="button" class="garage-knopf zurueck" data-ansicht="alle">◀ Alle Autos</button>
-            <button type="button" class="garage-knopf" data-ansicht="auto">🔧 Auto</button>
-            <button type="button" class="garage-knopf" data-ansicht="kind">👕 <span id="garage-pfad-kind">Fiete</span></button>
+            <button type="button" class="garage-knopf zurueck" id="garage-alle-knopf">◀ Alle Autos</button>
           </nav>
           <div class="garage">
             <div class="garage-buehne">
@@ -319,33 +313,49 @@
                 <canvas class="vorschau" id="vorschau" aria-label="Fahrzeug-Vorschau"></canvas>
                 <button type="button" class="motor-hoeren" id="fz-motor" aria-label="Motor anhören">🔊</button>
               </div>
-              <button type="button" class="aktion-knopf" id="fz-aktion">✅ Ausgewählt</button>
+              <button type="button" class="aktion-knopf" id="fz-aktion">🏁 Losfahren</button>
               <p class="fz-text" id="fz-text"></p>
               <div class="fz-werte" id="fz-werte"></div>
             </div>
             <div class="garage-werkstatt" id="werkstatt-auto">
               <h3 class="werkstatt-titel">🔧 Tuning</h3>
               <div class="upgrade-liste" id="upgrade-liste"></div>
+              <div id="auto-aussehen">
               <h3 class="werkstatt-titel">🎨 Farbe</h3>
               <div class="farb-liste" id="farb-liste"></div>
               <div class="farb-editor" id="farb-editor" hidden></div>
               <h3 class="werkstatt-titel">✨ Muster</h3>
               <div class="kachel-liste" id="muster-liste"></div>
-              <h3 class="werkstatt-titel" id="felgen-titel">🛞 Felgen</h3>
+              <h3 class="werkstatt-titel">🛞 Felgen für alle Autos</h3>
               <div class="kachel-liste" id="felgen-liste"></div>
+              </div>
             </div>
-            <div class="garage-werkstatt" id="werkstatt-kind" hidden>
+          </div>
+        </div>
+      </section>
+
+      <!-- Aussehen (Version 80): alles, was zum Kind gehört -->
+      <section class="tab-seite" id="tab-aussehen" hidden>
+        <div class="garage">
+          <div class="garage-buehne person-buehne">
+            <div class="person">
+              <img class="person-bild" id="person-bild" alt="">
+              <b class="person-name" id="person-name">Fiete</b>
+            </div>
+            <canvas class="vorschau" id="vorschau-kind"></canvas>
+            <button type="button" class="garage-knopf" id="person-gesicht" hidden>✏️ Gesicht und Haare</button>
+          </div>
+          <div class="garage-werkstatt" id="werkstatt-kind">
               <h3 class="werkstatt-titel" id="look-titel">💇 Fietes Look</h3>
               <div class="outfit-liste look-liste" id="look-liste"></div>
               <h3 class="werkstatt-titel" id="outfit-titel">🦸 Fietes Outfit</h3>
               <div class="outfit-liste" id="outfit-liste"></div>
-              <div id="garage-helm"></div>
+              <div id="helm-auswahl"></div>
               <h3 class="werkstatt-titel" id="beifahrer-titel">🐾 Beifahrer</h3>
               <div class="kachel-liste" id="beifahrer-liste"></div>
               <h3 class="werkstatt-titel" id="spur-titel">💫 Spur</h3>
               <div class="kachel-liste" id="spur-liste"></div>
             </div>
-          </div>
         </div>
       </section>
     </main>
@@ -371,17 +381,6 @@
       <h2 class="karte-titel">🎲 Wer fängt an?</h2>
       <div class="wuerfel-reihe" id="wuerfel-reihe"></div>
       <p class="wuerfel-text" id="wuerfel-text">Die Würfel rollen …</p>
-    </div>
-  </div>
-
-  <!-- Fahrzeug-Übersicht (Version 68): alle Autos auf einen Blick. Eigenes Auto antippen = gewählt, fremdes → Garage. -->
-  <div class="modal-overlay" id="fz-uebersicht" aria-hidden="true">
-    <div class="modal fz-uebersicht-modal" role="dialog" aria-modal="true" aria-label="Alle Fahrzeuge">
-      <div class="modal-kopf">
-        <h2 class="modal-titel" id="fz-uebersicht-titel">🚗 Alle Autos</h2>
-        <button type="button" class="modal-schliessen" id="fz-uebersicht-zu" aria-label="Schließen">✕</button>
-      </div>
-      <div class="modal-inhalt" id="fz-uebersicht-liste"></div>
     </div>
   </div>
 
@@ -423,7 +422,7 @@
       <div class="ergebnis-knoepfe">
         <button type="button" class="gruen-knopf" id="knopf-revanche">🔄 Revanche!</button>
         <button type="button" class="zweit-knopf" id="knopf-duell-strecke">🗺️ Strecke</button>
-        <button type="button" class="zweit-knopf" id="knopf-duell-garage">🔧 Garage</button>
+        <button type="button" class="zweit-knopf" id="knopf-duell-garage">🔧 Auto tunen</button>
         <button type="button" class="zweit-knopf" id="knopf-duell-menue">👥 Wer fährt?</button>
       </div>
     </div>
@@ -466,7 +465,7 @@
         <button type="button" class="gruen-knopf" id="knopf-ergebnis-weiter">▶️ Nächstes Level</button>
         <button type="button" class="zweit-knopf profi-knopf" id="knopf-ergebnis-profi" hidden>🔥 Profi-Level</button>
         <button type="button" class="zweit-knopf" id="knopf-ergebnis-nochmal">🔄 Nochmal</button>
-        <button type="button" class="zweit-knopf" id="knopf-ergebnis-garage">🔧 Garage</button>
+        <button type="button" class="zweit-knopf" id="knopf-ergebnis-garage">🔧 Auto tunen</button>
         <button type="button" class="zweit-knopf" id="knopf-ergebnis-menue">🏠 Menü</button>
       </div>
     </div>
@@ -476,7 +475,7 @@
   <!-- ========================================================================
        EINSTELLUNGEN
        ======================================================================== -->
-  <!-- EIGENER CHARAKTER: Name und Aussehen (Spielerwahl → ⚙️ am Kärtchen) -->
+  <!-- EIGENER CHARAKTER: Name und Aussehen (Spielerwahl → ✏️ am Kärtchen, oder Aussehen → Gesicht und Haare) -->
   <div class="modal-overlay" id="eigen-dialog" aria-hidden="true">
     <div class="modal eigen-modal" role="dialog" aria-modal="true" aria-label="Eigener Charakter">
       <header class="modal-kopf">
@@ -529,9 +528,6 @@
               <span class="opt-icon">👻</span><span class="opt-name">Rekord-Geist</span><span class="opt-text">Deine schnellste Fahrt im Level fährt als Geist mit. Schaffst du es schneller?</span><span class="opt-schalter-status"></span>
             </button>
           </div>
-        </section>
-
-        <section class="opt-gruppe" id="einst-helm">
         </section>
 
         <section class="opt-gruppe">
@@ -692,7 +688,8 @@
               <div><span>✈️</span><b>In der Luft:</b> Gas hebt die Nase, Bremse senkt sie. So landest du gerade und machst Saltos.</div>
               <div><span>⛽</span><b>Benzin sammeln!</b> Rote Kanister füllen den Tank. Ist er leer, ist die Fahrt vorbei.</div>
               <div><span>💰</span><b>Münzen</b> darfst du immer behalten. Viele Münzen im Ziel = bis zu 3 Sterne ⭐.</div>
-              <div><span>🔧</span><b>Garage:</b> Mit Münzen neue Fahrzeuge, Tuning, Farben und Spuren kaufen.</div>
+              <div><span>🚗</span><b>Garage:</b> Tipp auf ein Auto, dann kannst du es fahren, kaufen, tunen und anmalen.</div>
+              <div><span>👕</span><b>Aussehen:</b> Tipp auf dein Gesicht für Outfit, Helm, Beifahrer und Spur – oder wechsle das Kind.</div>
               <div><span>🎈</span><b>Umgekippt?</b> Kein Problem – ein Ballon stellt dich wieder hin.</div>
             </div>
           </section>
@@ -718,11 +715,12 @@
           </section>
 
           <section class="opt-gruppe hilfe-gruppe" id="hilfe-garage">
-            <h3 class="opt-titel">🔧 Garage</h3>
+            <h3 class="opt-titel">🚗 Garage und 👕 Aussehen</h3>
             <ul class="hilfe-liste">
               <li><b id="hilfe-fahrzeuge">Fahrzeuge</b> – jedes fährt sich anders.</li>
               <li><b>Verbessern</b>: Motor, Reifen, Federung und Tank je 5 Stufen, dazu Allrad.</li>
-              <li><b>Aussehen</b>: Lackfarben (auch eigene Farbe und Farbverlauf), Muster, Spuren, Beifahrer, Outfits und Looks für Fiete und Jonte.</li>
+              <li><b>Lack</b>: Farben (auch eigene Farbe und Farbverlauf), Muster und Felgen.</li>
+              <li><b>Aussehen</b>: Outfit, Look, Helmfarbe, Beifahrer und Spur, für jedes Kind eigene.</li>
             </ul>
           </section>
 
@@ -769,25 +767,25 @@
   <div class="popover" id="popover" role="status" hidden></div>
 
   <!-- Skripte in der richtigen Reihenfolge -->
-  <script src="config.js?v=79"></script>
-  <script src="gelaende.js?v=79"></script>
-  <script src="physik.js?v=79"></script>
-  <script src="fahrt.js?v=79"></script>
-  <script src="roboter.js?v=79"></script>
-  <script src="startseite-szenen.js?v=79"></script>
-  <script src="geist.js?v=79"></script>
-  <script src="kinder.js?v=79"></script>
-  <script src="spielstand.js?v=79"></script>
-  <script src="requisiten.js?v=79"></script>
-  <script src="grafik.js?v=79"></script>
-  <script src="grafik-welt.js?v=79"></script>
-  <script src="feuerwerk.js?v=79"></script>
-  <script src="surf.js?v=79"></script>
-  <script src="musik.js?v=79"></script>
-  <script src="aegypten.js?v=79"></script>
-  <script src="klang.js?v=79"></script>
-  <script src="editor.js?v=79"></script>
-  <script src="netz.js?v=79"></script>
-  <script src="spiel.js?v=79"></script>
+  <script src="config.js?v=80"></script>
+  <script src="gelaende.js?v=80"></script>
+  <script src="physik.js?v=80"></script>
+  <script src="fahrt.js?v=80"></script>
+  <script src="roboter.js?v=80"></script>
+  <script src="startseite-szenen.js?v=80"></script>
+  <script src="geist.js?v=80"></script>
+  <script src="kinder.js?v=80"></script>
+  <script src="spielstand.js?v=80"></script>
+  <script src="requisiten.js?v=80"></script>
+  <script src="grafik.js?v=80"></script>
+  <script src="grafik-welt.js?v=80"></script>
+  <script src="feuerwerk.js?v=80"></script>
+  <script src="surf.js?v=80"></script>
+  <script src="musik.js?v=80"></script>
+  <script src="aegypten.js?v=80"></script>
+  <script src="klang.js?v=80"></script>
+  <script src="editor.js?v=80"></script>
+  <script src="netz.js?v=80"></script>
+  <script src="spiel.js?v=80"></script>
 </body>
 </html>

@@ -2298,6 +2298,12 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "80", titel: "Tipp drauf, was du ändern willst", punkte: [
+      "👕 Neu: der Reiter Aussehen. Tipp auf dein Gesicht für Look, Outfit, Helm, Beifahrer und Spur",
+      "🧒 Dort wechselst du auch das Kind: einfach auf das andere Gesicht tippen",
+      "🚗 Tipp auf das Auto öffnet die Garage. Such dir eins aus, dann steht es groß da: tunen, anmalen oder losfahren",
+      "▶️ Nach der Fahrt: Auto tunen und mit einem Tipp gleich weiterfahren",
+      "👫 Zu zweit seht ihr eure Autos jetzt richtig, mit eurer Farbe" ] },
     { version: "79", titel: "Alles auf einen Blick", punkte: [
       "🚗 Die Garage zeigt jetzt zuerst alle Fahrzeuge. Tipp auf eins von deinen, und du fährst damit",
       "🔧 Werte, Tuning und Farbe findest du unter „Tunen“. Dort kannst du mit den Pfeilen weiterblättern",

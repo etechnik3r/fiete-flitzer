@@ -222,7 +222,7 @@
     canvas.width = Math.round(B * DPR); canvas.height = Math.round(H * DPR);
     kamera.b = B; kamera.h = H;
     if (fahrt) wetter.setze(fahrt.welt.wetter, kamera);
-    ["vorschau"].forEach(function (id) {
+    ["vorschau", "vorschau-kind"].forEach(function (id) {
       var c = $(id);
       if (!c) return;
       var r = c.getBoundingClientRect();
@@ -2259,7 +2259,9 @@
     schliesseModal("ergebnis");
     starteFahrt(fahrtInfo.weltIndex, fahrtInfo.stufe, fahrtInfo.endlos, fahrtInfo.strecke);
   });
-  $("knopf-ergebnis-garage").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("ergebnis"); zeigeMenue("garage"); });
+  $("knopf-ergebnis-garage").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("ergebnis");
+    zeigeMenue("garage"); weiterfahren = true; oeffneAuto(indexVon(P.fahrzeug));      // gleich das Auto, mit dem man gerade gefahren ist
+  });
   $("knopf-ergebnis-menue").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("ergebnis"); zeigeMenue("fahren"); });
 
   /* =========================================================================
@@ -2316,11 +2318,11 @@
               '<img class="wahl-bild" src="' + kindBild(k.id, 130, 140, "freude") + '" alt="">' +
               '<span class="wahl-name">' + k.name + "</span>" +
               '<span class="wahl-info">💰 ' + zahl(pe.muenzen) + " · ⭐ " + sterneSumme(pe) + "</span>" +
-              '<button type="button" class="wahl-zahnrad" data-eigen-einstellen="' + k.id + '" aria-label="' + k.name + ' einstellen">⚙️</button></div>';
+              '<button type="button" class="wahl-zahnrad" data-eigen-einstellen="' + k.id + '" aria-label="' + k.name + ' ändern">✏️</button></div>';
     });
     if (frei) {
       html += '<button type="button" class="wahl-karte eigen neu" data-eigen-einstellen="' + frei + '">' +
-              '<span class="wahl-plus">＋</span><span class="wahl-name">Neu</span><span class="wahl-info">⚙️ Charakter bauen</span></button>';
+              '<span class="wahl-plus">＋</span><span class="wahl-name">Neu</span><span class="wahl-info">✏️ Charakter bauen</span></button>';
     }
     var el = $("spielerwahl-karten");
     el.innerHTML = html;
@@ -2433,7 +2435,7 @@
     schliesseModal("eigen-dialog");
     FF.Klang.spiele("kauf");
     FF.Klang.sprich(neu ? "Hallo " + kindDef(eigenId).name + "!" : "Gespeichert!");
-    if (modus === "wahl") zeigeSpielerwahl();
+    if (modus === "wahl") zeigeSpielerwahl(); else if (modus === "menue") waehleTab("aussehen");
   });
   $("eigen-ausblenden").addEventListener("click", function () {
     FF.Klang.spiele("klick");
@@ -2441,12 +2443,14 @@
     eigenAnwenden(); P = S.spieler[S.aktiv]; speichere();
     schliesseModal("eigen-dialog"); eigenEntwurf = null;
     popover("🙈 Ausgeblendet – Münzen und Level bleiben gespeichert", 2600);
-    if (modus === "wahl") zeigeSpielerwahl();
+    if (modus === "wahl" || modus === "menue") zeigeSpielerwahl();
   });
 
   var aktiverTab = "fahren";
+  var weiterfahren = false;            // nach einer Fahrt in die Garage: der große Knopf dort startet das nächste Rennen
   function zeigeMenue(tab) {
     modus = "menue";
+    weiterfahren = false;
     zeigeBildschirm("menue");
     var tabFahren = spielModus === "duell" ? ["👫", "Rennen"] : ["🏁", "Fahren"];
     $("tab-knopf-fahren").innerHTML = tabFahren[0] + '<span class="tab-wort"> ' + tabFahren[1] + "</span>";
@@ -2467,69 +2471,82 @@
     box.scrollTop = Math.max(0, box.scrollTop + k.top - b.top - Math.max(8, (b.height - k.height) * 0.3));
   }
 
-  /* ansicht (nur Garage): "alle" = Übersicht (Einstieg), "auto" = Werte, Tuning, Farbe, "kind" = Look, Outfit, Helm … */
+  /* Drei Bereiche (Version 80): Fahren, Garage (alles am Auto), Aussehen (alles am Kind).
+     ansicht (nur Garage): "alle" = Übersicht (Einstieg), "auto" = großes Auto mit Werten, Tuning, Farbe */
   function waehleTab(tab, ansicht) {
     aktiverTab = tab;
     var duo = spielModus === "duell";
+    if (tab === "fahren") weiterfahren = false;
+    // zu zweit: nur die beiden Fahrer, auch wenn zuletzt ein anderes Kind allein gefahren ist
+    if (duo && tab !== "fahren" && !paar().some(function (k) { return k.id === S.aktiv; })) setzeAktiv(paar()[0].id);
     stickerNachtragen();
-    ["fahren", "garage"].forEach(function (t) {
+    ["fahren", "garage", "aussehen"].forEach(function (t) {
       $("tab-" + t).hidden = t !== tab;
       $("tab-knopf-" + t).classList.toggle("aktiv", t === tab);
+      $("tab-knopf-" + t).setAttribute("aria-selected", String(t === tab));
     });
     $("fahrzeug-leiste").hidden = duo;
     $("welten-liste").hidden = duo;
     $("leiste-reihe").hidden = $("album-band").hidden = duo;   // zu zweit gibt es kein gemeinsames Album
     $("duell-lobby").hidden = !duo;
-    $("garage-kinder").hidden = !duo;
     $("konto").hidden = duo && tab === "fahren";       // in der Lobby zeigt jedes Kind seine Münzen selbst
+    baueKinderReihe();
     if (tab === "fahren") { if (duo) baueLobby(); else baueWelten(); }
+    else if (tab === "aussehen") { baueGarage(); menueScroll(0); }
     else { if (!ansicht) garageIndex = indexVon(P.fahrzeug); zeigeGarage(ansicht || "alle"); }
     kontoAktualisieren();
     groesseAnpassen();
   }
+  function menueScroll(y) { document.querySelector(".menue-inhalt").scrollTop = y; }
+  /* Zurück zu den Leveln: das nächste Level ist zu sehen, statt wieder ganz oben anzufangen */
+  function zuFahren() {
+    waehleTab("fahren"); menueScroll(0);
+    if (spielModus !== "duell") zeigeNaechstesLevel();
+  }
+  /* Großes Auto in der Garage öffnen (Kachel, Ergebnis-Fenster) */
+  function oeffneAuto(i) { garageIndex = i; waehleTab("garage", "auto"); }
   document.querySelectorAll(".tab").forEach(function (t) {
-    t.addEventListener("click", function () { FF.Klang.spiele("klick"); waehleTab(t.dataset.tab); });
+    t.addEventListener("click", function () {
+      FF.Klang.spiele("klick");
+      if (t.dataset.tab === "fahren") zuFahren(); else waehleTab(t.dataset.tab);
+    });
   });
 
   function kontoAktualisieren() { $("konto-wert").textContent = zahl(P.muenzen); }
   $("konto").addEventListener("click", function () {
     popover("💰 " + zahl(P.muenzen) + " Münzen von " + kindDef(S.aktiv).name +
-            "<small>Damit kaufst du in der Garage neue Teile, Farben, Outfits und Fahrzeuge.</small>");
+            "<small>Damit kaufst du in der 🚗 Garage Fahrzeuge, Teile und Farben und unter 👕 Aussehen neue Outfits.</small>");
   });
 
   function baueFahrzeugLeiste() {
     var el = $("fahrzeug-leiste");
-    var html = '<button type="button" class="fiete-chip wechsel" data-wahl="1" aria-label="Wer fährt? Kind wechseln">' +
+    var html = '<button type="button" class="fiete-chip wechsel" data-aussehen="1" aria-label="' + kindDef(S.aktiv).name + ': Aussehen ändern oder Kind wechseln">' +
                '<img src="' + kindBild(S.aktiv, 44, 44, "normal", true) + '" alt="' + kindDef(S.aktiv).name + '"></button>' +
                '<span class="fahrzeug-leiste-titel">' + kindDef(S.aktiv).name + " fährt:</span>";
-    // Das aktuelle Auto ist ein großer Knopf: antippen öffnet die Übersicht mit allen Autos
+    // Tipp aufs Kind = Aussehen, Tipp aufs Auto = Garage mit allen Autos
     var fzA = FF.fahrzeugDef(P.fahrzeug);
-    html += '<button type="button" class="fz-aktuell" data-uebersicht="1" aria-label="Auto wechseln, jetzt ' + fzA.name + '">' +
+    html += '<button type="button" class="fz-aktuell" data-garage="1" aria-label="Auto wechseln, jetzt ' + fzA.name + '">' +
             '<canvas width="156" height="88" id="fz-aktuell-bild"></canvas>' +
             '<span class="fz-aktuell-text"><span class="fz-aktuell-name"><span class="fz-aktuell-emoji">' + fzA.emoji + " </span>" + fzA.name + '</span>' +
             '<span class="fz-aktuell-hinweis">▦ Auto wechseln</span></span></button>';
-    html += '<button type="button" class="fz-chip" data-garage="1"><span class="fz-emoji">🔧</span>Garage</button>';
     el.innerHTML = html;
     zeichneFzMini($("fz-aktuell-bild"), fzA);
-    el.querySelectorAll(".fz-chip, .fiete-chip, .fz-aktuell").forEach(function (b) {
+    el.querySelectorAll(".fiete-chip, .fz-aktuell").forEach(function (b) {
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");
-        if (b.dataset.wahl) { zeigeSpielerwahl(); return; }
-        if (b.dataset.garage) { waehleTab("garage"); return; }
-        if (b.dataset.uebersicht) { zeigeFzUebersicht(); return; }
+        waehleTab(b.dataset.garage ? "garage" : "aussehen");
       });
     });
   }
 
   /* ---------- Fahrzeug-Übersicht (Version 68, überarbeitet in Version 79) ----------
-     Alle Autos als kleine Kacheln: oben „Deine Autos“, darunter „Noch zu holen“ (nach Preis). Dieselben Kacheln stehen in
-     der Garage (Einstieg) und im Fenster „Auto wechseln“ im Tab Fahren. Ein eigenes Auto ist mit einem Tipp gewählt,
-     ein fremdes öffnet die Detailansicht mit Beschreibung, Werten und Kaufen-Knopf. */
-  function zeichneFzMini(c, def) {
+     Alle Autos als kleine Kacheln: oben „Deine Autos“, darunter „Noch zu holen“ (nach Preis). Jede Kachel öffnet das große
+     Auto (Version 80); ein eigenes ist damit auch schon gewählt, ein fremdes kann man dort ansehen und kaufen. */
+  function zeichneFzMini(c, def, kindId) {
     var g = c.getContext("2d");                                    // Bild ist 78 × 44 CSS-Pixel groß, Faktor 2 für scharf
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
     g.save(); g.scale(2, 2);
-    FF.Grafik.zeichneVorschau(g, c.width / 2, c.height / 2, def, aussehenVon(S.aktiv, def.id), 0);
+    FF.Grafik.zeichneVorschau(g, c.width / 2, c.height / 2, def, aussehenVon(kindId || S.aktiv, def.id), 0);
     g.restore();
   }
   /* Reihenfolge der Kacheln – die Pfeile der Detailansicht blättern in derselben */
@@ -2539,7 +2556,7 @@
     andere.sort(function (a, b) { return C.fahrzeuge[a].preis - C.fahrzeuge[b].preis; });
     return { meine: meine, andere: andere, alle: meine.concat(andere) };
   }
-  function baueFzKacheln(el, gewaehlt) {
+  function baueFzKacheln(el) {
     var R = fzReihenfolge();
     function kachel(i) {
       var f = C.fahrzeuge[i], hat = P.fahrzeuge[f.id].gekauft, aktiv = P.fahrzeug === f.id;
@@ -2554,22 +2571,12 @@
       zeichneFzMini(b.querySelector("canvas"), def);
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");
-        if (!P.fahrzeuge[def.id].gekauft) { schliesseModal("fz-uebersicht"); garageIndex = i; waehleTab("garage", "auto"); return; }
-        if (P.fahrzeug !== def.id) popover(def.emoji + " " + kindDef(S.aktiv).name + " fährt jetzt mit: " + def.name, 1500);
-        P.fahrzeug = def.id; garageIndex = i; speichere();
-        gewaehlt();
+        if (P.fahrzeuge[def.id].gekauft && P.fahrzeug !== def.id) { P.fahrzeug = def.id; speichere(); }
+        rasterScroll = document.querySelector(".menue-inhalt").scrollTop;
+        oeffneAuto(i);
       });
     });
   }
-  function zeigeFzUebersicht() {
-    $("fz-uebersicht-titel").textContent = "🚗 " + genitiv(kindDef(S.aktiv).name) + " Autos";
-    baueFzKacheln($("fz-uebersicht-liste"), function () { schliesseModal("fz-uebersicht"); baueFahrzeugLeiste(); });
-    oeffneModal("fz-uebersicht");
-    $("fz-uebersicht-liste").scrollTop = 0;
-  }
-  $("fz-uebersicht-zu").addEventListener("click", function () { FF.Klang.spiele("klick"); schliesseModal("fz-uebersicht"); });
-  $("fz-uebersicht").addEventListener("click", function (e) { if (e.target === this) schliesseModal("fz-uebersicht"); });
-
   function baueWelten() {
     baueFahrzeugLeiste();
     baueAlbumKnopf();
@@ -2705,27 +2712,22 @@
     // Die beiden Fahrer mit ihren Autos
     $("duell-spieler").innerHTML = paar().map(function (k) {
       var prof = S.spieler[k.id];
-      var autos = C.fahrzeuge.filter(function (f) { return prof.fahrzeuge[f.id].gekauft; }).map(function (f) {
-        return '<button type="button" class="fz-chip' + (prof.fahrzeug === f.id ? " aktiv" : "") + '" data-kind="' + k.id + '" data-fz="' + f.id + '">' +
-               '<span class="fz-emoji">' + f.emoji + "</span>" + f.name + "</button>";
-      }).join("");
+      var fz = FF.fahrzeugDef(prof.fahrzeug);
       return '<div class="duell-kind">' +
-             '<img class="duell-kind-bild" src="' + kindBild(k.id, 80, 88, "normal") + '" alt="">' +
-             '<div class="duell-kind-info"><b>' + k.name + '</b><span>💰 ' + zahl(prof.muenzen) + "</span>" +
-             '<button type="button" class="klein-knopf" data-garage-kind="' + k.id + '">🔧 ' + genitiv(k.name) + " Garage</button></div>" +
-             '<div class="duell-autos">' + autos + "</div></div>";
+             '<button type="button" class="duell-person" data-aussehen-kind="' + k.id + '" aria-label="' + k.name + ': Aussehen ändern">' +
+             '<img class="duell-kind-bild" src="' + kindBild(k.id, 80, 88, "normal") + '" alt=""></button>' +
+             '<div class="duell-kind-info"><span class="duell-kind-kopf"><b>' + k.name + "</b><span>💰 " + zahl(prof.muenzen) + "</span></span>" +
+             '<button type="button" class="fz-aktuell" data-garage-kind="' + k.id + '" aria-label="' + k.name + ": Auto wechseln, jetzt " + fz.name + '">' +
+             '<canvas width="156" height="88"></canvas><span class="fz-aktuell-text"><span class="fz-aktuell-name">' + fz.name + "</span>" +
+             '<span class="fz-aktuell-hinweis">▦ Auto wechseln</span></span></button></div></div>';
     }).join("");
-    $("duell-spieler").querySelectorAll("[data-fz]").forEach(function (b) {
+    $("duell-spieler").querySelectorAll("[data-garage-kind], [data-aussehen-kind]").forEach(function (b) {
+      var id = b.dataset.garageKind || b.dataset.aussehenKind;
+      if (b.dataset.garageKind) zeichneFzMini(b.querySelector("canvas"), FF.fahrzeugDef(S.spieler[id].fahrzeug), id);
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");
-        S.spieler[b.dataset.kind].fahrzeug = b.dataset.fz; speichere(); baueLobby();
-      });
-    });
-    $("duell-spieler").querySelectorAll("[data-garage-kind]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        FF.Klang.spiele("klick");
-        setzeAktiv(b.dataset.garageKind);
-        waehleTab("garage");
+        setzeAktiv(id);
+        waehleTab(b.dataset.garageKind ? "garage" : "aussehen");
       });
     });
 
@@ -2782,22 +2784,30 @@
   }
   $("duell-spielerwahl").addEventListener("click", function () { FF.Klang.spiele("klick"); zeigeSpielerwahl(); });
 
-  /* Garage im Duell: zwischen den Kindern umschalten */
-  function baueGarageKinder() {
-    var el = $("garage-kinder");
-    el.innerHTML = '<span class="garage-kinder-titel">Wessen Garage?</span>' + paar().map(function (k) {
-      return '<button type="button" class="garage-kind' + (S.aktiv === k.id ? " aktiv" : "") + '" data-kind="' + k.id + '">' +
+  /* Reihe mit den Gesichtern (Version 80): unter „Aussehen“ wechselt ein Tipp das Kind, „Alle“ führt zur Spielerwahl
+     (zu zweit, online, neuer Charakter). Zu zweit steht sie mit den beiden Fahrern auch über der Garage. */
+  function baueKinderReihe() {
+    var el = $("kinder-reihe"), duo = spielModus === "duell";
+    el.hidden = aktiverTab === "fahren" || (aktiverTab === "garage" && !duo);
+    if (el.hidden) return;
+    el.innerHTML = (duo ? paar() : verfuegbar()).map(function (k) {
+      return '<button type="button" class="garage-kind' + (S.aktiv === k.id ? " aktiv" : "") + '" data-kind="' + k.id + '" aria-pressed="' + (S.aktiv === k.id) + '">' +
              '<img src="' + kindBild(k.id, 40, 40, "normal", true) + '" alt="">' + k.name + "</button>";
-    }).join("") + '<button type="button" class="garage-kind zurueck" data-zurueck="1">👫 Zum Rennen</button>';
+    }).join("") + (duo ? "" : '<button type="button" class="garage-kind alle" data-alle="1" aria-label="Alle Spieler, zu zweit und online">👥 Alle</button>');
     el.querySelectorAll(".garage-kind").forEach(function (b) {
       b.addEventListener("click", function () {
         FF.Klang.spiele("klick");
-        if (b.dataset.zurueck) { waehleTab("fahren"); return; }
-        setzeAktiv(b.dataset.kind);
+        if (b.dataset.alle) { zeigeSpielerwahl(); return; }
+        if (b.dataset.kind === S.aktiv) return;
+        setzeAktiv(b.dataset.kind); speichere();
+        weiterfahren = false;
+        FF.Klang.sprich(kindDef(S.aktiv).name);
         garageIndex = indexVon(P.fahrzeug);
-        zeigeGarage(garageAnsicht); kontoAktualisieren();
+        waehleTab(aktiverTab, garageAnsicht);
       });
     });
+    var a = el.querySelector(".aktiv");
+    if (a) el.scrollLeft = Math.max(0, a.offsetLeft - el.offsetLeft - 60);
   }
 
   /* Würfeln: Jedes Kind würfelt, die höhere Zahl fängt an (bei Gleichstand nochmal) */
@@ -2954,7 +2964,7 @@
     FF.Klang.spiele("klick"); schliesseModal("duell-ergebnis"); duell = null; zeigeMenue("fahren");
   });
   $("knopf-duell-garage").addEventListener("click", function () {
-    FF.Klang.spiele("klick"); schliesseModal("duell-ergebnis"); duell = null; zeigeMenue("garage");
+    FF.Klang.spiele("klick"); schliesseModal("duell-ergebnis"); duell = null; zeigeMenue("garage"); oeffneAuto(indexVon(P.fahrzeug));
   });
   $("knopf-duell-menue").addEventListener("click", function () {
     FF.Klang.spiele("klick"); schliesseModal("duell-ergebnis"); zeigeSpielerwahl();
@@ -3785,43 +3795,28 @@
     ];
   }
 
-  /* ---------- Garage (Version 79): Einstieg ist immer die Übersicht, Details liegen eine Ebene tiefer ---------- */
-  var garageAnsicht = "alle";
+  /* ---------- Garage: Einstieg ist immer die Übersicht, das große Auto liegt eine Ebene tiefer (Version 79/80) ---------- */
+  var garageAnsicht = "alle", rasterScroll = 0;
   function zeigeGarage(ansicht) {
     garageAnsicht = ansicht;
-    if (ansicht === "kind") garageIndex = indexVon(P.fahrzeug);          // das Kind sitzt im Auto, das es gerade fährt
     baueGarage();
     groesseAnpassen();                                                   // die Vorschau bekommt erst jetzt ihre Größe
-    var mi = document.querySelector(".menue-inhalt"); mi.scrollTop = 0;
-    document.querySelector(".garage-buehne").scrollTop = 0;
+    menueScroll(0);
+    document.querySelector("#tab-garage .garage-buehne").scrollTop = 0;
   }
-  ["alle", "auto", "kind"].forEach(function (a) {
-    document.querySelectorAll('[data-ansicht="' + a + '"]').forEach(function (b) {
-      b.addEventListener("click", function () { FF.Klang.spiele("klick"); zeigeGarage(a); });
-    });
-  });
-  function baueGarageAlle() {
-    var def = FF.fahrzeugDef(P.fahrzeug);
-    $("garage-jetzt-name").textContent = def.name;
-    $("garage-jetzt-kind").textContent = kindDef(S.aktiv).name + " fährt";
-    $("garage-kind-knopf").textContent = kindDef(S.aktiv).name;
-    zeichneFzMini($("garage-jetzt-bild"), def);
-    baueFzKacheln($("garage-kacheln"), baueGarage);
-  }
+  $("garage-alle-knopf").addEventListener("click", function () { FF.Klang.spiele("klick"); zeigeGarage("alle"); menueScroll(rasterScroll); });
 
+  /* Baut den sichtbaren Bereich neu: Aussehen, Übersicht oder großes Auto */
   function baueGarage() {
-    if (spielModus === "duell") baueGarageKinder();
+    if (aktiverTab === "aussehen") { baueAussehen(); return; }
     var alle = garageAnsicht === "alle";
     $("garage-alle").hidden = !alle;
     $("garage-detail").hidden = alle;
-    if (alle) { baueGarageAlle(); return; }
-    $("garage-detail").classList.toggle("nur-kind", garageAnsicht === "kind");
-    $("werkstatt-auto").hidden = garageAnsicht !== "auto";
-    $("werkstatt-kind").hidden = garageAnsicht !== "kind";
-    document.querySelectorAll(".garage-pfad [data-ansicht]").forEach(function (b) { b.classList.toggle("aktiv", b.dataset.ansicht === garageAnsicht); });
-    $("garage-pfad-kind").textContent = kindDef(S.aktiv).name;
-    helmWahl("garage-helm");
-    var def = C.fahrzeuge[garageIndex], fs = P.fahrzeuge[def.id], name = kindDef(S.aktiv).name;
+    if (alle) baueFzKacheln($("garage-alle")); else baueAuto();
+  }
+  function baueAuto() {
+    var def = C.fahrzeuge[garageIndex], fs = P.fahrzeuge[def.id];
+    $("auto-aussehen").hidden = !fs.gekauft;                           // Farbe, Muster, Felgen erst, wenn das Auto einem gehört
     $("fz-name").textContent = def.emoji + " " + def.name;
     $("fz-nummer").textContent = (fzReihenfolge().alle.indexOf(garageIndex) + 1) + " / " + C.fahrzeuge.length;
     // Noch nicht gekauft: gleich die Stufen zeigen, mit denen es aus dem Laden kommt (config.startUpgrades)
@@ -3835,7 +3830,7 @@
     var aktion = $("fz-aktion");
     aktion.className = "aktion-knopf";
     if (fs.gekauft) {
-      if (P.fahrzeug === def.id) { aktion.textContent = "✅ Ausgewählt"; aktion.classList.add("ausgewaehlt"); }
+      if (P.fahrzeug === def.id) aktion.textContent = spielModus === "duell" ? "👫 Zum Rennen" : weiterfahren ? "▶️ Weiterfahren" : "🏁 Losfahren";
       else aktion.textContent = "👉 Damit fahren";
     } else {
       aktion.textContent = "💰 " + zahl(def.preis) + " – Kaufen";
@@ -3905,6 +3900,22 @@
       });
     });
 
+    // Muster, Felgen (die Felgen gelten für alle Fahrzeuge)
+    kachelAuswahl("muster-liste", C.muster, P.muster, function () { return fs.muster; }, function (id) { fs.muster = id; });
+    kachelAuswahl("felgen-liste", C.felgen, P.felgen, function () { return P.felge; }, function (id) { P.felge = id; });
+  }
+
+  /* ---------- Aussehen (Version 80): alles, was zum Kind gehört. Gilt in jedem Auto ---------- */
+  function baueAussehen() {
+    var name = kindDef(S.aktiv).name, def = FF.fahrzeugDef(P.fahrzeug);
+    $("person-bild").src = kindBild(S.aktiv, 130, 140, "freude");
+    $("person-bild").alt = name;
+    $("person-name").textContent = name;
+    $("vorschau-kind").setAttribute("aria-label", name + " im Fahrzeug: " + def.name);
+    $("person-gesicht").hidden = !kindDef(S.aktiv).eigen;               // eigener Charakter: Gesicht und Haare im Editor
+    baueKinderReihe();                                                   // die Gesichter oben zeigen den neuen Look gleich mit
+    helmWahl();
+
     // Look (gratis, gilt überall): Fiete mit oder ohne Cap, Jonte mit Dutt oder offenen Haaren
     var looks = lookListe(S.aktiv), lookJetzt = lookVon(S.aktiv);
     $("look-titel").textContent = "💇 " + genitiv(name) + " Look";
@@ -3943,15 +3954,10 @@
       });
     });
 
-    // Muster
-    kachelAuswahl("muster-liste", C.muster, P.muster, function () { return fs.muster; }, function (id) { fs.muster = id; });
-
-    // Spur, Felgen, Beifahrer: gelten für alle Fahrzeuge, jedes Kind hat seine eigenen
+    // Spur und Beifahrer: gelten für alle Fahrzeuge, jedes Kind hat seine eigenen
     $("spur-titel").textContent = "💫 " + genitiv(name) + " Spur";
-    $("felgen-titel").textContent = "🛞 " + genitiv(name) + " Felgen";
     $("beifahrer-titel").textContent = "🐾 " + genitiv(name) + " Beifahrer";
     kachelAuswahl("spur-liste", C.spuren, P.spuren, function () { return P.spur; }, function (id) { P.spur = id; });
-    kachelAuswahl("felgen-liste", C.felgen, P.felgen, function () { return P.felge; }, function (id) { P.felge = id; });
     kachelAuswahl("beifahrer-liste", C.beifahrer, P.beifahrerListe, function () { return P.beifahrer; }, function (id) { P.beifahrer = id; });
   }
 
@@ -3993,6 +3999,8 @@
   }
 
   /* Gleichmäßiges Kachelraster: Symbol, Name, Preis (oder ✓ gekauft) */
+  $("person-gesicht").addEventListener("click", function () { FF.Klang.spiele("klick"); oeffneEigen(S.aktiv); });
+
   function kachelAuswahl(elId, liste, besitz, aktuell, waehle) {
     var el = $(elId);
     el.innerHTML = liste.map(function (e) {
@@ -4034,6 +4042,15 @@
   });
   $("fz-aktion").addEventListener("click", function () {
     var def = C.fahrzeuge[garageIndex], fs = P.fahrzeuge[def.id];
+    if (fs.gekauft && P.fahrzeug === def.id) {                           // gewählt: los geht's
+      if (weiterfahren && spielModus !== "duell") {
+        weiterfahren = false;
+        $(fahrtInfo.strecke ? "knopf-ergebnis-nochmal" : "knopf-ergebnis-weiter").click();   // wie der Knopf im Ergebnis-Fenster
+        return;
+      }
+      FF.Klang.spiele("klick"); zuFahren();
+      return;
+    }
     if (fs.gekauft) {
       FF.Klang.spiele("klick");
       P.fahrzeug = def.id; speichere(); baueGarage();
@@ -4070,11 +4087,9 @@
   /* Helmfarbe (Version 78): je Kind, gilt auf allen Fahrzeugen mit Sturzhelm (config.fahrzeuge[].sturzhelm) */
   var HELM_FARBEN = [["#e8413b", "Rot"], ["#ff8a1f", "Orange"], ["#ffd23f", "Gelb"], ["#3cc35a", "Grün"], ["#1fc7c1", "Türkis"],
                      ["#2f6fd6", "Blau"], ["#8e5bd8", "Lila"], ["#ff6fae", "Rosa"], ["#f4f6fb", "Weiß"], ["#2b2f3a", "Schwarz"]];
-  function helmWahlZeigen() { helmWahl("einst-helm"); }
-  /* Baut die Auswahl in das Element mit dieser id (Einstellungen und Garage → Kind) */
-  function helmWahl(id) {
-    var el = $(id), jetzt = P.helmfarbe, eigen = !HELM_FARBEN.some(function (f) { return f[0] === jetzt; });
-    el.innerHTML = '<h3 class="' + (id === "garage-helm" ? "werkstatt-titel" : "opt-titel") + '">⛑️ ' + genitiv(kindDef(S.aktiv).name) + ' Helm</h3><div class="helm-wahl">' +
+  function helmWahl() {
+    var el = $("helm-auswahl"), jetzt = P.helmfarbe, eigen = !HELM_FARBEN.some(function (f) { return f[0] === jetzt; });
+    el.innerHTML = '<h3 class="werkstatt-titel">⛑️ ' + genitiv(kindDef(S.aktiv).name) + ' Helm</h3><div class="helm-wahl">' +
       '<canvas class="helm-bild" width="168" height="168" aria-hidden="true"></canvas><div class="helm-farben">' + HELM_FARBEN.map(function (f) {
       return '<button type="button" class="eigen-farbe' + (f[0] === jetzt ? " aktiv" : "") + '" data-helm="' + f[0] + '" style="background:' + f[0] +
              '" aria-label="Helmfarbe ' + f[1] + '" aria-pressed="' + (f[0] === jetzt) + '"></button>';
@@ -4084,7 +4099,7 @@
       var c = el.querySelector("canvas"), g = c.getContext("2d");
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(2, 2);
       FF.Kinder.zeichneKopfbild(g, c.width / 2, c.height / 2, kindMitLook(S.aktiv), "freude", 0.4, null, P.helmfarbe);
-    }, fertig = function () { speichere(); helmWahl(id); helmUebernehmen(); };
+    }, fertig = function () { speichere(); helmWahl(); };
     bild();
     el.querySelectorAll("[data-helm]").forEach(function (b) {
       b.addEventListener("click", function () { FF.Klang.init(); FF.Klang.spiele("klick"); P.helmfarbe = b.dataset.helm; fertig(); });
@@ -4094,7 +4109,6 @@
     wahl.addEventListener("input", function () { if (hexOk(this.value)) { P.helmfarbe = this.value; bild(); } });
     wahl.addEventListener("change", fertig);
   }
-  function helmUebernehmen() { if (modus === "menue" && spielModus !== "duell" && aktiverTab === "fahren") baueFahrzeugLeiste(); }   // kleines Autobild oben
 
   function einstellungenAnwenden() {
     FF.Klang.setzeHandyTon(S.einstellungen.tonHandy);
@@ -4144,7 +4158,7 @@
     z.textContent = FF.Klang.tonZustand();
     setTimeout(function () { z.textContent = FF.Klang.tonZustand(); }, 700);   // resume() braucht einen Moment
   });
-  function oeffneEinstellungen() { FF.Klang.init(); FF.Klang.spiele("klick"); einstellungenAnzeigen(); helmWahlZeigen(); codeAnzeigen(); oeffneModal("einstellungen"); }
+  function oeffneEinstellungen() { FF.Klang.init(); FF.Klang.spiele("klick"); einstellungenAnzeigen(); codeAnzeigen(); oeffneModal("einstellungen"); }
 
   /* Spielstand-Code (spielstand.js): anzeigen, kopieren, teilen, eingeben */
   function codeAnzeigen() {
@@ -4198,7 +4212,9 @@
   ["einstellungen-zu", "einstellungen-fertig"].forEach(function (id) {
     $(id).addEventListener("click", function () {
       FF.Klang.spiele("klick"); schliesseModal("einstellungen");
-      if (modus === "menue") waehleTab(aktiverTab, aktiverTab === "garage" ? garageAnsicht : undefined);
+      if (modus !== "menue") return;
+      var y = document.querySelector(".menue-inhalt").scrollTop, w = weiterfahren;   // alles bleibt, wo es war
+      waehleTab(aktiverTab, garageAnsicht); menueScroll(y); weiterfahren = w;
     });
   });
 
@@ -4748,6 +4764,8 @@
                     ausdruck: geist.obj.ausdruck, hilfe: geist.obj.hilfe, name: geist.name } : null, S.einstellungen.kraefte, S.einstellungen.instrumente);
     } else if (modus === "menue" && aktiverTab === "garage") {
       if (garageAnsicht !== "alle") zeichneKleinCanvas("vorschau");
+    } else if (modus === "menue" && aktiverTab === "aussehen") {
+      zeichneKleinCanvas("vorschau-kind");
     } else if (modus === "titel") {
       showSchritt(dt);
     }

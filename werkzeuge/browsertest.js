@@ -135,14 +135,12 @@ async function ablauf(browser) {
   pruef(await page.evaluate(function () { return FF.spiel.spielstand.aktiv === "fiete" && FF.spiel.modus === "menue"; }), "Solo: Fiete aktiv im Menü");
   pruef((await page.textContent(".fahrzeug-leiste-titel")).indexOf("Fiete") >= 0, "Fahrzeugleiste zeigt „Fiete fährt“");
   await page.click(".fiete-chip.wechsel"); await page.waitForTimeout(300);
-  await page.click('.wahl-karte[data-kind="jonte"]'); await page.waitForTimeout(400);
+  await page.click('#kinder-reihe [data-kind="jonte"]'); await page.waitForTimeout(400);
   pruef(await page.evaluate(function () { return FF.spiel.spielstand.aktiv === "jonte"; }), "Wechsel zu Jonte");
-  await page.click("#tab-knopf-garage"); await page.waitForTimeout(400);
   await page.evaluate(function () { FF.spiel.profil.muenzen = 3000; });
-  await page.click('#garage-alle [data-ansicht="kind"]'); await page.waitForTimeout(200);
-  pruef((await page.textContent("#outfit-titel")).indexOf("Jonte") >= 0, "Garage zeigt Jontes Outfit");
+  pruef((await page.textContent("#outfit-titel")).indexOf("Jonte") >= 0, "Tipp aufs Gesicht: Aussehen zeigt Jontes Outfit");
   await page.click('.outfit-knopf[data-outfit="netz"]'); await page.waitForTimeout(200);
-  await page.click('.garage-pfad [data-ansicht="auto"]'); await page.waitForTimeout(200);
+  await page.click("#tab-knopf-garage"); await page.click("#garage-alle .fz-karte.aktiv"); await page.waitForTimeout(200);
   await page.click('.upgrade-kaufen[data-upgrade="motor"]'); await page.waitForTimeout(200);
   var k = await page.evaluate(function () {
     var S = FF.spiel.spielstand.spieler;
@@ -152,15 +150,16 @@ async function ablauf(browser) {
   await foto(page, "ablauf-02-garage-jonte");
 
   await page.click('.tab[data-tab="fahren"]'); await page.waitForTimeout(200);
-  await page.click(".fiete-chip.wechsel"); await page.waitForTimeout(300);
+  await page.click(".fiete-chip.wechsel"); await page.click("#kinder-reihe [data-alle]"); await page.waitForTimeout(300);
   await page.click(".wahl-karte[data-zuzweit]"); await page.waitForTimeout(400);
   pruef(await page.evaluate(sichtbar, "#duell-lobby") && !(await page.evaluate(sichtbar, "#welten-liste")), "Zu zweit: Lobby statt Solo-Weltenliste");
   await foto(page, "ablauf-03-lobby");
   await page.click('[data-garage-kind="fiete"]'); await page.waitForTimeout(300);
-  pruef(await page.evaluate(sichtbar, "#garage-kinder") && await page.evaluate(function () { return FF.spiel.spielstand.aktiv === "fiete"; }), "Lobby → Fietes Garage mit Umschalter");
+  pruef(await page.evaluate(sichtbar, "#kinder-reihe") && await page.evaluate(function () { return FF.spiel.spielstand.aktiv === "fiete"; }), "Lobby → Fietes Garage mit Umschalter");
   await page.click('.garage-kind[data-kind="jonte"]'); await page.waitForTimeout(200);
   pruef(await page.evaluate(function () { return FF.spiel.spielstand.aktiv === "jonte"; }), "Umschalten auf Jontes Garage");
-  await page.click(".garage-kind[data-zurueck]"); await page.waitForTimeout(300);
+  await page.click("#garage-alle .fz-karte.aktiv"); await page.click("#fz-aktion"); await page.waitForTimeout(300);
+  pruef(await page.evaluate(sichtbar, "#duell-lobby"), "Großer Knopf zu zweit: zurück zum Rennen");
 
   await page.click(".start-knopf[data-wuerfeln]"); await page.waitForTimeout(500);
   pruef(await page.evaluate(sichtbar, "#wuerfeln"), "Würfel-Fenster offen");
@@ -247,7 +246,7 @@ function layoutProbleme() {
     var ux = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), uy = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
     if (ux > 3 && uy > 3) probleme.push("überlappt: " + name(a) + " ↔ " + name(b));
   }
-  if (modal && modal.id !== "einstellungen" && modal.id !== "fz-uebersicht") {   // Einstellungen und Fahrzeugliste dürfen scrollen
+  if (modal && modal.id !== "einstellungen") {                 // Einstellungen dürfen scrollen
     var karte = modal.querySelector(".karte, .modal");
     if (karte && karte.scrollHeight > karte.clientHeight + 2) probleme.push("Dialog muss scrollen: " + modal.id + " (" + karte.scrollHeight + " > " + karte.clientHeight + ")");
   }
@@ -276,10 +275,9 @@ async function layout(browser) {
     await page.click("#album-band"); await pruefe("album");          // Sticker-Album (Version 65, Band seit 66)
     await page.click("#album-fertig");
     await page.click("#tab-knopf-garage"); await pruefe("solo-garage");
-    await page.click("#garage-tunen"); await pruefe("garage-auto");
-    await page.click('.garage-pfad [data-ansicht="kind"]'); await pruefe("garage-kind");
-    await page.click("#tab-knopf-fahren"); await page.click(".fz-aktuell"); await pruefe("auto-wechseln");
-    await page.click("#fz-uebersicht-zu"); await page.click("#tab-knopf-garage");
+    await page.click("#garage-alle .fz-karte.aktiv"); await pruefe("garage-auto");
+    await page.click("#garage-alle-knopf"); await page.click("#garage-alle .gesperrt"); await pruefe("garage-gesperrt");
+    await page.click("#tab-knopf-aussehen"); await pruefe("aussehen");
     await page.click("#knopf-einstellungen"); await pruefe("einstellungen");
     await page.click("#knopf-zuruecksetzen"); await pruefe("eltern");
     await page.click("#eltern-abbrechen"); await page.click("#einstellungen-fertig");
@@ -291,7 +289,8 @@ async function layout(browser) {
     await page.evaluate(function () { FF.spiel.zeigeSpielerwahl(); });
     await page.click(".wahl-karte[data-zuzweit]"); await pruefe("lobby");
     await page.click('[data-garage-kind="jonte"]'); await pruefe("duell-garage");
-    await page.click(".garage-kind[data-zurueck]");
+    await page.click("#tab-knopf-aussehen"); await pruefe("duell-aussehen");
+    await page.click("#tab-knopf-fahren");
     await page.click(".start-knopf[data-wuerfeln]"); await pruefe("wuerfeln");
     await warte(page, offen, 12000, "uebergabe"); await pruefe("uebergabe1");
     await page.click("#knopf-uebergabe-los"); await page.waitForTimeout(300);
@@ -299,7 +298,7 @@ async function layout(browser) {
     await page.click("#knopf-uebergabe-los"); await page.waitForTimeout(1500); await pruefe("fahrt-geist");
     await zumZiel(page); await warte(page, offen, 9000, "duell-ergebnis"); await pruefe("siegerehrung");
     page.fehler.forEach(function (f) { probleme.push("[konsole] " + f); });
-    pruef(!probleme.length, tag + " (" + FORMATE[n][1] + "×" + FORMATE[n][2] + "): 21 Bildschirme ohne Layout-Probleme", probleme);
+    pruef(!probleme.length, tag + " (" + FORMATE[n][1] + "×" + FORMATE[n][2] + "): 22 Bildschirme ohne Layout-Probleme", probleme);
     await page.context().close();
   }
 }
@@ -491,28 +490,54 @@ async function offline(browser) {
    INHALTE: Entwickler-Bereich, E-Auto, alle Level, Motorklänge
    ========================================================================= */
 async function inhalte(browser) {
-  // Garage (Version 79): Einstieg ist die Übersicht; eigenes Auto = ein Tipp, fremdes öffnet Details, Pfeile blättern
+  // Menülogik (Version 80): Tipp aufs Auto = Garage, Tipp aufs Kind = Aussehen, das große Auto ist immer das angetippte
   var ga = await neueSeite(browser);
   await weiterZu(ga, "fiete");
   await ga.evaluate(function () { FF.spiel.profil.fahrzeuge.pogo.gekauft = true; });
-  await ga.click("#tab-knopf-garage"); await ga.waitForTimeout(200);
-  var gs = function () { return ga.evaluate(function () { return { alle: !document.getElementById("garage-alle").hidden, fz: FF.spiel.profil.fahrzeug, name: document.getElementById("fz-name").textContent }; }); };
+  var gs = function () { return ga.evaluate(function () {
+    var h = function (id) { return !document.getElementById(id).hidden; };
+    return { wo: h("tab-fahren") ? "fahren" : h("tab-aussehen") ? "aussehen" : h("garage-alle") ? "alle" : "auto", fz: FF.spiel.profil.fahrzeug,
+             name: document.getElementById("fz-name").textContent, knopf: document.getElementById("fz-aktion").textContent, farbe: h("auto-aussehen"), kind: FF.spiel.spielstand.aktiv, modus: FF.spiel.modus };
+  }); };
   var pogoI = await ga.evaluate(function () { return FF.CONFIG.fahrzeuge.findIndex(function (f) { return f.id === "pogo"; }); });
-  var g1 = await gs(); await ga.click('#garage-kacheln [data-i="' + pogoI + '"]'); var g2 = await gs();
-  await ga.click("#garage-kacheln .gesperrt"); var g3 = await gs(); await ga.click("#fz-vor"); var g4 = await gs();
-  await ga.click('.garage-pfad [data-ansicht="alle"]'); var g5 = await gs();
-  pruef(g1.alle && g1.fz === "flitzer" && g2.alle && g2.fz === "pogo" && !g3.alle && g3.fz === "pogo" && g4.name !== g3.name && g5.alle && !ga.fehler.length,
-    "Garage: Übersicht zuerst, ein Tipp wählt, gesperrtes Auto zeigt Details, Pfeile blättern", [g1, g2, g3, g4, g5]);
-  await ga.click("#tab-knopf-fahren"); await ga.click(".fz-aktuell"); await ga.waitForTimeout(200);
-  await ga.click('#fz-uebersicht-liste [data-i="0"]'); await ga.waitForTimeout(200);
-  pruef((await gs()).fz === "flitzer" && !(await ga.evaluate(offen, "fz-uebersicht")) && (await ga.textContent(".fz-aktuell-name")).indexOf("Flitzer") >= 0, "Auto wechseln im Tab Fahren: ein Tipp, Fenster zu");
+  await ga.click(".fz-aktuell"); var g1 = await gs();
+  await ga.click('#garage-alle [data-i="' + pogoI + '"]'); var g2 = await gs();
+  await ga.click("#garage-alle-knopf"); await ga.click("#garage-alle .gesperrt"); var g3 = await gs();
+  await ga.click("#fz-vor"); var g4 = await gs();
+  await ga.click("#garage-alle-knopf"); await ga.click("#garage-alle .fz-karte.aktiv"); var g5 = await gs();
+  await ga.click("#fz-aktion"); var g6 = await gs();
+  pruef(g1.wo === "alle" && g2.wo === "auto" && g2.fz === "pogo" && /Pogo/.test(g2.name) && /Losfahren/.test(g2.knopf) && g2.farbe &&
+        g3.fz === "pogo" && /Kaufen/.test(g3.knopf) && !g3.farbe && g4.name !== g3.name && g5.name === g2.name && g6.wo === "fahren" && !ga.fehler.length,
+    "Garage: Übersicht zuerst, Kachel öffnet genau dieses Auto, eigenes ist gewählt, Pfeile blättern, Losfahren führt zu den Leveln", [g1, g2, g3, g4, g5, g6]);
+  await ga.click(".fiete-chip.wechsel"); var a1 = await gs();
+  await ga.click('#kinder-reihe [data-kind="jonte"]'); var a2 = await gs();
+  await ga.click("#tab-knopf-fahren"); var a3 = await gs();
+  pruef(a1.wo === "aussehen" && a1.kind === "fiete" && a2.wo === "aussehen" && a2.kind === "jonte" && a3.wo === "fahren" && a3.kind === "jonte" && !ga.fehler.length,
+    "Tipp aufs Gesicht: Aussehen, dort Kind wechseln", [a1, a2, a3]);
+  await ga.evaluate(function () { FF.spiel.starteFahrt(0, 0, false); }); await ga.waitForTimeout(400);
+  await zumZiel(ga); await warte(ga, offen, 8000, "ergebnis"); await ga.waitForTimeout(1200);
+  await ga.click("#knopf-ergebnis-garage"); var w1 = await gs();
+  await ga.click("#knopf-einstellungen"); await ga.click("#einstellungen-fertig"); var w2 = await gs();
+  await ga.click("#fz-aktion"); await ga.waitForTimeout(400); var w3 = await gs();
+  pruef(w1.wo === "auto" && /Flitzer/.test(w1.name) && /Weiterfahren/.test(w1.knopf) && /Weiterfahren/.test(w2.knopf) && w3.modus === "fahrt" && !ga.fehler.length,
+    "Nach der Fahrt: Auto tunen, dann direkt weiterfahren", [w1, w2, w3]);
   await ga.context().close();
 
-  // Helmfarbe (Version 78): je Kind in den Einstellungen, bleibt nach dem Neuladen; Pogo-Stab bleibt hinter dem Ziel stehen
+  // Eigener Charakter: Gesicht im Editor ändern, „Fertig“ führt zurück zum Aussehen
+  var ec = await neueSeite(browser);
+  await weiterZu(ec);
+  await ec.click("[data-eigen-einstellen]"); await ec.fill("#eigen-name", "Mia"); await ec.click("#eigen-fertig"); await ec.waitForTimeout(300);
+  await ec.click(".wahl-karte.eigen[data-kind]"); await ec.waitForTimeout(300);
+  await ec.click(".fiete-chip.wechsel"); await ec.click("#person-gesicht"); await ec.click('#eigen-wahl [data-k="haare"][data-w="lang"]'); await ec.click("#eigen-fertig");
+  var ek = await ec.evaluate(function () { var S = FF.spiel.spielstand; return { da: !document.getElementById("tab-aussehen").hidden, haare: S.eigene[S.aktiv].haare, name: document.getElementById("person-name").textContent }; });
+  pruef(ek.da && ek.haare === "lang" && ek.name === "Mia" && !ec.fehler.length, "Eigener Charakter: Gesicht und Haare direkt unter Aussehen", { ek: ek, f: ec.fehler });
+  await ec.context().close();
+
+  // Helmfarbe (Version 78): je Kind unter Aussehen, bleibt nach dem Neuladen; Pogo-Stab bleibt hinter dem Ziel stehen
   var hp = await neueSeite(browser);
   await weiterZu(hp, "fiete");
-  await hp.click("#knopf-einstellungen"); await hp.waitForTimeout(300);
-  await hp.click('#einst-helm [data-helm="#3cc35a"]'); await hp.click("#einstellungen-fertig");
+  await hp.click("#tab-knopf-aussehen"); await hp.waitForTimeout(300);
+  await hp.click('#helm-auswahl [data-helm="#3cc35a"]');
   await hp.reload(); await hp.waitForTimeout(500);
   var helm = await hp.evaluate(function () { var s = FF.spiel.spielstand.spieler; return [s.fiete.helmfarbe, s.jonte.helmfarbe]; });
   pruef(helm[0] === "#3cc35a" && helm[1] === "#e8413b", "Helmfarbe: gilt je Kind und bleibt gespeichert", helm);
@@ -663,13 +688,13 @@ async function inhalte(browser) {
 
   // Looks aus kinder.js: Fiete mit/ohne Cap, Jonte mit Dutt/offenen Haaren – gratis, je Kind gespeichert
   await page.evaluate(function () { FF.spiel.zeigeMenue("garage"); }); await page.waitForTimeout(200);
-  await page.click('#garage-alle [data-ansicht="kind"]');
+  await page.click("#tab-knopf-aussehen");
   var look = await page.evaluate(function () {
     var r = { knoepfe: Array.prototype.map.call(document.querySelectorAll("#look-liste .look-knopf"), function (b) { return b.dataset.look; }) };
     document.querySelector('#look-liste .look-knopf[data-look="cap"]').click();
     r.fiete = FF.spiel.profil.look;
     r.kappe = !!FF.Kinder.aussehenVon({ id: "fiete", variante: FF.spiel.profil.look }).kappe;
-    FF.spiel.setzeAktiv("jonte"); FF.spiel.zeigeMenue("garage"); document.querySelector('#garage-alle [data-ansicht="kind"]').click();
+    FF.spiel.setzeAktiv("jonte"); FF.spiel.zeigeMenue("aussehen");
     r.knoepfeJonte = Array.prototype.map.call(document.querySelectorAll("#look-liste .look-knopf"), function (b) { return b.dataset.look; });
     document.querySelector('#look-liste .look-knopf[data-look="lang"]').click();
     r.jonte = FF.spiel.profil.look;
@@ -685,7 +710,7 @@ async function inhalte(browser) {
   // E-Auto kaufen, fahren, Akku-Anzeige, Rekuperation
   await page.evaluate(function () { FF.spiel.zeigeMenue("garage"); });
   await page.waitForTimeout(200);
-  await page.click("#garage-tunen");
+  await page.click("#garage-alle .fz-karte");
   await page.evaluate(function () { while (document.getElementById("fz-name").textContent.indexOf("E-Auto") < 0) document.getElementById("fz-vor").click(); });
   await page.click("#fz-aktion"); await page.waitForTimeout(200);
   pruef(await page.evaluate(function () { return FF.spiel.profil.fahrzeug === "eauto"; }), "E-Auto gekauft und ausgewählt");

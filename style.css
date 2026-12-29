@@ -720,7 +720,7 @@ button { font: inherit; color: inherit; }
 .band-text b { font-size: 1rem; }
 .band-text small { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
 @media (max-width: 480px) {
-  .band-text b, .leiste-reihe .fahrzeug-leiste-titel, .leiste-reihe .fz-chip { display: none; }   /* Garage steht oben als Reiter */
+  .band-text b, .leiste-reihe .fahrzeug-leiste-titel { display: none; }
   .album-band { padding: 3px 10px 3px 6px; gap: 3px; }
   .leiste-reihe .fz-aktuell { flex: 1 1 auto; min-width: 0; }
   .leiste-reihe .fz-aktuell-text { min-width: 0; }
@@ -909,7 +909,6 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .aktion-knopf.kaufen { background: linear-gradient(180deg, #ffbf5c, var(--accent)); box-shadow: 0 8px 18px rgba(255, 158, 44, 0.35); }
-.aktion-knopf.ausgewaehlt { background: #eafaf3; color: var(--cta-deep); box-shadow: none; border: 2px solid var(--cta); }
 .aktion-knopf.zu-teuer { background: #eef1f8; color: var(--muted); box-shadow: none; }
 .aktion-knopf:active { transform: translateY(2px); }
 
@@ -1272,13 +1271,6 @@ button { font: inherit; color: inherit; }
   .wahl-name { font-size: 1.35rem; }
 }
 .fiete-chip.wechsel { position: relative; overflow: visible; }
-.fiete-chip.wechsel::after {
-  content: "⇄"; position: absolute; right: -6px; bottom: -4px;
-  width: 20px; height: 20px; border-radius: 50%;
-  background: var(--accent); color: #fff;
-  font-size: 0.75rem; line-height: 20px; text-align: center;
-  box-shadow: var(--sh-chip);
-}
 .fiete-chip.wechsel img { border-radius: 50%; }
 
 
@@ -1301,15 +1293,6 @@ button { font: inherit; color: inherit; }
 .duell-kind-bild { width: 72px; height: 79px; grid-row: 1 / 2; }
 .duell-kind-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .duell-kind-info b { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.1; }
-.duell-autos { grid-column: 1 / 3; display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
-.duell-autos::-webkit-scrollbar { display: none; }
-.klein-knopf {
-  min-height: 36px; padding: 2px 12px;
-  border: none; border-radius: 12px;
-  background: #eef1f8; font-family: var(--font-display); font-size: 0.95rem; font-weight: 800;
-  cursor: pointer;
-}
-.klein-knopf:active { transform: scale(0.96); }
 .duell-abschnitt { font-family: var(--font-display); font-size: 1.15rem; margin-top: 4px; }
 .duell-welten { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
 .duell-welten::-webkit-scrollbar { display: none; }
@@ -1346,8 +1329,6 @@ button { font: inherit; color: inherit; }
 }
 
 /* Garage: Wessen Garage? */
-.garage-kinder { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.garage-kinder-titel { font-family: var(--font-display); font-size: 1.05rem; color: var(--muted); }
 .garage-kind {
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 46px; padding: 3px 14px 3px 4px;
@@ -1357,7 +1338,6 @@ button { font: inherit; color: inherit; }
 }
 .garage-kind img { width: 38px; height: 38px; border-radius: 50%; background: #e7f0fe; }
 .garage-kind.aktiv { border-color: var(--accent); background: #fff5e6; }
-.garage-kind.zurueck { padding-left: 14px; margin-left: auto; background: linear-gradient(180deg, var(--cta), var(--cta-deep)); color: #fff; }
 
 
 /* 15) GEISTERRENNEN: Übergabe, Würfel, Siegerehrung, HUD ------------------------ */
@@ -1431,7 +1411,7 @@ button { font: inherit; color: inherit; }
 
 
 /* 16) MINDESTGRÖSSE FÜR KINDERFINGER: jedes Bedienelement ≥ 44 × 44 px ------- */
-.marke, .tab, .chip, .rund-knopf.klein, .upgrade-kaufen, .muster-knopf, .klein-knopf, .fz-chip, .welt-chip { min-height: 44px; }
+.marke, .tab, .chip, .rund-knopf.klein, .upgrade-kaufen, .muster-knopf, .fz-chip, .welt-chip { min-height: 44px; }
 .rund-knopf.klein { width: 44px; }
 .tab { display: inline-flex; align-items: center; justify-content: center; }
 .hud .chip { min-height: 44px; }
@@ -1815,10 +1795,8 @@ button { font: inherit; color: inherit; }
 .fz-aktuell-name { font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
 .fz-aktuell-hinweis { font-size: 0.78rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
 /* Kacheln klein genug, dass im Querformat zwei Reihen und hochkant sechs auf einmal zu sehen sind */
-.fz-uebersicht-modal { max-width: min(96vw, 940px); }
-.fz-uebersicht-modal .modal-inhalt { padding-bottom: 18px; }
 .fz-gruppe { font-family: var(--font-display); font-size: 1rem; margin: 4px 2px; color: var(--muted); }
-.garage-alle .fz-gruppe { color: var(--ink); }
+#garage-alle .fz-gruppe { color: var(--ink); }
 .fz-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .fz-karte {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
@@ -1838,39 +1816,63 @@ button { font: inherit; color: inherit; }
 .fz-karte-preis.reicht { background: #ffe9a8; }
 
 /* Garage: Einstieg und Wege (Version 79) ---------------------------------------- */
-.garage-jetzt {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 3px 6px;
-  border: 3px solid var(--accent); border-radius: 18px; background: #fff5e6; box-shadow: var(--sh-chip);
-}
-.garage-jetzt canvas { width: 78px; height: 44px; flex-shrink: 0; }
-.garage-jetzt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-family: var(--font-display); line-height: 1.1; }
-.garage-jetzt-text small { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-.garage-jetzt-text b { font-size: 1.1rem; }
 .garage-knopf {
   min-height: 46px; padding: 4px 14px; border: 3px solid transparent; border-radius: 999px; flex-shrink: 0;
   background: var(--surface); box-shadow: var(--sh-chip); color: var(--ink); cursor: pointer; white-space: nowrap;
   font-family: var(--font-display); font-size: 1.05rem; font-weight: 800;
 }
 .garage-knopf:active { transform: scale(0.96); }
-.garage-knopf.haupt { background: linear-gradient(180deg, var(--cta), var(--cta-deep)); color: #fff; }
-.garage-knopf.aktiv { border-color: var(--accent); background: #fff5e6; }
 .garage-pfad { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.garage-pfad .zurueck { margin-right: auto; }
-.nur-kind .buehne-kopf, .nur-kind .aktion-knopf, .nur-kind .fz-text, .nur-kind .fz-werte, .nur-kind .motor-hoeren { display: none; }
-@media (max-width: 480px) {
-  .garage-knopf { padding: 4px 9px; font-size: 0.95rem; }
-  .garage-jetzt { gap: 5px; }
-  .garage-jetzt canvas { width: 62px; height: 35px; }
-  .garage-pfad { gap: 5px; }
+
+/* Gesichter der Kinder: eine Zeile, bei vielen Kindern seitlich schieben (Version 80) */
+.kinder-reihe { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: -6px -4px 6px; padding: 6px 4px; scrollbar-width: none; }
+.kinder-reihe::-webkit-scrollbar { display: none; }
+.kinder-reihe[hidden] { display: none; }
+.kinder-reihe .garage-kind { flex-shrink: 0; }
+.kinder-reihe .alle { padding-left: 14px; margin-left: auto; position: sticky; right: 0; }   /* immer erreichbar, auch bei vielen Kindern */
+
+/* Aussehen: links das Kind ganz und das Kind im Auto, rechts die Auswahl */
+.person-buehne { display: grid; grid-template-columns: minmax(96px, 2fr) 3fr; gap: 8px; align-items: center; }
+.person { display: flex; flex-direction: column; align-items: center; min-width: 0; font-family: var(--font-display); font-size: 1.2rem; line-height: 1.1; text-align: center; }
+.person-bild { width: 100%; max-width: 130px; aspect-ratio: 130 / 140; object-fit: contain; }
+.person-buehne .garage-knopf { grid-column: 1 / 3; }
+.garage-knopf[hidden] { display: none; }
+
+/* Zu zweit: Tipp aufs Kind = Aussehen, Tipp aufs Auto = Garage */
+.duell-person { position: relative; border: 0; padding: 0; background: none; cursor: pointer; }
+.duell-person:active { transform: scale(0.95); }
+.duell-person::after, .fiete-chip.wechsel::after {
+  content: "👕"; position: absolute; right: -5px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: var(--sh-chip); font-size: 0.8rem; line-height: 22px; text-align: center;
 }
-@media (max-width: 360px) {
-  .garage-jetzt { flex-wrap: wrap; }
-  .garage-jetzt-text { flex-basis: 50%; }
-  .garage-jetzt .garage-knopf { flex: 1; }
-  .garage-pfad .garage-knopf { padding: 4px 6px; font-size: 0.85rem; }
+.duell-kind-kopf { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.duell-kind-info { min-width: 0; }
+.duell-kind-info .fz-aktuell { max-width: 100%; }
+.duell-kind-info .fz-aktuell-text { min-width: 0; }
+.duell-kind-info .fz-aktuell-name { white-space: normal; text-align: left; }
+
+/* Kopfleiste mit drei Reitern: schmal steht das Wort klein unter dem Symbol, ❓ gibt es dann über die Einstellungen */
+@media (max-width: 760px) { .marke-text { display: none; } .tab { padding: 6px 11px; font-size: 1rem; } }
+@media (max-width: 560px) {
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 50px; min-height: 46px; padding: 2px 6px; font-size: 1.15rem; line-height: 1; }
+  .tab .tab-wort { display: block; font-size: 0.68rem; line-height: 1.1; }
+  .tabs { gap: 2px; border-radius: 26px; padding: 3px; }
+}
+@media (max-width: 440px) { #knopf-anleitung { display: none; } }
+@media (max-width: 360px) { .tab .tab-wort { display: none; } .tab { min-width: 46px; } .fz-aktuell-hinweis { display: none; }
+  .kinder-reihe { gap: 5px; }
+  .kinder-reihe .garage-kind { padding-right: 9px; gap: 4px; font-size: 1rem; }
+  .kinder-reihe .garage-kind img { width: 32px; height: 32px; }
+  .kinder-reihe .alle { padding-left: 9px; }
+  .leiste-reihe { gap: 4px; }
+  .leiste-reihe .fz-aktuell { padding: 3px 8px 3px 4px; gap: 5px; }
+  .leiste-reihe .fz-aktuell canvas { width: 57px; height: 32px; }
+  .leiste-reihe .fz-aktuell-name { font-size: 0.82rem; }
+  .album-band .band-text { display: none; }
+  .album-band { padding: 3px 9px; }
 }
 
-/* Helmfarbe in den Einstellungen (Version 78) ----------------------------------- */
+/* Helmfarbe unter Aussehen (Version 78) ----------------------------------- */
 .helm-wahl { display: flex; align-items: center; gap: 14px; }
 .helm-bild { width: 84px; height: 84px; flex-shrink: 0; border-radius: 20px; background: linear-gradient(180deg, #e7f0fe, #f7faff); }
 .helm-farben { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
