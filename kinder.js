@@ -48,7 +48,16 @@ var FF = globalThis.FF = globalThis.FF || {};
        wimpern               Stärke des Wimpernkranzes (1 = normal)
        ohr                   Ohrgröße (1 = normal, größer = abstehend)
        brille                null = keine, sonst Rahmen- und Glasfarbe
-       mund                  "verschmitzt" | "schief" (Form des Lächelns)
+       mund                  "verschmitzt" | "schief" | "lachen" (Form des Lächelns)
+     Nur wenn nötig (sonst gilt die Grundform):
+       linie                 Dicke der Konturen in Kopf-Einheiten (normal 0.085)
+       augenForm             "klar" = kleiner, ohne Lidstrich und Rand
+       brille.gross          true = größere Gläser mit dünnerem Rahmen
+       dutt                  "klein" = kleiner, unregelmäßiger Dutt oben auf dem Kopf
+       nackenFrei            true = beim Dutt sind die Haare aus dem Nacken hochgebunden
+       haarLaenge            offene Haare: 1 = bis zur Rückenmitte, kleiner = kürzer
+       haerchen              false = keine losen Härchen und kein Glanzstreifen
+       gesicht.umriss        eigene Punktliste statt Kreis mit Kinn
      ========================================================================= */
   var AUSSEHEN = {
     // Fiete: rotblond (Kupfergold mit dunklerem Ansatz), Pony seitlich in die
@@ -63,19 +72,24 @@ var FF = globalThis.FF = globalThis.FF || {};
       brille: null,
       mund: "verschmitzt"
     },
-    // Jonte: hellbraun (etwas aschig), lange Haare, hier zum Dutt gebunden,
-    // hohe freie Stirn mit feinen Härchen, runde schwarze Brille, Ohren
-    // stehen etwas ab, braune Augen. Ein Junge: kantiger Kiefer, kräftige
-    // gerade Augenbrauen, kaum Bäckchen, dünner Wimpernkranz
+    // Jonte (Version 82, nach neuen Fotos): braune Haare, oben zum kleinen Dutt
+    // gebunden, Nacken und hohe Stirn frei, große runde Brille mit dünnem
+    // schwarzem Rahmen, feine helle Augenbrauen, braune Augen, breites Lachen.
+    // Bewusst ohne Lidstrich, Bäckchen und rote Lippen: Er ist ein Junge
     jonte: {
-      haut: "#ffdcc9", hautRand: "#d69c84", wangen: "rgba(255,120,110,0.1)",
-      haar: "#9a7a5e", haarHell: "#c6a888", haarDunkel: "#64493a",
-      brauen: "#5e4434", augen: "#563520", brauenDicke: 1.6, brauenBogen: 0.3, wimpern: 0.45,
-      frisur: "dutt",                // "dutt" wie auf dem Foto, "lang" = offen, glatt bis zur Rückenmitte
-      gesicht: { breite: 0.96, hoehe: 1.05, kinn: -0.06 },
-      ohr: 1.18,
-      brille: { rahmen: "#1d1918", glas: "rgba(214,236,255,0.22)" },
-      mund: "schief"
+      haut: "#ffdcc9", hautRand: "#d69c84", wangen: null,
+      haar: "#8a684c", haarHell: "#b08d6c", haarDunkel: "#5a4030",
+      brauen: "#a5805f", augen: "#563520", brauenBogen: 0.4, augenForm: "klar",
+      frisur: "dutt",                // "dutt" oder "lang" = offen, glatt bis über die Schulter
+      dutt: "klein", nackenFrei: true, haarLaenge: 0.72, haerchen: false,
+      linie: 0.06,
+      gesicht: { breite: 0.96, hoehe: 1.02, kinn: 0, umriss: [
+        [1, 0], [0.96, -0.3], [0.88, -0.6], [0.74, -0.85], [0.52, -1.0], [0.22, -1.04], [-0.12, -0.99], [-0.46, -0.83], [-0.79, -0.55],
+        [-1, 0], [-0.92, 0.38], [-0.71, 0.71], [-0.38, 0.92], [0, 1], [0.38, 0.92], [0.71, 0.71], [0.92, 0.38]
+      ] },
+      ohr: 1.12,
+      brille: { rahmen: "#1d1918", glas: "rgba(214,236,255,0.18)", gross: true },
+      mund: "lachen"
     }
   };
 
@@ -95,7 +109,7 @@ var FF = globalThis.FF = globalThis.FF || {};
   };
   /* Eigener Charakter (Version 38): Auswahl im Spiel → Steckbrief.
      Haare: kurz = Pony wie Fiete, mittel = Pony mit Haaren bis zum Kinn,
-     lang = offen bis zur Rückenmitte wie Jonte. */
+     lang = offen bis zur Rückenmitte. */
   var EIGEN_FARBEN = {
     haar: {
       blond:     { name: "Blond",      farbe: ["#e8c36a", "#f8e2a0", "#b48a3c"] },
@@ -247,6 +261,7 @@ var FF = globalThis.FF = globalThis.FF || {};
      3) GESICHT, OHR, AUGEN, MUND
      ========================================================================= */
   function gesichtUmriss(G) {
+    if (G.umriss) return G.umriss;
     var P = [];
     for (var i = 0; i < 20; i++) {
       var t = i / 20 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
@@ -285,8 +300,19 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   // Augen: das vordere groß, das hintere etwas kleiner (Dreiviertel-Ansicht)
   function zeichneAugen(ctx, A, augen, ausdruck, lw) {
+    var kreis = function (x, y, r, farbe) { ctx.fillStyle = farbe; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
     augen.forEach(function (a) {
       var ax = a[0], ay = a[1], f = a[2];
+      if (A.augenForm === "klar" && ausdruck !== "freude") {
+        // Jonte: offene Augen ohne Lidstrich und Rand
+        var st = ausdruck === "staunen" ? 1.12 : 1;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.ellipse(ax, ay, 0.155 * f * st, 0.17 * f * st, 0, 0, Math.PI * 2); ctx.fill();
+        kreis(ax + 0.03 * f, ay, 0.115 * f, A.augen);
+        kreis(ax + 0.035 * f, ay, 0.065 * f, "#1f120a");
+        kreis(ax + 0.075 * f, ay + 0.045, 0.03 * f, "#ffffff");
+        return;
+      }
       if (ausdruck === "freude") {
         ctx.strokeStyle = "#3b2416"; ctx.lineWidth = lw * 1.4;
         ctx.beginPath(); ctx.arc(ax, ay - 0.07, 0.12 * f, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
@@ -322,7 +348,32 @@ var FF = globalThis.FF = globalThis.FF || {};
     });
   }
 
+  /* Jonte: breites Lachen mit Zahnreihe, schmale braune Kontur (keine roten Lippen) */
+  function zeichneLachen(ctx, ausdruck, lw) {
+    ctx.fillStyle = "#7a3430";
+    if (ausdruck === "staunen") {
+      ctx.beginPath(); ctx.ellipse(0.6, -0.56, 0.07, 0.09, 0, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    var auf = ausdruck === "freude" ? 0.2 : 0.1;      // wie weit der Mund offen ist
+    function form() {
+      ctx.beginPath(); ctx.moveTo(0.36, -0.47);
+      ctx.quadraticCurveTo(0.6, -0.57, 0.86, -0.43);
+      ctx.quadraticCurveTo(0.8, -0.55 - auf, 0.6, -0.56 - auf);
+      ctx.quadraticCurveTo(0.44, -0.55 - auf * 0.8, 0.36, -0.47); ctx.closePath();
+    }
+    ctx.save();
+    form(); ctx.fill(); ctx.clip();
+    ctx.fillStyle = "#ffffff";                         // obere Zahnreihe
+    ctx.beginPath(); ctx.moveTo(0.3, -0.4); ctx.lineTo(0.9, -0.36); ctx.lineTo(0.9, -0.55);
+    ctx.quadraticCurveTo(0.6, -0.7, 0.3, -0.56); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#7a5040"; ctx.lineWidth = lw * 0.6;
+    form(); ctx.stroke();
+  }
+
   function zeichneMund(ctx, A, ausdruck, lw) {
+    if (A.mund === "lachen") { zeichneLachen(ctx, ausdruck, lw); return; }
     ctx.strokeStyle = "#b45a46"; ctx.lineWidth = lw * 1.2;
     if (ausdruck === "staunen") {
       ctx.fillStyle = "#b8323c";
@@ -335,7 +386,7 @@ var FF = globalThis.FF = globalThis.FF || {};
       ctx.beginPath(); ctx.moveTo(0.44, -0.35); ctx.lineTo(0.84, -0.33);
       ctx.lineTo(0.8, -0.41); ctx.lineTo(0.48, -0.43); ctx.closePath(); ctx.fill();
     } else if (A.mund === "schief") {
-      // Jonte: schiefes Lächeln, rechts höher, Mund einen Spalt offen
+      // Jungen (eigener Charakter): schiefes Lächeln, rechts höher, Mund einen Spalt offen
       ctx.fillStyle = "#a83a3c";
       ctx.beginPath(); ctx.moveTo(0.44, -0.47);
       ctx.quadraticCurveTo(0.66, -0.62, 0.88, -0.34);
@@ -411,6 +462,9 @@ var FF = globalThis.FF = globalThis.FF || {};
       [-0.2, 0.36], [0.02, 0.4], [0.16, 0.45, true],                                 // über dem Ohr zur Schläfe
       [0.28, 0.64], [0.46, 0.78]                                                     // Haaransatz über der Stirn
     ];
+    var frei = A.nackenFrei && A.frisur === "dutt";
+    // hochgebunden: Haaransatz läuft vom Ohr schräg zum Hinterkopf statt bis zum Kiefer
+    if (frei) P = P.slice(0, 5).concat([pol(168, 1.03), pol(186, 1.02), pol(200, 1.01, true), [-0.72, -0.22], [-0.5, -0.12], [-0.38, 0.06]], P.slice(12));
     ctx.beginPath(); kurve(ctx, P, true);
     ctx.fillStyle = radial(ctx, 0.15, 0.95, 1.6, [[0, A.haarHell], [0.4, A.haar], [1, A.haarDunkel]]);
     ctx.fill();
@@ -423,11 +477,13 @@ var FF = globalThis.FF = globalThis.FF || {};
       [[0.34, 0.66], [0.0, 0.82], [-0.4, 0.82]],
       [[0.18, 0.5], [-0.1, 0.62], [-0.44, 0.72]],
       [[-0.32, 0.2], [-0.48, 0.48], [-0.5, 0.68]],
-      [[-0.44, -0.56], [-0.62, 0.1], [-0.6, 0.64]]
+      frei ? [[-0.72, -0.1], [-0.76, 0.25], [-0.62, 0.64]] : [[-0.44, -0.56], [-0.62, 0.1], [-0.6, 0.64]]
     ].forEach(function (S) { strich(ctx, S); });
-    ctx.globalAlpha = detail;
-    ctx.strokeStyle = "rgba(255,248,236,0.5)"; ctx.lineWidth = lw * 0.9;
-    strich(ctx, [[0.36, 0.94], [0.0, 1.04], [-0.3, 1.0]]);
+    if (A.haerchen !== false) {
+      ctx.globalAlpha = detail;
+      ctx.strokeStyle = "rgba(255,248,236,0.5)"; ctx.lineWidth = lw * 0.9;
+      strich(ctx, [[0.36, 0.94], [0.0, 1.04], [-0.3, 1.0]]);
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -446,8 +502,28 @@ var FF = globalThis.FF = globalThis.FF || {};
     ctx.globalAlpha = 1;
   }
 
+  /* Kleiner, locker gebundener Dutt oben auf dem Kopf (Jonte) */
+  var DUTT_KLEIN = [0.27, 0.25, 0.29, 0.26, 0.28, 0.25, 0.28, 0.26, 0.27, 0.26, 0.27];   // Radien rundum, leicht unregelmäßig
+  function haareDuttKlein(ctx, A, wind, lw, detail) {
+    var x = -0.3 - wind * 0.04, y = 1.1;
+    ctx.beginPath();
+    kurve(ctx, DUTT_KLEIN.map(function (r, i) {
+      var w = i / DUTT_KLEIN.length * Math.PI * 2;
+      return [x + Math.cos(w) * r, y + Math.sin(w) * r * 0.86];
+    }), true);
+    ctx.fillStyle = radial(ctx, x + 0.08, y + 0.1, 0.36, [[0, A.haarHell], [0.5, A.haar], [1, A.haarDunkel]]);
+    ctx.fill();
+    ctx.strokeStyle = A.haarDunkel; ctx.lineWidth = lw; ctx.stroke();
+    if (!detail) return;
+    ctx.lineWidth = lw * 0.5; ctx.globalAlpha = detail;
+    strich(ctx, [[x - 0.17, y - 0.03], [x - 0.02, y + 0.12], [x + 0.15, y + 0.05]]);
+    strich(ctx, [[x - 0.1, y - 0.12], [x + 0.03, y], [x + 0.17, y - 0.07]]);
+    ctx.globalAlpha = 1;
+  }
+
   /* Dutt hinten oben, mit Haargummi */
   function haareDutt(ctx, A, wind, lw, detail, teil) {
+    if (A.dutt === "klein") { if (teil === "hinten") haareDuttKlein(ctx, A, wind, lw, detail); return; }
     var bx = -0.5 - wind * 0.04, by = 0.97, br = 0.34;
     if (teil === "hinten") {
       ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
@@ -479,6 +555,7 @@ var FF = globalThis.FF = globalThis.FF || {};
     ];
     // „mittel“ (eigener Charakter): nur bis zum Kinn – die Punkte unter y = 0 werden gestaucht
     if (kurzer) P = P.map(function (p) { return p[1] < 0 ? [p[0] * (p[1] < -0.3 ? 1.02 : 1), p[1] * 0.42 - 0.05, p[2]] : p; });
+    else if (A.haarLaenge) P = P.map(function (p) { return p[1] < 0 ? [p[0], p[1] * A.haarLaenge, p[2]] : p; });
     P = verschiebe(P, function (p) {
       var t = Math.max(0, Math.min(1, (0.2 - p[1]) / 2.2));              // unten weht es am stärksten
       return [-w * t + welle * t, u * t * t];
@@ -613,7 +690,7 @@ var FF = globalThis.FF = globalThis.FF || {};
 
   function zeichneBrille(ctx, B, augen, lw, detail) {
     var v = augen[0], h = augen[1], form = B.form || "rund";
-    var rv = 0.25, rhx = 0.17, rhy = 0.25;
+    var rv = B.gross ? 0.29 : 0.25, rhx = B.gross ? 0.2 : 0.17, rhy = rv;
     // Bügel zum Ohr
     ctx.strokeStyle = B.rahmen; ctx.lineWidth = lw * 0.8;
     ctx.beginPath(); ctx.moveTo(v[0] - rv + 0.02, v[1] + 0.06); ctx.lineTo(-0.1, v[1] + 0.09); ctx.stroke();
@@ -653,11 +730,15 @@ var FF = globalThis.FF = globalThis.FF || {};
     // Strähnen, Härchen und Reflexe werden zwischen 18 und 30 px Kopfradius
     // weich eingeblendet (kein Aufblitzen, wenn die Kamera zoomt)
     var detail = Math.max(0, Math.min(1, (px - 18) / 12));
-    var lw = Math.max(0.085, 1.2 / px);              // Konturen nie dünner als ~1 Gerätepixel
+    var lw = Math.max(A.linie || 0.085, 1.2 / px);              // Konturen nie dünner als ~1 Gerätepixel
     var brille = A.brille;
     // Augen und Brauen: mit Brille etwas weiter auseinander, Brauen über dem Rahmen
     var augen = brille ? [[0.32, 0.1, 0.86], [0.8, 0.11, 0.72]] : [[0.36, 0.08, 1], [0.74, 0.09, 0.8]];
     var brauen = brille ? [[0.2, 0.39, 0.46, 0.4], [0.68, 0.4, 0.88, 0.38]] : [[0.27, 0.32, 0.52, 0.33], [0.66, 0.33, 0.85, 0.31]];
+    if (brille && brille.gross) {
+      augen = [[0.27, 0, 0.8], [0.78, 0.01, 0.7]];
+      brauen = [[0.1, 0.37, 0.4, 0.385], [0.7, 0.385, 0.88, 0.365]];
+    }
 
     if (A.frisur === "lang") haareLangHinten(ctx, A, wind, zeit, lw);
     if (A.frisur === "mittel") haareLangHinten(ctx, A, wind, zeit, lw, true);
@@ -671,15 +752,17 @@ var FF = globalThis.FF = globalThis.FF || {};
       haarKappe(ctx, A, lw, detail, A.frisur === "lang" ? 1.07 : 1.04);
       if (A.frisur === "dutt" && !helm) haareDutt(ctx, A, wind, lw, detail, "vorne");
       zeichneOhr(ctx, A, -0.13, -0.05, lw);
-      if (detail && !helm) haerchen(ctx, A, wind, zeit, lw, detail);
+      if (detail && !helm && A.haerchen !== false) haerchen(ctx, A, wind, zeit, lw, detail);
     }
     zeichneAugen(ctx, A, augen, ausdruck, lw);
     zeichneBrauen(ctx, A, brauen, ausdruck, lw);
-    if (brille) zeichneBrille(ctx, brille, augen, Math.max(0.07, 1.8 / px), detail);
+    if (brille) zeichneBrille(ctx, brille, augen, Math.max(brille.gross ? 0.055 : 0.07, 1.8 / px), detail);
     zeichneMund(ctx, A, ausdruck, lw);
     // Bäckchen
-    ctx.fillStyle = A.wangen;
-    ctx.beginPath(); ctx.arc(0.3, -0.3, 0.13, 0, Math.PI * 2); ctx.fill();
+    if (A.wangen) {
+      ctx.fillStyle = A.wangen;
+      ctx.beginPath(); ctx.arc(0.3, -0.3, 0.13, 0, Math.PI * 2); ctx.fill();
+    }
     if (helm) zeichneSturzhelm(ctx, helm, lw, detail);
     else if (hut && !raumhelm) zeichneHut(ctx, hut, lw);        // unter einem Raum-/Taucherhelm gibt es keinen Hut
     ctx.restore();

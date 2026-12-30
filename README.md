@@ -8,8 +8,8 @@ offline spielbar.
 
 **Fiete** ist ein rotblonder Junge mit braunen Augen und seitlich in die
 Stirn gekämmtem Pony, auf Wunsch mit schwarzer Baseball-Cap. **Jonte** ist
-größer und schlanker, hat hellbraune lange Haare (zum Dutt gebunden oder
-offen), braune Augen und eine runde schwarze Brille. Beide tragen Kleidung in
+größer und schlanker, hat braune lange Haare (zum Dutt gebunden oder
+offen), braune Augen und eine große runde schwarze Brille. Beide tragen Kleidung in
 Superhelden-Farben, zum Beispiel einen blauen Anzug mit gelbem Stern und einen
 roten Umhang, der im Fahrtwind flattert. Sie spielen allein oder **zu zweit
 im Geisterrennen** gegeneinander. Niemand kann sich **wehtun**. Bei einem

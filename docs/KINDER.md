@@ -10,7 +10,8 @@ Spielerwahl und in der Fortschrittsleiste.
 > man in der Garage unter „💇 Look“ wählt: **Fiete** ohne oder mit schwarzer
 > Baseball-Cap, **Jonte** mit Dutt oder mit offenen Haaren. Der Look ist
 > gratis, wird je Kind gespeichert und gilt überall, auch beim Geist im
-> Duell.
+> Duell. Jontes Gesicht und Dutt sind in Version 82 nach neuen Fotos
+> überarbeitet.
 
 ---
 
@@ -19,13 +20,13 @@ Spielerwahl und in der Fortschrittsleiste.
 | | **Fiete** | **Jonte** |
 |---|---|---|
 | Figur | kleiner | größer, schlanker (wie bisher: `groesse`, `breite` in `CONFIG.kinder`) |
-| Haarfarbe | **rotblond**: Kupfergold, Ansatz dunkler, Spitzen heller | **hellbraun**, leicht aschig |
-| Frisur | voller, weicher Schopf; **Pony seitlich in die Stirn** gekämmt, läuft vorne in Spitzen aus; Ohren halb unter den Haaren | lange Haare, **zum Dutt gebunden** (hinten oben, mit Haargummi); **Stirn frei**, feine abstehende Härchen an Schläfe, Ohr und Nacken |
-| Brille | – | **runde schwarze Brille** mit kräftigem Rahmen, Bügel zum Ohr, Lichtreflex auf den Gläsern |
-| Augen | braun | braun (hinter der Brille) |
-| Gesicht | rund, volle Wangen, rosige Bäckchen | etwas länger, **kantiger Kiefer**, kaum Bäckchen (ein Junge!) |
-| Augenbrauen | fein, gewölbt | **kräftig, gerade, dunkler** |
-| Mund | verschmitztes Lächeln, Lippen zusammen | schiefes Lächeln, rechts höher, einen Spalt offen |
+| Haarfarbe | **rotblond**: Kupfergold, Ansatz dunkler, Spitzen heller | **braun**, etwas heller im Licht |
+| Frisur | voller, weicher Schopf; **Pony seitlich in die Stirn** gekämmt, läuft vorne in Spitzen aus; Ohren halb unter den Haaren | lange Haare, **zum kleinen Dutt gebunden** (oben auf dem Kopf, leicht unregelmäßig); **Stirn und Nacken frei**, keine losen Härchen |
+| Brille | – | **große runde schwarze Brille** mit dünnem Rahmen, Bügel zum Ohr, Lichtreflex auf den Gläsern |
+| Augen | braun | braun (hinter der Brille), ohne Lidstrich |
+| Gesicht | rund, volle Wangen, rosige Bäckchen | schmaler zum Kinn, keine Bäckchen, dünnere Konturen |
+| Augenbrauen | fein, gewölbt | **fein und hell**, fast gerade |
+| Mund | verschmitztes Lächeln, Lippen zusammen | breites Lachen mit Zahnreihe, schmale braune Kontur (kein Rot, das wirkt wie Lippenstift) |
 | Ohren | halb verdeckt | frei, stehen etwas ab |
 
 **Woran man sie im Spiel erkennt.** Im Auto ist der Kopf nur etwa 8–12 px
@@ -38,7 +39,7 @@ obendrauf und zwei schwarzen Brillenringen**.
 | | erster Look (voreingestellt, wie auf dem Foto) | zweiter Look |
 |---|---|---|
 | **Fiete** | „Ohne Cap“ | „Mit Cap“: schwarze Baseball-Cap mit Nähten, Knopf und Schirm nach vorn. Pony und Nacken schauen darunter hervor, im Fahrtwind wehen sie weniger. |
-| **Jonte** | „Mit Dutt“ | „Haare offen“: lang und glatt bis zur Rückenmitte, hinters Ohr gestrichen, ohne Pony. Die Brille bleibt. Im Fahrtwind wehen die Haare nach hinten. |
+| **Jonte** | „Mit Dutt“ | „Haare offen“: lang und glatt bis über die Schulter, hinters Ohr gestrichen, ohne Pony. Die Brille bleibt. Im Fahrtwind wehen die Haare nach hinten. |
 
 Das Foto selbst liegt bewusst **nicht** im Repo. Alles Nötige steht in
 diesem Steckbrief und in den Farbwerten in `kinder.js`.
@@ -136,6 +137,9 @@ Alles Wichtige steht oben in `kinder.js` unter `AUSSEHEN`:
 - **Frisur:** `frisur: "pony"`, `"dutt"` oder `"lang"` (die Looks unter
   `VARIANTEN` setzen sie je nach Wahl in der Garage)
 - **Brille** an/aus: `brille: null` bzw. Rahmen- und Glasfarbe
+- **Nur bei Jonte gesetzt** (Version 82): `linie`, `augenForm`, `brille.gross`,
+  `dutt`, `nackenFrei`, `haarLaenge`, `haerchen`, `gesicht.umriss` – erklärt im
+  Kommentar über `AUSSEHEN`
 - **Gesichtsform:** `gesicht.breite`, `gesicht.hoehe`, `gesicht.kinn`;
   `ohr` (Größe, über 1 = abstehend)
 

@@ -2298,6 +2298,9 @@ FF.CONFIG = {
   /* Was ist neu? (Hilfe-Seite). Neueste Version oben; die Nummer ist dieselbe wie
      VERSION in sw.js und ?v= in index.html. */
   neuigkeiten: [
+    { version: "82", titel: "Jonte sieht mehr aus wie Jonte", punkte: [
+      "👦 Jonte hat ein neues Gesicht: breites Lachen, große runde Brille und ein kleiner Dutt oben auf dem Kopf",
+      "💇 Mit offenen Haaren gehen sie ihm jetzt bis über die Schulter" ] },
     { version: "81", titel: "Zwei große Knöpfe", punkte: [
       "🧒 Über den Leveln siehst du, wer fährt und mit welchem Auto. Tipp drauf, wenn du etwas ändern willst",
       "◀ Oben links kommst du von überall wieder zurück",
